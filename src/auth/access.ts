@@ -66,20 +66,16 @@ const NAV: Record<Role, NavItem[]> = {
     { to: '/st/inventory', label: 'Inventory', built: false, hidden: true },
   ],
   // Figma "Shell / Top nav · Management" (M-D panel 177:140121, view only) under /mg: Overview (MD0, the landing page),
-  // Jobs (MJ0 / MJ1), Quotes (MQ0 / MQ1) — read-only reuses of the Purchase screens — then the BR-10 MIS pills (no Figma
-  // frames; kit build).
+  // Jobs (MJ0 / MJ1), Quotes (MQ0 / MQ1), Purchase orders (MP0 / MP1, GET /management/purchase-orders: no supplier money),
+  // Inventory (MI0 / MI1) and Masters (MM0 / MM1) — read-only reuses of the Purchase screens (/stock/* opened to
+  // MANAGEMENT, product owner 28 Nov 2026) — then the BR-10 MIS pills (no Figma frames; kit build).
   MANAGEMENT: [
     { to: '/mg/overview', label: 'Overview', built: true },
     { to: '/mg/jobs', label: 'Jobs', built: true },
     { to: '/mg/quotes', label: 'Quotes', built: true },
-    // PENDING CLIENT DECISION (PO role scope): GET /purchase-orders is PURCHASE-only (product owner, 23 Nov 2026:
-    // Management does not get the PO list yet). Hidden until the client decides.
-    { to: '/mg/orders', label: 'Purchase orders', built: false, hidden: true },
-    // PENDING CLIENT DECISION (stock role scope): /stock/* is PURCHASE-only. Hidden until the client decides.
-    { to: '/mg/inventory', label: 'Inventory', built: false, hidden: true },
-    // PENDING CLIENT DECISION (stock role scope): the Item / Assembly Master reads (/stock/items, /stock/assemblies) are
-    // PURCHASE-only. Hidden until the client decides.
-    { to: '/mg/masters', label: 'Masters', built: false, hidden: true },
+    { to: '/mg/orders', label: 'Purchase orders', built: true },
+    { to: '/mg/inventory', label: 'Inventory', built: true },
+    { to: '/mg/masters', label: 'Masters', built: true },
     { to: '/mg', label: 'Reports', built: true, end: true, match: ['/mg/reports'] },
     { to: '/mg/approvals', label: 'Approvals', built: true, gate: 'br10Authoriser' },
     { to: '/mg/access', label: 'My access', built: true },
@@ -118,7 +114,8 @@ export function isNavActive(item: NavItem, pathname: string) {
 /** Mirrors the backend @Roles(...) on each route used by the UI. */
 export const can = {
   engineerWork: (r: Role) => r === 'ENGINEER', // custody, sessions, reports, material requests, tests, handoff
-  seeSupplierCost: (r: Role) => r === 'PURCHASE' || r === 'MANAGEMENT',
+  // Product owner 28 Nov 2026: Management does NOT see supplier cost (quote Cost & margin hidden, PO reads carry no money).
+  seeSupplierCost: (r: Role) => r === 'PURCHASE',
   /** BR-02 intake (JIN, groups, expand, photos, verify, assign) + BR-04 stock check / RFQ / offers / quotes: @Roles('PURCHASE'). */
   purchaseWork: (r: Role) => r === 'PURCHASE',
   /** BR-04 send (POST /quotes/:id/send) + BR-05 customer response (POST /jobs/:id/quote-responses): @Roles('SALES'). */

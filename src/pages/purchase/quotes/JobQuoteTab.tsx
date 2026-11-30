@@ -4,7 +4,7 @@
 // Four states: loading (skeleton in the lines card), error (StateCard + retry), empty (no quote yet → Start quote),
 // success (builder / locked view).
 // Also MANAGEMENT's MQ1 · Quote (view) at /mg/quotes/:quoteId (MgQuoteWorkspace): the route's quoteId picks the quote;
-// read-only (canWork false), Cost & margin shown (seeSupplierCost) without the RFQ offer reads, which are PURCHASE-only.
+// read-only (canWork false), no Cost & margin (seeSupplierCost is PURCHASE only: Management doesn't see supplier cost).
 import { useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { IconFileInvoice, IconFileUnknown } from '@tabler/icons-react';

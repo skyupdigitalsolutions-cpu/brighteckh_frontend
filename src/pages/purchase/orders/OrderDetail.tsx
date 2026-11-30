@@ -31,7 +31,7 @@ const STAGES = [
   { status: 'DRAFT', label: 'Draft' }, { status: 'RELEASED', label: 'Released' }, { status: 'ACKNOWLEDGED', label: 'Acknowledged' },
   { status: 'SHIPPED', label: 'Shipped' }, { status: 'RECEIVED', label: 'Received' },
 ] as const;
-const h2 = 'min-w-px flex-1 text-[18px] font-semibold leading-[24px] text-fg';
+export const h2 = 'min-w-px flex-1 text-[18px] font-semibold leading-[24px] text-fg';
 const dayMonth = (d: string | null | undefined) => (d ? formatDate(d) : '—');
 
 type Banner = { title: string; body: string };
@@ -70,7 +70,8 @@ export function OrderDetail() {
   );
 }
 
-function Lifecycle({ po }: { po: PoDetail }) {
+/** Lifecycle card (also the Management PO view). */
+export function Lifecycle({ po }: { po: Pick<PoDetail, 'po_number' | 'po_status'> }) {
   // CLOSED = every stage done (Figma 177:128766). CANCELLED has no stepper position.
   const idx = po.po_status === 'CLOSED' ? STAGES.length - 1 : STAGES.findIndex((s) => s.status === po.po_status);
   return (
@@ -105,12 +106,12 @@ function Lifecycle({ po }: { po: PoDetail }) {
   );
 }
 
-const Hd = ({ w, children, right }: { w?: number; children: ReactNode; right?: boolean }) => (
+export const Hd = ({ w, children, right }: { w?: number; children: ReactNode; right?: boolean }) => (
   <div className={cx('flex items-center overflow-clip', w ? 'shrink-0' : 'min-w-px flex-1', right && 'justify-end')} style={w ? { width: w } : undefined}>
     <span className="whitespace-nowrap text-[12px] font-semibold leading-[16px] tracking-[0.24px] text-fg-2">{children}</span>
   </div>
 );
-const Num = ({ w, children, strong }: { w: number; children: ReactNode; strong?: boolean }) => (
+export const Num = ({ w, children, strong }: { w: number; children: ReactNode; strong?: boolean }) => (
   <div className="flex shrink-0 items-center justify-end overflow-clip" style={{ width: w }}>
     <span className={cx('whitespace-nowrap font-mono text-[14px] leading-[20px] text-fg', strong && 'font-semibold')}>{children}</span>
   </div>
@@ -177,7 +178,7 @@ function Lines({ po }: { po: PoDetail }) {
 
 const grnStatus = (g: PoGrnSummary) => (g.lines_posted === 0 ? 'OPEN' : g.lines_posted < g.lines_total ? 'PARTIAL' : 'POSTED');
 
-function GrnRow({ g }: { g: PoGrnSummary }) {
+export function GrnRow({ g }: { g: PoGrnSummary }) {
   const status = grnStatus(g);
   const n = (v: string) => formatQty(v);
   const parts = status === 'OPEN'
@@ -195,7 +196,7 @@ function GrnRow({ g }: { g: PoGrnSummary }) {
 }
 
 /** Label-left / value-right fact row (Figma right cards). */
-function Fact({ label, children }: { label: string; children: ReactNode }) {
+export function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex w-full items-start gap-[12px] text-[14px] leading-[20px]">
       <span className="min-w-px flex-1 text-fg-2">{label}</span>
@@ -203,12 +204,12 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
     </div>
   );
 }
-const Note = ({ children }: { children: ReactNode }) => (
+export const Note = ({ children }: { children: ReactNode }) => (
   <div className="flex w-full items-start gap-[8px] rounded-[14px] bg-subtle px-[12px] py-[10px] text-[12px] leading-[16px] text-fg-2">
     <Ic icon={IconLock} size={14} className="mt-[1px] shrink-0" /><span>{children}</span>
   </div>
 );
-const Head = ({ children }: { children: ReactNode }) => <div className="flex w-full items-center overflow-clip"><h2 className={h2}>{children}</h2></div>;
+export const Head = ({ children }: { children: ReactNode }) => <div className="flex w-full items-center overflow-clip"><h2 className={h2}>{children}</h2></div>;
 
 function RightCard({ po, onDone }: { po: PoDetail; onDone: (b: Banner) => void }) {
   const toast = useToast();
@@ -344,7 +345,7 @@ function AckFacts({ po }: { po: PoDetail }) {
   );
 }
 
-function ReceiptFacts({ g }: { g: PoGrnSummary | undefined }) {
+export function ReceiptFacts({ g }: { g: PoGrnSummary | undefined }) {
   if (!g) return <p className="text-[14px] leading-[20px] text-fg-2">No goods receipt recorded.</p>;
   return (
     <>

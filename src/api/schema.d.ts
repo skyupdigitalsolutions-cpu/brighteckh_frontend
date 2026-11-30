@@ -3999,6 +3999,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/management/purchase-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Supplier PO register for Management (view only, no money)
+         * @description Same paging / filters / counts as GET /purchase-orders, without value_pre_tax and currency_code.
+         */
+        get: operations["ManagementPoController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/management/purchase-orders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Supplier PO for Management: header, ack, shipments, GRN summaries, lines with quantities only (no prices) */
+        get: operations["ManagementPoController_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/settings/companies": {
         parameters: {
             query?: never;
@@ -12716,6 +12753,142 @@ export interface components {
             bom_revision: number | null;
             /** @description Lines of bom_revision, by item_code */
             bom: components["schemas"]["StockBomLine"][];
+        };
+        MgPoRow: {
+            /**
+             * Format: uuid
+             * @description br06_supplier_purchase_orders.id
+             */
+            id: string;
+            po_number: string;
+            /** @enum {string} */
+            po_status: "DRAFT" | "RELEASED" | "ACKNOWLEDGED" | "SHIPPED" | "RECEIVED" | "CLOSED" | "CANCELLED";
+            /** @enum {string} */
+            purchase_purpose: "CUSTOMER_JOB" | "SALES_ORDER";
+            /**
+             * Format: uuid
+             * @description fdn_suppliers.id (optional on the PO)
+             */
+            supplier_id: string | null;
+            /** @description supplier_name_snapshot */
+            supplier_name: string;
+            /**
+             * Format: uuid
+             * @description CUSTOMER_JOB POs
+             */
+            job_id: string | null;
+            /** @description service_jobs.job_number (CUSTOMER_JOB POs) */
+            job_number: string | null;
+            /**
+             * Format: uuid
+             * @description SALES_ORDER POs
+             */
+            sales_order_id: string | null;
+            /** @description br11_sales_orders.sales_order_number (SALES_ORDER POs) */
+            sales_order_number: string | null;
+            /** @description customers.customer_name: the job's inward receipt customer, else the sales order customer */
+            customer_name: string | null;
+            payment_terms: string | null;
+            /** @description br06_po_lines rows */
+            lines_count: number;
+            /** Format: date-time */
+            created_at: string;
+            /** @description employees.full_name of created_by_id */
+            created_by_name: string;
+            /** Format: date-time */
+            released_at: string | null;
+            /** @description employees.full_name of released_by_id */
+            released_by_name: string | null;
+            acknowledgement: components["schemas"]["StoresPoAcknowledgement"] | null;
+            /** @description Newest br06_shipments row (by shipped_at); null if none */
+            latest_shipment: components["schemas"]["StoresPoShipment"] | null;
+            /**
+             * Format: date
+             * @description latest_shipment.expected_arrival_date, else acknowledgement.expected_delivery_date (YYYY-MM-DD)
+             */
+            expected_date: string | null;
+            /** @description GRNs on this PO */
+            grns_count: number;
+            /**
+             * Format: date-time
+             * @description max(br06_grns.received_at) on this PO
+             */
+            last_received_at: string | null;
+            /** @description PO lines whose received quantity (summed over every GRN) is still below the ordered quantity (same as the Stores desk) */
+            lines_outstanding: number;
+        };
+        MgPoPage: {
+            /** @description Rows matching the filters (all pages) */
+            total: number;
+            page: number;
+            page_size: number;
+            /** @description created_at newest first; po_number desc breaks ties */
+            rows: components["schemas"]["MgPoRow"][];
+            /** @description Per-status totals over the company + `search` only */
+            counts_by_status: components["schemas"]["PurchasePoStatusCounts"];
+        };
+        MgPoLine: {
+            /** Format: uuid */
+            id: string;
+            line_no: number;
+            item_code: string;
+            item_name: string;
+            /** @description Offered condition (CUSTOMER_JOB lines) */
+            product_condition: string | null;
+            /** @description Offered make (CUSTOMER_JOB lines) */
+            offered_make: string | null;
+            /** @description Offered part number (CUSTOMER_JOB lines) */
+            offered_part_number: string | null;
+            /**
+             * Format: decimal
+             * @description Ordered quantity
+             */
+            quantity: string;
+            uom: string;
+            /**
+             * Format: decimal
+             * @description Received over every GRN of this line
+             */
+            received_quantity: string;
+            /**
+             * Format: decimal
+             * @description GREATEST(quantity - received, 0)
+             */
+            outstanding_quantity: string;
+        };
+        MgPoDetail: {
+            /** Format: uuid */
+            id: string;
+            po_number: string;
+            /** @enum {string} */
+            po_status: "DRAFT" | "RELEASED" | "ACKNOWLEDGED" | "SHIPPED" | "RECEIVED" | "CLOSED" | "CANCELLED";
+            /** @enum {string} */
+            purchase_purpose: "CUSTOMER_JOB" | "SALES_ORDER";
+            /** Format: uuid */
+            supplier_id: string | null;
+            /** @description supplier_name_snapshot */
+            supplier_name: string;
+            /** Format: uuid */
+            job_id: string | null;
+            job_number: string | null;
+            /** Format: uuid */
+            sales_order_id: string | null;
+            sales_order_number: string | null;
+            customer_name: string | null;
+            payment_terms: string | null;
+            /** Format: date-time */
+            created_at: string;
+            created_by_name: string;
+            /** Format: date-time */
+            released_at: string | null;
+            released_by_name: string | null;
+            acknowledgement: components["schemas"]["PurchaseOrderAcknowledgement"] | null;
+            /** @description Newest first */
+            shipments: components["schemas"]["PurchaseOrderShipment"][];
+            /** @description Newest first */
+            grns: components["schemas"]["PurchaseOrderGrnSummary"][];
+            /** @description Ordered by line_no */
+            lines: components["schemas"]["MgPoLine"][];
         };
         AdminCompanyRow: {
             /** Format: uuid */
@@ -27741,7 +27914,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Requires role: PURCHASE */
+            /** @description Requires role: PURCHASE | MANAGEMENT */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -27807,7 +27980,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Requires role: PURCHASE */
+            /** @description Requires role: PURCHASE | MANAGEMENT */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -27864,7 +28037,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Requires role: PURCHASE */
+            /** @description Requires role: PURCHASE | MANAGEMENT */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -27926,7 +28099,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Requires role: PURCHASE */
+            /** @description Requires role: PURCHASE | MANAGEMENT */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -27986,7 +28159,134 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Requires role: PURCHASE */
+            /** @description Requires role: PURCHASE | MANAGEMENT */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ManagementPoController_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+                /** @description Case-insensitive substring match (see each endpoint for the fields searched) */
+                search?: string;
+                /** @description po_status (comma-separated; one or more of DRAFT, RELEASED, ACKNOWLEDGED, SHIPPED, RECEIVED, CLOSED, CANCELLED). Omitted = all. */
+                status?: string;
+                /** @description purchase_purpose (comma-separated; one or more of CUSTOMER_JOB, SALES_ORDER). Omitted = both. */
+                purpose?: string;
+                /** @description Only POs of this job (service_jobs.id) */
+                job_id?: string;
+                /** @description Only POs of this sales order (br11_sales_orders.id) */
+                sales_order_id?: string;
+                /** @description Only POs with this supplier_id (fdn_suppliers.id) */
+                supplier_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MgPoPage"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: MANAGEMENT */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ManagementPoController_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MgPoDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: MANAGEMENT */
             403: {
                 headers: {
                     [name: string]: unknown;

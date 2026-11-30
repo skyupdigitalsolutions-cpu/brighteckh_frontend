@@ -1,6 +1,6 @@
 // MQ1 · Quote (view) — /mg/quotes/:quoteId. Figma 177:140738 (DRAFT) · 177:140884 (RELEASED) · 177:141031 (SENT) ·
 // 177:141178 (ACCEPTED) · 177:141325 (REJECTED). Header = the job (number + "equipment · customer · view only"), status
-// banner, lines card + Cost & margin + Totals — the Purchase quote view (JobQuoteTab → QuoteBuilder) with canWork false,
+// banner, lines card + Totals (Cost & margin hidden: Management doesn't see supplier cost) — the Purchase quote view (JobQuoteTab → QuoteBuilder) with canWork false,
 // inside the job workspace frame without its tab bar, so the Quotes pill stays active.
 // DATA: GET /quotes/{id} (no role guard, company-scoped) → job_id → JobWorkspace(jobId) → JobQuoteTab picks the quote
 // from the route's quoteId. Loading / not found / error states here until the quote resolves.

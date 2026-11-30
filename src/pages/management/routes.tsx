@@ -3,9 +3,13 @@
 //   jobs                   → MJ0 jobs list (Purchase JobsListPage, read-only for MANAGEMENT)
 //   jobs/:jobId/overview   → MJ1 job (Purchase JobWorkspace + JobOverviewTab, no tab bar, read-only)
 //   quotes                 → MQ0 quotes list (Purchase QuotesList, read-only)
-//   quotes/:quoteId        → MQ1 quote (JobWorkspace + JobQuoteTab, read-only)
-// Purchase orders / Inventory / Masters are hidden pills pending a client decision (see access.ts) and fall through to
-// the shell's NotBuiltPage.
+//   quotes/:quoteId        → MQ1 quote (JobWorkspace + JobQuoteTab, read-only, no Cost & margin)
+//   orders                 → MP0 PO register (GET /management/purchase-orders: no supplier money)
+//   orders/:id             → MP1 PO (GET /management/purchase-orders/:id)
+//   inventory              → MI0 availability (Purchase AvailabilityTab, Management header / tabs)
+//   inventory/journal      → MI1 journal (Purchase JournalTab)
+//   masters                → MM0 items (Purchase ItemsTab)
+//   masters/assemblies(/:id) → MM1 assemblies (Purchase AssembliesTab / AssemblyDetail)
 import { Navigate, Route } from 'react-router-dom';
 import { JobsListPage } from '../purchase/jobs/JobsListPage';
 import { JobOverviewTab } from '../purchase/jobs/JobOverviewTab';
@@ -14,6 +18,13 @@ import { QuotesList } from '../purchase/quotes/QuotesList';
 import { JobQuoteTab } from '../purchase/quotes/JobQuoteTab';
 import { ManagementOverviewPage } from './OverviewPage';
 import { MgQuoteWorkspace } from './QuoteWorkspace';
+import { MgOrdersPage } from './orders/MgOrdersPage';
+import { MgOrderDetail } from './orders/MgOrderDetail';
+import { AvailabilityTab } from '../purchase/stock/AvailabilityTab';
+import { JournalTab } from '../purchase/stock/JournalTab';
+import { ItemsTab } from '../purchase/stock/ItemsTab';
+import { AssembliesTab } from '../purchase/stock/AssembliesTab';
+import { AssemblyDetail } from '../purchase/stock/AssemblyDetail';
 
 export const ManagementDeskRoutes = (
   <>
@@ -30,6 +41,19 @@ export const ManagementDeskRoutes = (
       <Route path=":quoteId" element={<MgQuoteWorkspace />}>
         <Route index element={<JobQuoteTab />} />
       </Route>
+    </Route>
+    <Route path="orders">
+      <Route index element={<MgOrdersPage />} />
+      <Route path=":id" element={<MgOrderDetail />} />
+    </Route>
+    <Route path="inventory">
+      <Route index element={<AvailabilityTab />} />
+      <Route path="journal" element={<JournalTab />} />
+    </Route>
+    <Route path="masters">
+      <Route index element={<ItemsTab />} />
+      <Route path="assemblies" element={<AssembliesTab />} />
+      <Route path="assemblies/:id" element={<AssemblyDetail />} />
     </Route>
   </>
 );

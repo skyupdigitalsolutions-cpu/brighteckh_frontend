@@ -1,4 +1,5 @@
-// M1 · Stock · Items (/p/stock/items) — Figma D·M1 177:104933; 03i 177:130382: Status menu 177:130383 (+ results
+// M1 · Stock · Items (/p/stock/items; Management MM0 177:142520 at /mg/masters, view only) —
+// Figma D·M1 177:104933; 03i 177:130382: Status menu 177:130383 (+ results
 // 130556–130841), Type menu 177:130892, search "igbt" 177:131288, Page 2 177:131355, row menus 177:131511 … 177:132701
 // (View item · Check availability · Use in BOM · Copy item code), item detail drawers 177:132871 … 177:134224.
 // Table: Item code 130 (mono) · Standard name flex · Type 130 · UoM 70 · Stock flag 120 · Status 150 · 36 kebab; pagination.
@@ -21,6 +22,7 @@ import { enumLabel, formatDate } from '../../../lib/format';
 import { useDebouncedValue } from '../../../lib/useDebouncedValue';
 import { useStockItem, useStockItems, type ItemRow, type MasterStatus, type RecordType } from './api';
 import { StockHeader, StockTabs } from './shared';
+import { useStockNav } from './stockNav';
 import { num, qtyText } from './stockUtils';
 
 const PAGE_SIZE = 25;
@@ -58,9 +60,9 @@ export function ItemsTab() {
 
   return (
     <>
-      <StockHeader meta="Only approved items can be requested by engineers." />
+      <StockHeader group="masters" meta="Only approved items can be requested by engineers." />
       <PageContent className="flex-1">
-        <StockTabs />
+        <StockTabs group="masters" />
         <ToolbarCard className="pl-[20px]">
           <p className="whitespace-nowrap text-[14px] leading-[20px] text-fg-2">
             {!data ? '…' : `${total} item${total === 1 ? '' : 's'}`}
@@ -116,11 +118,12 @@ function copy(toast: ReturnType<typeof useToast>, text: string) {
 
 function ItemRowView({ r, onOpen }: { r: ItemRow; onOpen: () => void }) {
   const navigate = useNavigate();
+  const nav = useStockNav();
   const toast = useToast();
   const [menuOpen, setMenuOpen] = useState(false);
   const menu: RowMenuItem[] = [
     { label: 'View item', icon: IconEye, onSelect: onOpen },
-    { label: 'Check availability', icon: IconChartBar, onSelect: () => navigate(`/p/stock?item=${r.id}`) },
+    { label: 'Check availability', icon: IconChartBar, onSelect: () => navigate(nav.availabilityOf(r.id)) },
     { label: 'Copy item code', icon: IconCopy, onSelect: () => copy(toast, r.item_code) },
   ];
   return (
@@ -147,6 +150,7 @@ function FactRow({ label, children }: { label: string; children: React.ReactNode
 
 function ItemDrawer({ id, onClose }: { id: string | null; onClose: () => void }) {
   const navigate = useNavigate();
+  const nav = useStockNav();
   const q = useStockItem(id);
   const it = q.data;
   const bal = new Map<string, number>();
@@ -160,7 +164,7 @@ function ItemDrawer({ id, onClose }: { id: string | null; onClose: () => void })
       title={<span className="font-mono">{it?.item_code ?? 'Item'}</span>}
       subtitle={it?.standard_name}
       footer={it && (
-        <Button kind="secondary" icon={<Ic icon={IconChartBar} size={18} />} onClick={() => navigate(`/p/stock?item=${it.id}`)}>Check availability</Button>
+        <Button kind="secondary" icon={<Ic icon={IconChartBar} size={18} />} onClick={() => navigate(nav.availabilityOf(it.id))}>Check availability</Button>
       )}
     >
       {q.isPending ? <SkeletonRows rows={5} /> : q.isError || !it ? (
@@ -185,7 +189,7 @@ function ItemDrawer({ id, onClose }: { id: string | null; onClose: () => void })
             {it.used_in.length === 0 ? (
               <p className="text-[13px] leading-[18px] text-fg-2">Not on any assembly&apos;s latest BOM revision.</p>
             ) : it.used_in.map((u) => (
-              <button key={u.assembly_id} type="button" onClick={() => navigate(`/p/stock/assemblies/${u.assembly_id}`)}
+              <button key={u.assembly_id} type="button" onClick={() => navigate(nav.assembly(u.assembly_id))}
                 className="text-left text-[13px] leading-[18px] text-fg-2 hover:text-fg">
                 <span className="font-mono">{u.assembly_code}</span> · {u.standard_name} · ×{qtyText(num(u.qty_per))} (rev {u.bom_revision})
               </button>

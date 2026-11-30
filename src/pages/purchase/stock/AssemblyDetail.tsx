@@ -1,4 +1,5 @@
-// M2 · Assembly page (/p/stock/assemblies/:id) — Figma D·M2 177:105242 (+ 177:135365 "BOM line added", 177:135475 "BOM
+// M2 · Assembly page (/p/stock/assemblies/:id; Management at /mg/masters/assemblies/:id, view only) —
+// Figma D·M2 177:105242 (+ 177:135365 "BOM line added", 177:135475 "BOM
 // revision 3 (draft)"). Header: assembly code + "name · BOM revision n"; card: name, status badge, facts (Assembly code,
 // Make / model, BOM revision, Lines); "Bill of materials" table: Item code 130 (mono) · Item flex · Qty per 80 → · UoM 70 ·
 // Item status 150; warning strip "n line uses a DRAFT item — it can't be requested until approved."
@@ -19,11 +20,13 @@ import { enumLabel, formatQty } from '../../../lib/format';
 import { Fact, TabCard } from '../jobtabs/ui';
 import { useStockAssembly } from './api';
 import { StockHeader, StockTabs } from './shared';
+import { useStockNav } from './stockNav';
 
 const COLS = { code: 130, qty: 80, uom: 70, status: 150 } as const;
 
 export function AssemblyDetail() {
   const { id } = useParams<{ id: string }>();
+  const nav = useStockNav();
   const [revision, setRevision] = useState<number | undefined>(undefined);
   const q = useStockAssembly(id, revision);
   const a = q.data;
@@ -34,12 +37,13 @@ export function AssemblyDetail() {
   return (
     <>
       <StockHeader
+        group="masters"
         title={<span className="font-mono">{a?.assembly_code ?? 'Assembly'}</span>}
         meta={a ? `${a.standard_name}${a.bom_revision !== null ? ` · BOM revision ${a.bom_revision}` : ' · no BOM yet'}` : q.isError ? 'Assembly' : 'Loading…'}
-        action={<Link to="/p/stock/assemblies" className="whitespace-nowrap text-[14px] font-medium leading-[20px] text-fg-2 hover:text-fg">← All assemblies</Link>}
+        action={<Link to={nav.assemblies} className="whitespace-nowrap text-[14px] font-medium leading-[20px] text-fg-2 hover:text-fg">← All assemblies</Link>}
       />
       <PageContent className="flex-1">
-        <StockTabs />
+        <StockTabs group="masters" />
         {q.isPending ? <StateCard><SkeletonRows rows={6} /></StateCard> : q.isError || !a ? (
           <StateCard>
             <ErrorState title="Couldn't load this assembly" body={errorBody(q.error)} onRetry={() => q.refetch()} retrying={q.isFetching} />
@@ -83,7 +87,7 @@ export function AssemblyDetail() {
               ) : (
                 <div className={q.isPlaceholderData ? 'flex w-full flex-col opacity-60' : 'flex w-full flex-col'}>
                   {a.bom.map((l) => (
-                    <TR key={l.id} to={`/p/stock?item=${l.item_id}`} className="gap-[12px]">
+                    <TR key={l.id} to={nav.availabilityOf(l.item_id)} className="gap-[12px]">
                       <TD w={COLS.code} kind="id">{l.item_code}</TD>
                       <TD grow kind="strong">{l.item_name}</TD>
                       <TD w={COLS.qty} align="right" kind="number">{formatQty(l.qty_per)}</TD>

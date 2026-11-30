@@ -9,7 +9,9 @@
 //   GET /quotes?status=X    per status: `total` = count; Σ latest_revised_pre_tax over the rows (page_size 100) = value.
 //   GET /jobs               attention list: ON_HOLD jobs + unassigned URGENT / CRITICAL open jobs.
 // Deviations (GapNotes):
-//   G-MD-1 POs in flight: GET /purchase-orders is PURCHASE-only (pending client decision) → the card says so, no value.
+//   G-MD-1 POs in flight: GET /management/purchase-orders?status=RELEASED,ACKNOWLEDGED,SHIPPED → count (Figma shows a ₹ value
+//          and "Spend this month": Management doesn't see supplier cost, product owner 28 Nov 2026). Overdue = expected date
+//          (shipment ETA, else acknowledged delivery) before today, over the newest 100.
 //   G-MD-2 Turnaround: no receipt → dispatch duration or target exists in any read. The slot shows "Intake this week"
 //          (units received vs verified, same bar chart) instead.
 //   G-MD-3 Quote values are PRE-TAX (the list returns no total; quote total composition is an open client decision);
@@ -27,6 +29,7 @@ import {
 } from '../../ui/desktop';
 import { useJobsList, usePurchaseOverview, useQuotesList, type JobListRow, type PurchaseOverview } from '../purchase/api';
 import { OPEN_STATUSES } from '../purchase/jobs/jobsData';
+import { useMgPoList } from './orders/api';
 import { CardHead, IntakeThisWeek, JobsByStatus, Row2Card, Skel } from '../purchase/overview/OverviewPage';
 import { paiseToDec, toPaise } from '../purchase/quotes/money';
 import type { QuoteStatus } from '../purchase/quotes/api';
@@ -104,14 +107,29 @@ function TodayAtAGlance({ o, withSales, sent, accepted, rejected }: {
           line={pipeCount != null ? `${plural(pipeCount, 'quote', 'quotes')} with customers or Sales · pre-tax` : <Skel w={200} dark />}
           sub={decided != null ? `Win rate ${winRate} · all time` : undefined}
         />
-        <GlanceCard
-          rgb="245, 163, 0" flag="POs IN FLIGHT"
-          value="—"
-          line="Supplier purchase orders aren't visible to Management yet."
-          sub="Pending a client decision on the PO role scope."
-        />
+        <PosInFlight />
       </div>
     </GlassCard>
+  );
+}
+
+/** POs IN FLIGHT (177:140131…): count of released / acknowledged / shipped POs and how many are past their expected date. */
+function PosInFlight() {
+  const q = useMgPoList({ status: ['RELEASED', 'ACKNOWLEDGED', 'SHIPPED'], page_size: PAGE });
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date()); // YYYY-MM-DD
+  const rows = q.data?.rows ?? [];
+  const overdue = rows.filter((r) => r.expected_date && r.expected_date < today).length;
+  // counts_by_status is exact (company scope, ignores the status filter); only "overdue" is limited to the newest 100 rows.
+  const shipped = q.data?.counts_by_status.SHIPPED ?? 0;
+  return (
+    <GlanceCard
+      rgb="245, 163, 0" flag="POs IN FLIGHT" to="/mg/orders"
+      value={q.isError ? '—' : q.data ? q.data.total : <Skel w={70} h={36} dark />}
+      line={q.isError ? "Couldn't load purchase orders." : q.data
+        ? `${q.data.total - shipped} awaiting shipment / ${shipped} shipped · ${overdue} overdue${q.data.total > rows.length ? ' (of newest 100)' : ''}`
+        : <Skel w={200} dark />}
+      sub="Count only · Management doesn't see supplier cost"
+    />
   );
 }
 

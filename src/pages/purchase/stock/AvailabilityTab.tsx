@@ -1,4 +1,5 @@
-// I1 · Stock · Availability (/p/stock, ?item=<id>) — Figma D·I1 177:105342; 03h 177:129117: picker open 177:129118,
+// I1 · Stock · Availability (/p/stock, ?item=<id>; Management MI0 177:142296 at /mg/inventory, view only) —
+// Figma D·I1 177:105342; 03h 177:129117: picker open 177:129118,
 // "IGBT · insufficient stock" 177:129199, "Bearing 6205" 177:129265, "Refreshed" 177:129328 (Refresh 177:105359).
 // Layout: item picker bar; left gradient card "Allocatable now" big number + UoM, breakdown line, Refresh at the bottom;
 // right card "By location role": 7 role badges, proportional bar, qty + UoM.
@@ -44,9 +45,9 @@ export function AvailabilityTab() {
 
   return (
     <>
-      <StockHeader meta="Live stock by location. Allocatable = what a job can still reserve." />
+      <StockHeader group="inventory" meta="Live stock by location. Allocatable = what a job can still reserve." />
       <PageContent className="flex-1">
-        <StockTabs />
+        <StockTabs group="inventory" />
         <div className="glass w-full rounded-t-card px-[16px] py-[10px]">
           <LookupPicker
             label="Item"

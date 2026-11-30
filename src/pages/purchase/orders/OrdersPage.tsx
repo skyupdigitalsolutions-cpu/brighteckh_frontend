@@ -27,6 +27,7 @@ import { formatINR } from '../../../lib/format';
 import { useDebouncedValue } from '../../../lib/useDebouncedValue';
 import { jobSource } from '../sourcing/jobSource';
 import { usePoList, type PoListRow, type PoStatus } from './api';
+import { expectedText } from './poText';
 
 const PAGE_SIZE = 25;
 const COLS = { po: 130, job: 110, lines: 60, value: 140, expected: 130, status: 150, menu: 36 } as const;
@@ -41,22 +42,6 @@ const TABS: { value: TabValue; label: string }[] = [
   { value: 'CLOSED', label: 'Closed' },
   { value: 'CANCELLED', label: 'Cancelled' },
 ];
-const dm = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short' });
-const dayMonthTs = (iso: string | null | undefined) => (iso ? dm.format(new Date(iso)) : '—');
-const dayMonthDate = (d: string | null | undefined) => {
-  const m = d ? /^(\d{4})-(\d{2})-(\d{2})/.exec(d) : null;
-  return m ? new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: '2-digit', month: 'short' }).format(new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]))) : '—';
-};
-
-/** Expected column: what the PO is waiting for, or when it arrived. */
-function expectedText(r: PoListRow): string {
-  switch (r.po_status) {
-    case 'DRAFT': case 'CANCELLED': case 'CLOSED': return '—';
-    case 'RECEIVED': return r.last_received_at ? `Received ${dayMonthTs(r.last_received_at)}` : '—';
-    default: return dayMonthDate(r.expected_date);
-  }
-}
-
 export function OrdersPage() {
   const navigate = useNavigate();
   const [tab, setTab] = useState<TabValue>('ALL');

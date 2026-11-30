@@ -1,4 +1,5 @@
-// M2 · Stock · Assemblies (/p/stock/assemblies) — Figma 177:134888 "M2 · Assemblies list". Table: Assembly code 140 (mono)
+// M2 · Stock · Assemblies (/p/stock/assemblies; Management MM1 177:142645 at /mg/masters/assemblies, view only) —
+// Figma 177:134888 "M2 · Assemblies list". Table: Assembly code 140 (mono)
 // · Name flex · Make / model 240 (secondary) · BOM rev 90 · Lines 70 · Status 150. Row → assembly page (D·M2 177:105242).
 //
 // DATA: GET /stock/assemblies (PURCHASE) — server pagination, `status`, debounced `search`; option counts from
@@ -15,6 +16,7 @@ import {
 import { useDebouncedValue } from '../../../lib/useDebouncedValue';
 import { useStockAssemblies, type AssemblyRow, type MasterStatus } from './api';
 import { StockHeader, StockTabs } from './shared';
+import { useStockNav } from './stockNav';
 
 const PAGE_SIZE = 25;
 const COLS = { code: 140, make: 240, rev: 90, lines: 70, status: 150 } as const;
@@ -38,9 +40,9 @@ export function AssembliesTab() {
 
   return (
     <>
-      <StockHeader meta="Only approved items can be requested by engineers." />
+      <StockHeader group="masters" meta="Only approved items can be requested by engineers." />
       <PageContent className="flex-1">
-        <StockTabs />
+        <StockTabs group="masters" />
         <ToolbarCard className="pl-[20px]">
           <p className="whitespace-nowrap text-[14px] leading-[20px] text-fg-2">{!data ? '…' : `${total} assembl${total === 1 ? 'y' : 'ies'}`}</p>
           <ToolbarSpacer />
@@ -83,8 +85,9 @@ export function AssembliesTab() {
 }
 
 function AssemblyRowView({ r }: { r: AssemblyRow }) {
+  const nav = useStockNav();
   return (
-    <TR to={`/p/stock/assemblies/${r.id}`} className="gap-[12px]">
+    <TR to={nav.assembly(r.id)} className="gap-[12px]">
       <TD w={COLS.code} kind="id">{r.assembly_code}</TD>
       <TD grow kind="strong">{r.standard_name}</TD>
       <TD w={COLS.make} kind="text">{r.oem_compatibility ?? '—'}</TD>

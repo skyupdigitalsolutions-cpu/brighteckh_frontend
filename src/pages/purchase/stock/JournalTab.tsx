@@ -1,4 +1,5 @@
-// I2 · Stock · Journal (/p/stock/journal) — Figma D·I2 177:105406; 03h: Reference menu 177:129392 (+ results 177:129579 …
+// I2 · Stock · Journal (/p/stock/journal; Management MI1 177:142357 at /mg/inventory/journal, view only) —
+// Figma D·I2 177:105406; 03h: Reference menu 177:129392 (+ results 177:129579 …
 // 129801), Movement menu 177:129850 (All, Receipt, Issue, Consume, Return, Supplier return, Adjust; results 177:130043 …).
 // Toolbar: lock note "Append-only · retries never double-post (idempotency key)" + Reference / Movement menus. Table:
 // Posted 120 · Movement 150 · Item 130 (mono) · Qty 90 → · From → to flex · Reference 170 (mono) · Status 110.
@@ -21,6 +22,7 @@ import { enumLabel, formatDayTime, formatQty } from '../../../lib/format';
 import { useDebouncedValue } from '../../../lib/useDebouncedValue';
 import { LOCATION_ROLES, useJournal, type JournalRow, type LocationRole, type MovementType } from './api';
 import { StockHeader, StockTabs } from './shared';
+import { useStockNav } from './stockNav';
 
 const PAGE_SIZE = 25;
 const COLS = { posted: 120, movement: 150, item: 130, qty: 90, ref: 170, status: 110 } as const;
@@ -58,9 +60,9 @@ export function JournalTab() {
 
   return (
     <>
-      <StockHeader meta="Every stock movement, newest first. Entries are never edited." />
+      <StockHeader group="inventory" meta="Every stock movement, newest first. Entries are never edited." />
       <PageContent className="flex-1">
-        <StockTabs />
+        <StockTabs group="inventory" />
         <ToolbarCard className="pl-[20px]">
           <p className="flex items-center gap-[6px] whitespace-nowrap text-[12px] leading-[16px] text-fg-2">
             <Ic icon={IconLock} size={14} /> Append-only · retries never double-post (idempotency key)
@@ -119,16 +121,16 @@ function referenceText(r: JournalRow): string {
   return p ? `${p} · ${r.reference_label}` : r.reference_label;
 }
 
-function referenceLink(r: JournalRow): string | null {
-  if (r.reference_document === 'GRN' && r.po_id) return `/p/orders/${r.po_id}#goods-receipts`;
-  if (r.reference_document === 'JOB' && r.job_id) return `/p/jobs/${r.job_id}/overview`;
-  if (r.reference_document === 'SALES_OUTWARD' && r.outward_id) return `/p/supply/outwards/${r.outward_id}`;
+function referenceLink(r: JournalRow, nav: ReturnType<typeof useStockNav>): string | null {
+  if (r.reference_document === 'GRN' && r.po_id) return `${nav.order(r.po_id)}#goods-receipts`;
+  if (r.reference_document === 'JOB' && r.job_id) return nav.job(r.job_id);
+  if (r.reference_document === 'SALES_OUTWARD' && r.outward_id) return nav.outward(r.outward_id);
   return null;
 }
 
 function JournalRowView({ r }: { r: JournalRow }) {
   const navigate = useNavigate();
-  const link = referenceLink(r);
+  const link = referenceLink(r, useStockNav());
   const loc = (role: string | null) => (role ? enumLabel(role) : '—');
   const go = (e: MouseEvent) => { e.stopPropagation(); if (link) navigate(link); };
   return (
