@@ -5,14 +5,16 @@
 //   receive/:poId   → STG0 create GRN
 //   grns            → GL0 GRN register
 //   grns/:grnId     → STG1–STG7 GRN detail: inspect, photo gate, post, posted / read-only
-// SQ0 Quarantine and SI0 Inventory are hidden pills pending a client decision (Quarantine feature / stock role scope);
-// their URLs fall through to the shell's NotBuiltPage.
+//   quarantine      → SQ0 held / rejected stock (GET /stores/quarantine; read-only, the supplier return stays Purchase's)
+//   inventory       → SI0 availability by location (GET /stores/inventory/items(/:id); /stock/* is not opened to Stores)
 import { Navigate, Route } from 'react-router-dom';
 import { StoresDashboardPage } from './dashboard/DashboardPage';
 import { ReceivePage } from './receive/ReceivePage';
 import { CreateGrnPage } from './receive/CreateGrnPage';
 import { GrnListPage } from './grns/GrnListPage';
 import { GrnDetailPage } from './grns/GrnDetailPage';
+import { QuarantinePage } from './quarantine/QuarantinePage';
+import { StoresInventoryPage } from './inventory/InventoryPage';
 
 export const StoresRoutes = (
   <>
@@ -22,5 +24,7 @@ export const StoresRoutes = (
     <Route path="receive/:poId" element={<CreateGrnPage />} />
     <Route path="grns" element={<GrnListPage />} />
     <Route path="grns/:grnId" element={<GrnDetailPage />} />
+    <Route path="quarantine" element={<QuarantinePage />} />
+    <Route path="inventory" element={<StoresInventoryPage />} />
   </>
 );

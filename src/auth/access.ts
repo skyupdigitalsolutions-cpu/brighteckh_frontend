@@ -58,12 +58,10 @@ const NAV: Record<Role, NavItem[]> = {
     { to: '/st/dashboard', label: 'Dashboard', built: true },
     { to: '/st/receive', label: 'Receive', built: true },
     { to: '/st/grns', label: 'GRNs', built: true },
-    // PENDING CLIENT DECISION (Quarantine feature): no Stores-readable quarantine list, supplier return is Purchase-only,
-    // and there is no hold-release action or hold / reject reason. Hidden until the client scopes the feature.
-    { to: '/st/quarantine', label: 'Quarantine', built: false, hidden: true },
-    // PENDING CLIENT DECISION (stock role scope): /stock/* is PURCHASE-only (product owner, 23 Nov 2026). Hidden until
-    // the client decides whether Stores gets the stock reads.
-    { to: '/st/inventory', label: 'Inventory', built: false, hidden: true },
+    // SQ0 (GET /stores/quarantine, read-only: the supplier return stays Purchase only) and SI0 (GET /stores/inventory/items,
+    // Stores-scoped; /stock/* stays Purchase + Management).
+    { to: '/st/quarantine', label: 'Quarantine', built: true },
+    { to: '/st/inventory', label: 'Inventory', built: true },
   ],
   // Figma "Shell / Top nav · Management" (M-D panel 177:140121, view only) under /mg: Overview (MD0, the landing page),
   // Jobs (MJ0 / MJ1), Quotes (MQ0 / MQ1), Purchase orders (MP0 / MP1, GET /management/purchase-orders: no supplier money),

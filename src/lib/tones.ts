@@ -125,6 +125,8 @@ const locationRole: Map<S<'StockBalance'>['role']> = {
   MAIN_STORE: 'success', ENGINEER_HELD: 'progress', QUARANTINE: 'blocked', IN_TRANSIT: 'progress', RETURNED: 'neutral', CONSUMED: 'neutral',
   SUPPLIER_RETURN: 'neutral',
 };
+// Stores quarantine (Figma SQ0 177:140016): HELD and REJECTED are both drawn as the red "blocked" badge.
+const quarantineHold: Map<S<'StoresQuarantineRow'>['hold_type']> = { HELD: 'blocked', REJECTED: 'blocked' };
 
 export const TONES = {
   job, assignment, route, session, inspectionReport, reportVersion, outcome, materialRequest, changeRequest,
@@ -132,6 +134,7 @@ export const TONES = {
   receipt, unitVerification, dcException, rfq, offerTechnical, quote, shortage, invite, offer, purchaseOrder, grn, br10Status, kpiStatus,
   supplyEnquiry, supplyQuoteStage, supplyRevision, supplyResponse, supplyOrder, supplyAuthorisation, supplyReservation, supplyChange,
   supplyOutward, supplyOutwardLine, supplyDelivery, invoiceReadiness, invoiceStatus, stockMovement, journalStatus, locationRole,
+  quarantineHold,
 } as const;
 export type ToneDomain = keyof typeof TONES;
 

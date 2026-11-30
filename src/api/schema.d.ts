@@ -4036,6 +4036,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stores/quarantine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Quarantine (SQ0): held / rejected quantities of posted GRN lines, with source GRN / PO and what happens next
+         * @description Paginated -> { rows, total, page, page_size, counts_by_status, ledger_mismatches }. One row per GRN line and hold type. Filters: `status` (IN_QUARANTINE / RETURNED_TO_SUPPLIER), `hold_type` (HELD / REJECTED), `search` (item code / name, GRN no., PO no., supplier). `reason` is always null (no reason is captured at post). Read-only: the supplier return stays PURCHASE only.
+         */
+        get: operations["StoresStockController_quarantine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stores/inventory/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Inventory item picker (SI0): APPROVED / ACTIVE Item Master rows; `ids` resolves given ids (any status)
+         * @description Paginated -> { rows, total, page, page_size }. `search` (code, name, short description). Ordered by item code.
+         */
+        get: operations["StoresStockController_items"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stores/inventory/items/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Inventory (SI0): one item's allocatable, ACTIVE reservations and every location balance of the caller company */
+        get: operations["StoresStockController_item"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/settings/companies": {
         parameters: {
             query?: never;
@@ -12889,6 +12946,136 @@ export interface components {
             grns: components["schemas"]["PurchaseOrderGrnSummary"][];
             /** @description Ordered by line_no */
             lines: components["schemas"]["MgPoLine"][];
+        };
+        StoresQuarantineRow: {
+            /** Format: uuid */
+            grn_line_id: string;
+            /**
+             * @description HELD = held_quantity, REJECTED = rejected_quantity of the posted GRN line
+             * @enum {string}
+             */
+            hold_type: "HELD" | "REJECTED";
+            /**
+             * Format: decimal
+             * @description Quantity put into quarantine for this hold type (decimal string)
+             */
+            qty: string;
+            uom: string;
+            /**
+             * @description RETURNED_TO_SUPPLIER once Purchase returned the line (it returns all of it at once)
+             * @enum {string}
+             */
+            status: "IN_QUARANTINE" | "RETURNED_TO_SUPPLIER";
+            /**
+             * @description Derived next step: HELD -> Purchase decides; REJECTED -> supplier return by Purchase
+             * @enum {string}
+             */
+            next_step: "PURCHASE_DECIDES" | "SUPPLIER_RETURN_BY_PURCHASE" | "RETURNED";
+            /** @description No hold / reject reason is captured when a GRN line is posted, so this is always null today */
+            reason: string | null;
+            /**
+             * Format: uuid
+             * @description Item Master id
+             */
+            item_id: string;
+            item_code: string;
+            item_name: string;
+            /** Format: uuid */
+            grn_id: string;
+            grn_number: string;
+            /** @description PO line number (GRN lines are numbered by their PO line) */
+            line_no: number;
+            /** Format: uuid */
+            po_id: string;
+            po_number: string;
+            supplier_name: string;
+            job_number: string | null;
+            sales_order_number: string | null;
+            /** Format: date-time */
+            posted_at: string;
+            /** @description Actor of the BR06_GRN_LINE_DISPOSED audit row */
+            posted_by_name: string | null;
+            /**
+             * Format: date-time
+             * @description First SUPPLIER_RETURN ledger movement of the line
+             */
+            returned_at: string | null;
+        };
+        QuarantineStatusCounts: {
+            IN_QUARANTINE: number;
+            RETURNED_TO_SUPPLIER: number;
+        };
+        QuarantineLedgerMismatch: {
+            /** Format: uuid */
+            item_id: string;
+            item_code: string;
+            item_name: string;
+            uom: string;
+            /**
+             * Format: decimal
+             * @description QUARANTINE ledger balance (all QUARANTINE locations) (decimal string)
+             */
+            ledger_qty: string;
+            /**
+             * Format: decimal
+             * @description Held + rejected - returned on posted GRN lines (decimal string)
+             */
+            grn_open_qty: string;
+        };
+        StoresQuarantinePage: {
+            /** @description IN_QUARANTINE first, then newest posted first */
+            rows: components["schemas"]["StoresQuarantineRow"][];
+            total: number;
+            page: number;
+            page_size: number;
+            /** @description Company + `search` only (ignores status / hold_type) */
+            counts_by_status: components["schemas"]["QuarantineStatusCounts"];
+            /** @description Items whose QUARANTINE ledger balance differs from the open GRN quarantine quantity (e.g. stock put into quarantine without a GRN). Max 50. */
+            ledger_mismatches: components["schemas"]["QuarantineLedgerMismatch"][];
+        };
+        StoresInventoryItem: {
+            /** Format: uuid */
+            id: string;
+            item_code: string;
+            standard_name: string;
+            base_uom: string;
+            status: string;
+        };
+        StoresInventoryItemPage: {
+            rows: components["schemas"]["StoresInventoryItem"][];
+            total: number;
+            page: number;
+            page_size: number;
+        };
+        StoresLocationBalance: {
+            /** @enum {string} */
+            role: "MAIN_STORE" | "ENGINEER_HELD" | "QUARANTINE" | "IN_TRANSIT" | "RETURNED" | "CONSUMED" | "SUPPLIER_RETURN";
+            code: string;
+            /**
+             * Format: decimal
+             * @description fdn_inventory_balances.qty_on_hand (decimal string)
+             */
+            qty_on_hand: string;
+        };
+        StoresItemAvailability: {
+            /** Format: uuid */
+            id: string;
+            item_code: string;
+            standard_name: string;
+            base_uom: string;
+            status: string;
+            /**
+             * Format: decimal
+             * @description fdn_allocatable(company, item) (decimal string)
+             */
+            allocatable: string;
+            /**
+             * Format: decimal
+             * @description Sum of ACTIVE ledger reservations (decimal string)
+             */
+            reserved: string;
+            /** @description Every location balance row of the caller company */
+            balances: components["schemas"]["StoresLocationBalance"][];
         };
         AdminCompanyRow: {
             /** Format: uuid */
@@ -28287,6 +28474,189 @@ export interface operations {
                 };
             };
             /** @description Requires role: MANAGEMENT */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    StoresStockController_quarantine: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+                /** @description Case-insensitive substring match (see each endpoint for the fields searched) */
+                search?: string;
+                /** @description Status (comma-separated; IN_QUARANTINE, RETURNED_TO_SUPPLIER). Omitted = both. */
+                status?: string;
+                /** @description Hold type (comma-separated; HELD, REJECTED). Omitted = both. */
+                hold_type?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoresQuarantinePage"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: STORES_QUALITY */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    StoresStockController_items: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+                /** @description Case-insensitive substring match (see each endpoint for the fields searched) */
+                search?: string;
+                /** @description Resolve these Item Master ids (comma-separated, max 100), any status */
+                ids?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoresInventoryItemPage"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: STORES_QUALITY */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    StoresStockController_item: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoresItemAvailability"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: STORES_QUALITY */
             403: {
                 headers: {
                     [name: string]: unknown;

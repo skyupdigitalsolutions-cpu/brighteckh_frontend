@@ -5,6 +5,9 @@
 //   GET /stores/purchase-orders/:id  PO lines with item code/name, received / outstanding qty, the PO's GRNs
 //   GET /stores/grns                 GRN register, derived grn_status OPEN / PARTIAL / POSTED
 //   GET /stores/grns/:id             GRN lines with photos, posted-by and the ledger movements they produced
+//   GET /stores/quarantine           SQ0: held / rejected GRN quantities, IN_QUARANTINE / RETURNED_TO_SUPPLIER, next step
+//   GET /stores/inventory/items(/:id) SI0: approved-item picker + one item's allocatable and location balances
+//   (Stores never returns quarantine stock: the supplier return is PURCHASE only, client-confirmed.)
 // Writes (BR-06, STORES_QUALITY):
 //   POST /purchase-orders/:id/grns   { lines: [{ po_line_id, received_quantity >= 1 }], notes? }  (PO ACKNOWLEDGED / SHIPPED)
 //   POST /grn-lines/:id/media        { file_uri, file_name }   (file_uri from POST /uploads)
@@ -33,6 +36,12 @@ export type PostGrnLineBody = Schemas['PostGrnLineDto'];
 type GrnCreated = Schemas['GrnDetail'];
 type GrnLineMedia = Schemas['Br06GrnLineMediaRow'];
 type GrnLinePosted = Schemas['Br06GrnLinesRow'];
+export type QuarantineRow = Schemas['StoresQuarantineRow'];
+export type QuarantinePage = Schemas['StoresQuarantinePage'];
+export type QuarantineStatus = QuarantineRow['status'];
+export type StoresInventoryItem = Schemas['StoresInventoryItem'];
+export type StoresInventoryItemPage = Schemas['StoresInventoryItemPage'];
+export type StoresItemAvailability = Schemas['StoresItemAvailability'];
 
 export type ListParams = { status?: string[]; search?: string; page?: number; page_size?: number };
 
@@ -58,6 +67,10 @@ export const storesApi = {
   createGrn: (poId: string, b: CreateGrnBody) => post<GrnCreated>(`/purchase-orders/${poId}/grns`, b),
   addLineMedia: (lineId: string, b: { file_uri: string; file_name: string }) => post<GrnLineMedia>(`/grn-lines/${lineId}/media`, b),
   postLine: (lineId: string, b: PostGrnLineBody) => post<GrnLinePosted>(`/grn-lines/${lineId}/post`, b),
+  quarantine: (p?: ListParams) => get<QuarantinePage>('/stores/quarantine', qs(p)),
+  inventoryItems: (p: { search?: string; ids?: string[]; page_size?: number }) =>
+    get<StoresInventoryItemPage>('/stores/inventory/items', qs(p as ListParams)),
+  inventoryItem: (id: string) => get<StoresItemAvailability>(`/stores/inventory/items/${id}`),
 };
 
 export const stk = {
@@ -66,6 +79,9 @@ export const stk = {
   po: (id: string) => ['stores', 'po', id] as const,
   grns: (p?: ListParams) => ['stores', 'grns', qs(p)] as const,
   grn: (id: string) => ['stores', 'grn', id] as const,
+  quarantine: (p?: ListParams) => ['stores', 'quarantine', qs(p)] as const,
+  invItems: (p: object) => ['stores', 'inventory-items', p] as const,
+  invItem: (id: string) => ['stores', 'inventory-item', id] as const,
 };
 
 export const useReceivablePos = (p?: ListParams) =>
@@ -74,6 +90,10 @@ export const useStoresPo = (id: string) => useQuery({ queryKey: stk.po(id), quer
 export const useGrns = (p?: ListParams) =>
   useQuery({ queryKey: stk.grns(p), queryFn: () => storesApi.grns(p), placeholderData: keepPreviousData });
 export const useGrn = (id: string) => useQuery({ queryKey: stk.grn(id), queryFn: () => storesApi.grn(id) });
+export const useQuarantine = (p?: ListParams) =>
+  useQuery({ queryKey: stk.quarantine(p), queryFn: () => storesApi.quarantine(p), placeholderData: keepPreviousData });
+export const useStoresInventoryItem = (id: string | null) =>
+  useQuery({ queryKey: stk.invItem(id ?? ''), queryFn: () => storesApi.inventoryItem(id as string), enabled: !!id });
 
 /** Every write changes PO progress, the GRN register and the GRN itself: refresh all Stores reads. */
 const useInvalidateStores = () => {

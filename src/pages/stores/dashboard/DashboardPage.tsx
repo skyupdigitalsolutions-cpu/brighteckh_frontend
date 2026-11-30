@@ -11,9 +11,9 @@
 //   Receive shipments  POs the API accepts a GRN for (ACKNOWLEDGED + SHIPPED); bar = how many of the listed POs already
 //                      have a GRN started (open_grns > 0). Figma's "arrived" has no source (nothing records arrival).
 //   Inspect & post     open GRNs (OPEN + PARTIAL); bar = posted / total lines over those GRNs.
-//   Awaiting supplier  RELEASED POs not yet acknowledged. Deviation: Figma's third card is "Quarantine review" (GAP-STD-1).
-// Deviations (GapNotes): GAP-STD-1 quarantine — no Stores-readable quarantine list (the Quarantine pill is hidden pending
-// a client decision); GAP-STD-2 latest activity — no Stores activity feed, so the card lists recently posted GRNs.
+//   Awaiting supplier  RELEASED POs not yet acknowledged. Deviation: Figma's third card is "Quarantine review" — Stores has no quarantine action (Purchase decides), so it stays Awaiting supplier.
+//   Quarantine card    GET /stores/quarantine?status=IN_QUARANTINE (newest 6 rows; links to /st/quarantine).
+// Deviations (GapNotes): GAP-STD-2 latest activity — no Stores activity feed, so the card lists recently posted GRNs.
 // Loading / empty / error per card (four states); a full error state when both lists fail.
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
@@ -22,10 +22,11 @@ import { useAuth } from '../../../auth/AuthProvider';
 import { formatDayMonth, formatDayTime } from '../../../lib/format';
 import { greeting, plural } from '../../../lib/greeting';
 import {
-  EmptyState, ErrorState, GapNote, GlassCard, PageContent, PageHeader, StateCard, cx, errorBody,
+  EmptyState, ErrorState, GapNote, GlassCard, PageContent, PageHeader, StateCard, StatusPill, cx, errorBody,
 } from '../../../ui/desktop';
+import { num, qtyText } from '../../purchase/stock/stockUtils';
 import { CardHead, Row2Card, SeeAll, Skel } from '../../purchase/overview/OverviewPage';
-import { useGrns, useReceivablePos, type ReceivablePoRow, type StoresGrnRow } from '../api';
+import { useGrns, useQuarantine, useReceivablePos, type ReceivablePoRow, type StoresGrnRow } from '../api';
 import { GrnBadge, PoBadge } from '../ui';
 
 const LIST = 25;
@@ -194,6 +195,46 @@ function GrnList({ q, empty, when }: {
   );
 }
 
+// Quarantine card (Row 2): items still held / rejected, newest first; each opens its GRN.
+function QuarantineList() {
+  const q = useQuarantine({ status: ['IN_QUARANTINE'], page_size: 6 });
+  const rows = q.data?.rows ?? [];
+  if (q.isError) {
+    return (
+      <div className="flex w-full flex-1 items-center justify-center">
+        <ErrorState title="Couldn't load quarantine" body={errorBody(q.error)} onRetry={() => q.refetch()} retrying={q.isFetching} />
+      </div>
+    );
+  }
+  if (q.isPending) return <div className="flex w-full flex-col gap-[14px]">{Array.from({ length: 3 }, (_, i) => <div key={i} className="flex flex-col gap-[6px]"><Skel w={120} /><Skel w={200} h={10} /></div>)}</div>;
+  if (rows.length === 0) {
+    return (
+      <div className="flex min-h-px w-full flex-1 items-center justify-center">
+        <EmptyState icon={IconPackageImport} title="Nothing in quarantine" body="Held or rejected stock from posted GRN lines shows up here." className="w-full px-0 py-0" />
+      </div>
+    );
+  }
+  return (
+    <div className="flex min-h-px w-full flex-1 flex-col overflow-y-auto">
+      {rows.map((r, i) => (
+        <Link
+          key={`${r.grn_line_id}-${r.hold_type}`}
+          to={`/st/grns/${r.grn_id}`}
+          className={cx('flex w-full items-center gap-[12px] py-[12px] hover:bg-subtle', i < rows.length - 1 && 'border-b border-line')}
+        >
+          <div className="flex min-w-px flex-1 flex-col gap-[2px] overflow-clip">
+            <p className="truncate text-[14px] font-medium leading-[20px] text-fg">{r.item_code} · {r.item_name}</p>
+            <p className="truncate text-[12px] leading-[16px] text-fg-2">
+              {qtyText(num(r.qty))} {r.uom} · {r.grn_number} · line {r.line_no}
+            </p>
+          </div>
+          <StatusPill domain="quarantineHold" value={r.hold_type} />
+        </Link>
+      ))}
+    </div>
+  );
+}
+
 // ------------------------------------------------------------------ page
 export function StoresDashboardPage() {
   const { me, companyCode } = useAuth();
@@ -228,11 +269,8 @@ export function StoresDashboardPage() {
               <Row2Card title="Open GRNs" to="/st/grns" gap={12}>
                 <GrnList q={open} empty={{ title: 'No open GRNs', body: 'GRNs with lines still to inspect and post show up here.' }} />
               </Row2Card>
-              <Row2Card title="Quarantine" to={null} gap={12}>
-                <div className="flex min-h-px w-full flex-1 items-center justify-center">
-                  <EmptyState icon={IconPackageImport} title="Not available yet" body="Held and rejected stock will be listed here once the Quarantine feature is scoped." className="w-full px-0 py-0" />
-                </div>
-                <GapNote code="GAP-STD-1">No Stores-readable quarantine list exists, and supplier returns / hold release are undecided (pending client decision).</GapNote>
+              <Row2Card title="Quarantine" to="/st/quarantine" gap={12}>
+                <QuarantineList />
               </Row2Card>
               <Row2Card title="Recently posted" to="/st/grns" gap={12}>
                 <GrnList
