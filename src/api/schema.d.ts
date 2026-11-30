@@ -3724,7 +3724,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post a customer refund against a SALES_RETURN credit note: Σ refunds <= credit-note total, customer must match, idempotent on the key (same key + same refund = same result; different refund = 409) */
+        /** Post a customer refund against a SALES_RETURN credit note: Σ refunds <= credit-note total AND <= the money actually received on the invoice (paid less refunds already posted), customer must match, idempotent on the key (same key + same refund = same result; different refund = 409) */
         post: operations["SalesReturnCreditNotesController_refund"];
         delete?: never;
         options?: never;
