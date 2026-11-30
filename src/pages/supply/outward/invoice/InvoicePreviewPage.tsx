@@ -12,11 +12,14 @@
 // API over Figma: the blocked frames draw the order lines; the API returns only the refusal for a blocked preview, so the
 // blocked card shows the reason, not lines. "(example)" labels are dropped — values are real.
 // Configured state (Settings, 27 Nov 2026): G13 (GST rate source) and G18 / G19 are answered, so the open-question notes
-// are gone. Still not in the backend (pending product-owner decision):
-// - G19 cash bill (non-GST) for a customer without GSTIN — 247:52979 is drawn as the designed cash-bill state (badges,
-//   "GST Not applicable", Bill to "Not registered") but the server still refuses and has no non-GST bill type, so there
-//   are no lines and no "Issue cash bill" action: a GapNote says so.
-// - G18 one invoice per dispatch: not enforced; the preview covers every invoiceable line (GapNote).
+// are gone.
+// - G19 cash bill (non-GST, migration 028) for a customer without GSTIN — 247:52979: the preview is requested without a
+//   bill kind, so the server picks CASH_BILL when the customer has no GSTIN and returns the lines with every tax 0.
+//   Rendered as drawn: "Cash bill preview" + PREVIEW / CASH BILL · NON-GST badges, totals "GST  Not applicable", Bill to
+//   GSTIN "Not registered", Place of supply "—", ready note "No GSTIN — cash bill (non-GST) per policy", "Issue cash bill"
+//   → POST /sales-invoices { bill_kind: 'CASH_BILL' } (CB/<PREFIX>/<seq>/<FY> series). The issue always names the kind the
+//   preview showed; the server re-checks it against the customer GSTIN.
+// - G18 one invoice per dispatch: not enforced for product invoices; the preview covers every invoiceable line (GapNote).
 // HSN missing (53267) stays BLOCKED with the server reason.
 import { useRef, type ReactNode } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -71,7 +74,8 @@ export function InvoicePreviewPage() {
 function Ready({ title, p, row }: { title: string; p: InvoicePreview; row: InvoiceQueueRow | null }) {
   const nav = useNavigate();
   const key = useRef<string | null>(null);
-  const issue = useSupplyMutation((k: string) => supplyApi.issueInvoice({ sales_order_id: p.sales_order_id }, k));
+  const cash = p.bill_kind === 'CASH_BILL';
+  const issue = useSupplyMutation((k: string) => supplyApi.issueInvoice({ sales_order_id: p.sales_order_id, bill_kind: p.bill_kind }, k));
   const cust = p.customer as Party;
   const pos = p.place_of_supply as Party;
   const lines: InvoiceLineView[] = (p.lines as unknown as PreviewLine[]).map((l) => ({
@@ -89,34 +93,42 @@ function Ready({ title, p, row }: { title: string; p: InvoicePreview; row: Invoi
 
   return (
     <>
-      <PageHeader title={title} meta={[cust.name, pos.state_name && `${pos.state_name} (${pos.state_code})`, enumLabel(p.tax_regime)].filter(Boolean).join(' · ')} />
+      <PageHeader
+        title={title}
+        meta={(cash ? [cust.name, 'no GSTIN → cash bill (non-GST)'] : [cust.name, pos.state_name && `${pos.state_name} (${pos.state_code})`, enumLabel(p.tax_regime ?? '')])
+          .filter(Boolean).join(' · ')}
+      />
       <PageContent className="min-h-[808px]">
         <div className="flex min-h-[640px] w-full flex-1 items-stretch gap-[20px]">
           <SplitCard pad={22} className="min-w-px flex-1">
-            <CardHead right={<><Badge tone="neutral" label="PREVIEW" /><Badge tone="neutral" label={enumLabel(p.tax_regime)} /></>}>Preview · no number consumed</CardHead>
+            <CardHead right={<><Badge tone="neutral" label="PREVIEW" /><Badge tone="neutral" label={cash ? 'CASH BILL · NON-GST' : enumLabel(p.tax_regime ?? '')} /></>}>
+              {cash ? 'Cash bill preview · no number consumed' : 'Preview · no number consumed'}
+            </CardHead>
             <InvoiceLinesTable lines={lines} />
             <TaxTotals regime={p.tax_regime} lines={lines} sub={String(p.sub_total_paise)} cgst={String(p.cgst_paise)} sgst={String(p.sgst_paise)} igst={String(p.igst_paise)} total={String(p.total_paise)} words={p.total_in_words} />
-            <InfoNote>Product GST rate from Admin › Settings › Company & tax; HSN comes from each item (Stock › Items).</InfoNote>
+            {cash
+              ? <InfoNote>Customers without GSTIN get a cash bill (non-GST) — Admin › Settings › Policies.</InfoNote>
+              : <InfoNote>Product GST rate from Admin › Settings › Company & tax; HSN comes from each item (Stock › Items).</InfoNote>}
             <GapNote code="G18">One invoice per dispatch isn't enforced by the backend yet: this preview covers every invoiceable line of {p.sales_order_number} under the {p.invoice_trigger} trigger.</GapNote>
           </SplitCard>
           <SplitCard className="w-[420px] shrink-0">
             <PanelHead>Bill to</PanelHead>
             <KVBox rows={[
               ['Customer', cust.name ?? '—'],
-              ['GSTIN', cust.gstin ?? '—'],
-              ['Place of supply', pos.state_name ? `${pos.state_name} (${pos.state_code})` : pos.state_code ?? '—'],
+              ['GSTIN', cash ? 'Not registered' : cust.gstin ?? '—'],
+              ['Place of supply', cash ? '—' : pos.state_name ? `${pos.state_name} (${pos.state_code})` : pos.state_code ?? '—'],
               ['Order', p.sales_order_number],
               ...(row?.trigger_event_ref ? [['Outward', row.trigger_event_ref] as [string, string]] : []),
               ['Invoice date · due', `${formatDate(p.invoice_date)} · ${formatDate(p.due_date)} (${p.credit_days} days)`],
             ]} />
             <div className="min-h-px w-px flex-1" />
-            <FormErrors error={issue.error} title="The invoice wasn't issued" />
-            <p className="w-full text-[12px] leading-[16px] text-fg-muted">Preview doesn't consume an INV number.</p>
+            <FormErrors error={issue.error} title={cash ? "The cash bill wasn't issued" : "The invoice wasn't issued"} />
+            <p className="w-full text-[12px] leading-[16px] text-fg-muted">{cash ? "Preview doesn't consume a cash bill number." : "Preview doesn't consume an INV number."}</p>
             <GatedAction
               ready
               reason=""
-              readyNote={`Trigger met (${p.invoice_trigger}) · GST configured`}
-              primaryLabel="Issue invoice"
+              readyNote={cash ? 'No GSTIN — cash bill (non-GST) per policy' : `Trigger met (${p.invoice_trigger}) · GST configured`}
+              primaryLabel={cash ? 'Issue cash bill' : 'Issue invoice'}
               busy={issue.isPending}
               onPrimary={onIssue}
             />
@@ -128,8 +140,6 @@ function Ready({ title, p, row }: { title: string; p: InvoicePreview; row: Invoi
 }
 
 function Blocked({ title, row, reason }: { title: string; row: InvoiceQueueRow | null; reason: string }) {
-  const gstin = /GSTIN/i.test(reason);
-  if (gstin) return <CashBill title={title} row={row} reason={reason} />;
   const rate = /HSN|GST rate|PRODUCT_SALE/i.test(reason);
   return (
     <>
@@ -150,38 +160,6 @@ function Blocked({ title, row, reason }: { title: string; row: InvoiceQueueRow |
             ]} />
             <div className="min-h-px w-px flex-1" />
             <GatedAction ready={false} reason={reason} readyNote="" primaryLabel="Issue invoice" onPrimary={() => undefined} />
-          </SplitCard>
-        </div>
-      </PageContent>
-    </>
-  );
-}
-
-/** FI1 cash bill 247:52979 — designed state for a customer without GSTIN; the backend has no non-GST bill type yet. */
-function CashBill({ title, row, reason }: { title: string; row: InvoiceQueueRow | null; reason: string }) {
-  return (
-    <>
-      <PageHeader title={title} meta={[row?.customer_name, 'no GSTIN → cash bill (non-GST)'].filter(Boolean).join(' · ')} />
-      <PageContent className="min-h-[808px]">
-        <div className="flex min-h-[640px] w-full flex-1 items-stretch gap-[20px]">
-          <SplitCard pad={22} className="min-w-px flex-1">
-            <CardHead right={<><Badge tone="neutral" label="PREVIEW" /><Badge tone="neutral" label="CASH BILL · NON-GST" /></>}>Cash bill preview · no number consumed</CardHead>
-            <div className="flex w-full items-center justify-end gap-[16px] text-[14px] leading-[20px]">
-              <span className="text-fg-2">GST</span><span className="font-mono text-fg">Not applicable</span>
-            </div>
-            <InfoNote>Customers without GSTIN get a cash bill (non-GST) — Admin › Settings › Policies.</InfoNote>
-            <GapNote code="G19">The non-GST cash bill isn't in the backend yet, so the bill lines and total can't be built and it can't be issued. Server: {reason}</GapNote>
-          </SplitCard>
-          <SplitCard className="w-[420px] shrink-0">
-            <PanelHead>Bill to</PanelHead>
-            <KVBox rows={[
-              ['Customer', row?.customer_name ?? '—'],
-              ['GSTIN', 'Not registered'],
-              ['Place of supply', '—'],
-              ['Order', row?.sales_order_number ?? '—'],
-              ...(row?.trigger_event_ref ? [['Outward', row.trigger_event_ref] as [string, string]] : []),
-            ]} />
-            <div className="min-h-px w-px flex-1" />
           </SplitCard>
         </div>
       </PageContent>

@@ -10,7 +10,7 @@
 //   records the advance terms on each order.
 // - "Return freight paid by BRIGHTECH" = API value COMPANY.
 // - Rule-bearing items NOT in the backend stay BLOCKED with a GapNote until the product owner decides them:
-//   invoices per order (ONE PER DISPATCH / COMBINED), customer without GSTIN (cash bill / tax invoice), default customer
+//   invoices per order (ONE PER DISPATCH / COMBINED), default customer
 //   credit + per-customer exceptions (+ the Add credit exception drawer, not built), receivables ageing buckets.
 // - Quote follow-up and RMA turnaround live on the Calendar tab (SLA targets), as drawn.
 import { useMemo, useState } from 'react';
@@ -158,11 +158,11 @@ function PoliciesForm({ data, justSaved, onSaved }: { data: CompanySettings; jus
             <SChip label="NONE" on={f.advance_policy === 'NONE'} onClick={() => toggle('advance_policy', 'NONE')} />
             <SChip label="PER ORDER" on={f.advance_policy === 'PER_ORDER'} onClick={() => toggle('advance_policy', 'PER_ORDER')} />
           </ChipRow>
-          <ChipRow label={<>Customer without GSTIN <Badge tone="blocked" label="BLOCKED" /></>}>
-            <SChip label="CASH BILL (NON-GST)" on={false} disabled onClick={() => {}} />
-            <SChip label="TAX INVOICE" on={false} disabled onClick={() => {}} />
+          <ChipRow label="Customer without GSTIN" sub="Built-in rule (client-confirmed): Finance issues a non-GST cash bill on the CB series; a tax invoice needs a GSTIN.">
+            <SChip label="CASH BILL (NON-GST)" on />
+            <SChip label="TAX INVOICE" on={false} />
           </ChipRow>
-          <GapNote code="DECISION">Invoices per order and the non-GST cash bill aren't in the backend yet — pending a product-owner decision.</GapNote>
+          <GapNote code="DECISION">Invoices per order (one per dispatch vs combined) isn't configurable in the backend — pending a product-owner decision.</GapNote>
         </SCard>
 
         <SCard title="Returns & warranty">
@@ -188,7 +188,7 @@ function PoliciesForm({ data, justSaved, onSaved }: { data: CompanySettings; jus
             <SChip label="CUSTOMER" on={f.return_freight_payer === 'CUSTOMER'} onClick={() => toggle('return_freight_payer', 'CUSTOMER')} />
             <SChip label="BRIGHTECH" on={f.return_freight_payer === 'COMPANY'} onClick={() => toggle('return_freight_payer', 'COMPANY')} />
           </ChipRow>
-          <Note>Warranty period varies by product — set on each item in Stock › Items (warranty term). Not edited here.</Note>
+          <Note>Warranty period varies by product — set per assembly in the Warranty tab (default 3 months from proof of delivery).</Note>
           <Note>Return windows and freight are recorded for reference — no return workflow reads them yet.</Note>
         </SCard>
 

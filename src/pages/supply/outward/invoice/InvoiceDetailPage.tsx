@@ -6,6 +6,8 @@
 //   - Bill to "Outward SOUT-…": the invoice read has no outward reference → omitted.
 //   - "Download PDF": there is no PDF endpoint (GET /invoices/:id/print returns the JSON print payload) → GapNote INV-1.
 //   - Added: payments allocated / balance (allocations, balance_paise) when anything is allocated.
+//   - Cash bill (bill_kind CASH_BILL, migration 028; CB/<PREFIX>/<seq>/<FY>): the same card with a CASH BILL · NON-GST badge
+//     instead of the tax regime, totals "GST  Not applicable", Bill to GSTIN "Not registered" and Place of supply "—".
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { IconFileOff, IconLock } from '@tabler/icons-react';
@@ -65,19 +67,22 @@ function Detail({ inv }: { inv: InvoiceDetail }) {
     taxable: l.taxable_paise, cgstRate: l.cgst_rate, sgstRate: l.sgst_rate, igstRate: l.igst_rate,
   }));
   const paid = BigInt(inv.amount_paid_paise) > 0n;
+  const cash = inv.bill_kind === 'CASH_BILL';
 
   return (
     <>
       <PageHeader title={inv.invoice_number} meta={[inv.invoice_type, so, `issued ${formatDateTime(inv.issued_at)}`].filter(Boolean).join(' · ')} />
       <PageContent className="min-h-[808px]">
         {issued && (
-          <InlineAlert tone="success" title={`Invoice issued · ${inv.invoice_number}`}>
-            Next number taken from the shared INV series. No repair job number on product invoices.
+          <InlineAlert tone="success" title={`${cash ? 'Cash bill' : 'Invoice'} issued · ${inv.invoice_number}`}>
+            {cash
+              ? 'Next number taken from the CB (cash bill, non-GST) series. No GST is charged and no repair job number is used.'
+              : 'Next number taken from the shared INV series. No repair job number on product invoices.'}
           </InlineAlert>
         )}
         <div className="flex min-h-[640px] w-full flex-1 items-stretch gap-[20px]">
           <SplitCard pad={22} className="min-w-px flex-1">
-            <CardHead right={<><StatusPill domain="invoiceStatus" value={inv.invoice_status} /><Badge tone="neutral" label={enumLabel(inv.tax_regime)} /></>}>{inv.invoice_number}</CardHead>
+            <CardHead right={<><StatusPill domain="invoiceStatus" value={inv.invoice_status} /><Badge tone="neutral" label={cash ? 'CASH BILL · NON-GST' : enumLabel(inv.tax_regime ?? '')} /></>}>{inv.invoice_number}</CardHead>
             <InvoiceLinesTable lines={lines} />
             <TaxTotals regime={inv.tax_regime} lines={lines} sub={inv.sub_total_paise} cgst={inv.cgst_paise} sgst={inv.sgst_paise} igst={inv.igst_paise} total={inv.total_paise} words={inv.total_in_words} />
             <OpenQuestion code="G21">invoice cancellation / credit note for product invoices is not decided, so there is no Cancel action.</OpenQuestion>
@@ -86,8 +91,8 @@ function Detail({ inv }: { inv: InvoiceDetail }) {
             <PanelHead>Bill to</PanelHead>
             <KVBox rows={[
               ['Customer', inv.customer_name],
-              ['GSTIN', inv.customer_gstin],
-              ['Place of supply', `${inv.place_of_supply_state_name} (${inv.place_of_supply_state_code})`],
+              ['GSTIN', cash ? 'Not registered' : inv.customer_gstin ?? '—'],
+              ['Place of supply', cash || !inv.place_of_supply_state_code ? '—' : `${inv.place_of_supply_state_name} (${inv.place_of_supply_state_code})`],
               ['Order', so ?? '—'],
               ['Due', `${formatDate(inv.due_date)} · ${inv.credit_days} days`],
             ]} />
@@ -102,7 +107,7 @@ function Detail({ inv }: { inv: InvoiceDetail }) {
               <Ic icon={IconLock} size={14} className="text-fg-2" />
               <p className="text-[12px] leading-[16px] text-fg-2">Issued invoices are read-only.</p>
             </div>
-            <GapNote code="INV-1">Download PDF: the API has no PDF for invoices (GET /invoices/:id/print returns data only).</GapNote>
+            <GapNote code="INV-1">Download PDF: the API has no PDF for invoices (GET /invoices/:id/print returns the print data: {cash ? 'heading CASH BILL, no GST rows' : 'heading TAX INVOICE'}, three copies).</GapNote>
           </SplitCard>
         </div>
       </PageContent>

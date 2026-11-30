@@ -101,7 +101,7 @@ function Row({ r, trigger }: { r: InvoiceQueueRow; trigger: string | null }) {
       <Td w={W.order}><span className={T.id}>{r.sales_order_number}</span></Td>
       <Td grow><span className={T.strong}>{r.customer_name}</span></Td>
       <Td w={W.trigger}><span className={r.readiness === 'BLOCKED' ? 'truncate whitespace-nowrap text-[14px] leading-[20px] text-st-blocked-fg' : T.text} title={text}>{text}</span></Td>
-      <Td w={W.regime}><span className={T.text}>{r.tax_regime ? enumLabel(r.tax_regime) : '—'}</span></Td>
+      <Td w={W.regime}><span className={T.text}>{r.bill_kind === 'CASH_BILL' ? 'Cash bill (non-GST)' : r.tax_regime ? enumLabel(r.tax_regime) : '—'}</span></Td>
       <Td w={W.value} right><span className={T.numStrong}>{formatPaise(r.readiness === 'READY' ? r.invoiceable_taxable_paise : r.uninvoiced_taxable_paise)}</span></Td>
       <Td w={W.status}><StatusPill domain="invoiceReadiness" value={r.readiness} /></Td>
     </ListRow>

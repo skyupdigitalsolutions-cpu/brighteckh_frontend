@@ -12,8 +12,10 @@
 //   POST /admin/settings/companies/:id/holidays[/:hid/remove]
 //   PUT  /admin/settings/gst-rates                          GLOBAL: rate (+ HSN/SAC) per quote line type
 //   PUT  /admin/settings/test-sla-targets                   GLOBAL: BR-07 test-start SLA per job priority
+//   GET  /admin/settings/warranty-terms                     GLOBAL (028): repair warranty months per assembly (null = 3)
+//   PUT  /admin/settings/warranty-terms/:assemblyId         { warranty_months: 1-120 | null }
 // Every per-company write returns the refreshed AdminCompanySettings.
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { http } from '../../api/http';
 import type { components } from '../../api/schema';
 
@@ -34,6 +36,9 @@ export type GstRow = S['Br08GstRateConfigRow'];
 export type Holiday = S['CalendarHolidaysRow'];
 export type DayRule = S['WorkingCalendarDayRulesRow'];
 export type SettingsTab = keyof S['SettingsLastSaved'];
+export type WarrantyTermRow = S['WarrantyTermRow'];
+export type WarrantyTermPage = S['WarrantyTermPage'];
+export type WarrantyQuery = { search?: string; only_set?: boolean; page?: number; page_size?: number };
 
 /** Role codes an authority can be given (ROLES in the backend DTOs). */
 export const ROLE_CODES = ['PURCHASE', 'ENGINEER', 'SALES', 'STORES_QUALITY', 'EXTERNAL_COORD', 'FINANCE', 'MANAGEMENT', 'SYSTEM_ADMIN'] as const;
@@ -44,6 +49,7 @@ const k = {
   companies: ['admin-settings', 'companies'] as const,
   company: (id: string) => ['admin-settings', 'company', id] as const,
   numbering: (id: string) => ['admin-settings', 'numbering', id] as const,
+  warranty: (q: WarrantyQuery) => ['admin-settings', 'warranty-terms', q] as const,
 };
 
 const get = <T>(url: string) => http.get<T>(url).then((r) => r.data);
@@ -63,11 +69,18 @@ export const settingsApi = {
   removeHoliday: (id: string, hid: string) => post<CompanySettings>(`${co(id)}/holidays/${hid}/remove`),
   gstRate: (b: GstRateBody) => put<GstRow[]>('/admin/settings/gst-rates', b),
   testSla: (b: TestSlaBody) => put<S['TestSlaTarget'][]>('/admin/settings/test-sla-targets', b),
+  warrantyTerms: (q: WarrantyQuery) => http.get<WarrantyTermPage>('/admin/settings/warranty-terms', {
+    params: { ...(q.search ? { search: q.search } : {}), ...(q.only_set ? { only_set: 'true' } : {}), page: q.page ?? 1, page_size: q.page_size ?? 25 },
+  }).then((r) => r.data),
+  setWarrantyTerm: (assemblyId: string, months: number | null) =>
+    put<WarrantyTermRow>(`/admin/settings/warranty-terms/${assemblyId}`, { warranty_months: months }),
 };
 
 export const useAdminCompanies = () => useQuery({ queryKey: k.companies, queryFn: settingsApi.companies, staleTime: 60_000 });
 export const useCompanySettings = (id: string | null) =>
   useQuery({ queryKey: k.company(id ?? ''), queryFn: () => settingsApi.company(id!), enabled: !!id });
+export const useWarrantyTerms = (q: WarrantyQuery) =>
+  useQuery({ queryKey: k.warranty(q), queryFn: () => settingsApi.warrantyTerms(q), placeholderData: keepPreviousData });
 export const useNumbering = (id: string | null) =>
   useQuery({ queryKey: k.numbering(id ?? ''), queryFn: () => settingsApi.numbering(id!), enabled: !!id });
 

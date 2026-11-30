@@ -1792,7 +1792,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Compute the invoice (lines, GST, totals) without issuing or consuming a number */
+        /** Compute the invoice (lines, GST, totals) without issuing or consuming a number. `bill_kind` omitted = picked from the customer GSTIN (none -> CASH_BILL, non-GST) */
         post: operations["Br08Controller_preview"];
         delete?: never;
         options?: never;
@@ -1809,7 +1809,7 @@ export interface paths {
         };
         get: operations["Br08Controller_list"];
         put?: never;
-        /** Issue a tax invoice (immutable). Lines = authorised quote; GST from place of supply; D6 gate. One invoice per dispatch: all jobs from one dispatch batch. */
+        /** Issue a tax invoice (immutable), or with bill_kind CASH_BILL a non-GST cash bill (CB/<PREFIX>/<seq>/<YY-YY>) for a customer without GSTIN. Lines = authorised quote; GST from place of supply; D6 gate. One invoice per dispatch: all jobs from one dispatch batch. */
         post: operations["Br08Controller_issue"];
         delete?: never;
         options?: never;
@@ -1843,7 +1843,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** PRODUCT_SALES: issue a tax invoice on the SAME BR-08 series for a BR-11 Sales Order (no repair Job ID). Idempotent on the key. */
+        /** PRODUCT_SALES: issue a tax invoice on the SAME BR-08 series (or bill_kind CASH_BILL: a non-GST cash bill on the CB series, customer without GSTIN) for a BR-11 Sales Order (no repair Job ID). Idempotent on the key. */
         post: operations["Br08Controller_issueSales"];
         delete?: never;
         options?: never;
@@ -4273,6 +4273,43 @@ export interface paths {
         get?: never;
         /** GLOBAL: BR-07 test-start SLA for one job priority */
         put: operations["AdminSettingsController_setTestSla"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/settings/warranty-terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * GLOBAL: repair warranty term per assembly (months from proof of delivery; null = default 3)
+         * @description Paginated -> { rows, total, page, page_size, default_months }. `search` (code / name), `only_set`. Assemblies with their own term first. The term drives the BR-08 WARRANTY_FAILURE credit-note window and the BR-09 case warranty status.
+         */
+        get: operations["AdminSettingsController_warrantyTerms"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/settings/warranty-terms/{assemblyId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** GLOBAL: set (1-120 months) or clear (null = default 3) one assembly's repair warranty term. Audited. */
+        put: operations["AdminSettingsController_setWarrantyTerm"];
         post?: never;
         delete?: never;
         options?: never;
@@ -8010,16 +8047,26 @@ export interface components {
             job_ids: string[];
             /** @description Payment terms for THIS invoice (days). Defaults to the customer's credit_days. */
             credit_days?: number;
+            /**
+             * @description Preview: omitted = picked from the customer GSTIN (none -> CASH_BILL). Issue: omitted = TAX_INVOICE (a cash bill is always explicit). CASH_BILL = non-GST bill on the CB/<PREFIX>/<seq>/<YY-YY> series, refused for a customer that has a GSTIN.
+             * @enum {string}
+             */
+            bill_kind?: "TAX_INVOICE" | "CASH_BILL";
         };
         InvoicePreview: {
             /** @description Always null in a preview (no number is consumed) */
             invoice_number: string | null;
             preview: boolean;
             /**
-             * @description Server-derived from place of supply vs entity state
+             * @description TAX_INVOICE (customer has a GSTIN) or CASH_BILL (non-GST: no GSTIN, no place of supply / tax regime, every tax amount 0, total = taxable value). A preview without `bill_kind` picks it from the customer GSTIN.
              * @enum {string}
              */
-            tax_regime: "INTRA_STATE" | "INTER_STATE";
+            bill_kind: "TAX_INVOICE" | "CASH_BILL";
+            /**
+             * @description Server-derived from place of supply vs entity state; null on a CASH_BILL
+             * @enum {string|null}
+             */
+            tax_regime: "INTRA_STATE" | "INTER_STATE" | null;
             /** Format: date */
             invoice_date: string;
             credit_days: number;
@@ -8341,13 +8388,13 @@ export interface components {
             supplier_state_name: string;
             supplier_address: string;
             customer_name: string;
-            customer_gstin: string;
-            customer_state_code: string;
+            customer_gstin: string | null;
+            customer_state_code: string | null;
             customer_address: string | null;
-            place_of_supply_state_code: string;
-            place_of_supply_state_name: string;
-            /** @enum {string} */
-            tax_regime: "INTRA_STATE" | "INTER_STATE";
+            place_of_supply_state_code: string | null;
+            place_of_supply_state_name: string | null;
+            /** @enum {string|null} */
+            tax_regime: "INTRA_STATE" | "INTER_STATE" | null;
             /**
              * Format: int64
              * @description bigint, returned as string
@@ -8395,6 +8442,8 @@ export interface components {
             cancelled_by_credit_note_id: string | null;
             /** @enum {string} */
             invoice_type: "REPAIR" | "PRODUCT_SALES";
+            /** @enum {string} */
+            bill_kind: "TAX_INVOICE" | "CASH_BILL";
             /** @description Integer paise, returned as a decimal string (bigint) */
             balance_paise: string;
             jobs: components["schemas"]["InvoiceJob"][];
@@ -8420,16 +8469,26 @@ export interface components {
             lines?: components["schemas"]["SalesInvoiceLineDto"][];
             /** @description Payment terms for THIS invoice (days). Defaults to the customer's credit_days. */
             credit_days?: number;
+            /**
+             * @description Preview: omitted = picked from the customer GSTIN (none -> CASH_BILL). Issue: omitted = TAX_INVOICE (a cash bill is always explicit). CASH_BILL = non-GST bill on the CB/<PREFIX>/<seq>/<YY-YY> series, refused for a customer that has a GSTIN.
+             * @enum {string}
+             */
+            bill_kind?: "TAX_INVOICE" | "CASH_BILL";
         };
         SalesInvoicePreview: {
             /** @description Always null in a preview (no number is consumed) */
             invoice_number: string | null;
             preview: boolean;
             /**
-             * @description Server-derived from place of supply vs entity state
+             * @description TAX_INVOICE (customer has a GSTIN) or CASH_BILL (non-GST: no GSTIN, no place of supply / tax regime, every tax amount 0, total = taxable value). A preview without `bill_kind` picks it from the customer GSTIN.
              * @enum {string}
              */
-            tax_regime: "INTRA_STATE" | "INTER_STATE";
+            bill_kind: "TAX_INVOICE" | "CASH_BILL";
+            /**
+             * @description Server-derived from place of supply vs entity state; null on a CASH_BILL
+             * @enum {string|null}
+             */
+            tax_regime: "INTRA_STATE" | "INTER_STATE" | null;
             /** Format: date */
             invoice_date: string;
             credit_days: number;
@@ -8500,13 +8559,13 @@ export interface components {
             supplier_state_name: string;
             supplier_address: string;
             customer_name: string;
-            customer_gstin: string;
-            customer_state_code: string;
+            customer_gstin: string | null;
+            customer_state_code: string | null;
             customer_address: string | null;
-            place_of_supply_state_code: string;
-            place_of_supply_state_name: string;
-            /** @enum {string} */
-            tax_regime: "INTRA_STATE" | "INTER_STATE";
+            place_of_supply_state_code: string | null;
+            place_of_supply_state_name: string | null;
+            /** @enum {string|null} */
+            tax_regime: "INTRA_STATE" | "INTER_STATE" | null;
             /**
              * Format: int64
              * @description bigint, returned as string
@@ -8554,6 +8613,8 @@ export interface components {
             cancelled_by_credit_note_id: string | null;
             /** @enum {string} */
             invoice_type: "REPAIR" | "PRODUCT_SALES";
+            /** @enum {string} */
+            bill_kind: "TAX_INVOICE" | "CASH_BILL";
         };
         InvoicePrint: {
             /**
@@ -8565,6 +8626,13 @@ export interface components {
              *     ]
              */
             copies: string[];
+            /**
+             * @description Heading to print: TAX INVOICE, or CASH BILL for a non-GST bill
+             * @enum {string}
+             */
+            document_title: "TAX INVOICE" | "CASH BILL";
+            /** @description false for a CASH BILL: print no GSTIN / place-of-supply / CGST / SGST / IGST rows or columns (amount only) */
+            show_tax: boolean;
             document: components["schemas"]["InvoiceDetail"];
         };
         CreditNoteDto: {
@@ -12214,7 +12282,12 @@ export interface components {
             /** @description customers.state_code */
             customer_state_code: string | null;
             /**
-             * @description customer state vs company state; null if either is missing
+             * @description What Finance issues: CASH_BILL (non-GST) when the customer has no GSTIN (028)
+             * @enum {string}
+             */
+            bill_kind: "TAX_INVOICE" | "CASH_BILL";
+            /**
+             * @description customer state vs company state; null if either is missing or for a CASH_BILL
              * @enum {string|null}
              */
             tax_regime: "INTRA_STATE" | "INTER_STATE" | null;
@@ -12243,7 +12316,7 @@ export interface components {
             /** Format: date-time */
             trigger_event_at: string | null;
             /**
-             * @description READY = at least one line has invoiceable quantity left under the configured trigger (br11_line_invoiceable_qty - br11_line_invoiced_qty > 0). WAITING = nothing invoiceable yet (e.g. not dispatched / delivered). BLOCKED = the server would refuse an invoice now: trigger unset or MILESTONE, no active PRODUCT_SALE GST rate, customer not APPROVED, or customer GSTIN / state missing (blocked_reason says which).
+             * @description READY = at least one line has invoiceable quantity left under the configured trigger (br11_line_invoiceable_qty - br11_line_invoiced_qty > 0). WAITING = nothing invoiceable yet (e.g. not dispatched / delivered). BLOCKED = the server would refuse an invoice now: trigger unset or MILESTONE, no active PRODUCT_SALE GST rate, company invoicing profile incomplete or customer not APPROVED (blocked_reason says which). A customer without GSTIN is not blocked: bill_kind = CASH_BILL (028).
              * @enum {string}
              */
             readiness: "READY" | "WAITING" | "BLOCKED";
@@ -13250,6 +13323,30 @@ export interface components {
             target_amount: number;
             /** @enum {string} */
             target_unit: "WORKING_HOUR" | "WORKING_DAY";
+        };
+        WarrantyTermRow: {
+            /** Format: uuid */
+            assembly_id: string;
+            assembly_code: string;
+            assembly_name: string;
+            /** @enum {string} */
+            status: "PENDING_APPROVAL" | "APPROVED" | "INACTIVE" | "REJECTED";
+            /** @description assemblies.warranty_months (null = default) */
+            warranty_months: number | null;
+            /** @description The term the BR-08 credit-note window and BR-09 warranty status use */
+            effective_months: number;
+        };
+        WarrantyTermPage: {
+            rows: components["schemas"]["WarrantyTermRow"][];
+            total: number;
+            page: number;
+            page_size: number;
+            /** @example 3 */
+            default_months: number;
+        };
+        WarrantyTermDto: {
+            /** @description Months from proof of delivery; null = use the default (3) */
+            warranty_months: number | null;
         };
     };
     responses: never;
@@ -27792,7 +27889,7 @@ export interface operations {
                 page_size?: number;
                 /** @description Case-insensitive substring match (see each endpoint for the fields searched) */
                 search?: string;
-                /** @description Readiness (comma-separated; READY, WAITING, BLOCKED). READY = at least one line has invoiceable quantity left under the configured trigger (br11_line_invoiceable_qty - br11_line_invoiced_qty > 0). WAITING = nothing invoiceable yet (e.g. not dispatched / delivered). BLOCKED = the server would refuse an invoice now: trigger unset or MILESTONE, no active PRODUCT_SALE GST rate, customer not APPROVED, or customer GSTIN / state missing (blocked_reason says which). */
+                /** @description Readiness (comma-separated; READY, WAITING, BLOCKED). READY = at least one line has invoiceable quantity left under the configured trigger (br11_line_invoiceable_qty - br11_line_invoiced_qty > 0). WAITING = nothing invoiceable yet (e.g. not dispatched / delivered). BLOCKED = the server would refuse an invoice now: trigger unset or MILESTONE, no active PRODUCT_SALE GST rate, company invoicing profile incomplete or customer not APPROVED (blocked_reason says which). A customer without GSTIN is not blocked: bill_kind = CASH_BILL (028). */
                 readiness?: string;
             };
             header?: never;
@@ -29298,6 +29395,129 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TestSlaTarget"][];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: SYSTEM_ADMIN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    AdminSettingsController_warrantyTerms: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+                /** @description Assembly code or name (case-insensitive substring) */
+                search?: string;
+                /** @description true = only assemblies with their own term */
+                only_set?: "true" | "false";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WarrantyTermPage"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: SYSTEM_ADMIN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    AdminSettingsController_setWarrantyTerm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assemblyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WarrantyTermDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WarrantyTermRow"];
                 };
             };
             /** @description Validation or business-rule failure (including a malformed :id) */

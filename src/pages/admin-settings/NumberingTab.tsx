@@ -15,6 +15,7 @@ import { useSettingsCtx } from './SettingsLayout';
 
 const SET_IN: Record<string, string> = {
   INV: 'Company & tax · invoice prefix', DC: 'System · from invoice prefix', CN: 'System · from invoice prefix',
+  CB: 'System · from invoice prefix (cash bill, non-GST)',
   SO: 'System · assigned at verify', SOUT: 'System · assigned at dispatch', RFQ: 'System · one series for all companies',
 };
 const RESETS: Record<string, string> = { FISCAL_YEAR: 'Each FY', COMPANY: 'Never', GLOBAL: 'Never' };

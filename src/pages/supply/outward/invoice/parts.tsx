@@ -4,6 +4,7 @@
 // right (Data/Number); "Invoice total" label Medium + value SemiBold.
 // Tax rows are the server's paise: INTRA_STATE → CGST + SGST, INTER_STATE → IGST. The rate in the label is the server's
 // line rate, shown only when every line carries the same one. No tax is computed here.
+// Cash bill (regime null, FI1 247:52979): Taxable value · "GST  Not applicable" · Invoice total (= taxable).
 import { formatPaise, formatQty } from '../../../../lib/format';
 import { T } from '../text';
 import { DetailRow, HeadRow, Td, Th } from '../ui';
@@ -40,10 +41,13 @@ const pct = (rates: string[]) => {
 };
 
 export function TaxTotals({ regime, lines, sub, cgst, sgst, igst, total, words }: {
-  regime: 'INTRA_STATE' | 'INTER_STATE'; lines: InvoiceLineView[]; sub: string; cgst: string; sgst: string; igst: string; total: string; words?: string;
+  regime: 'INTRA_STATE' | 'INTER_STATE' | null; lines: InvoiceLineView[]; sub: string; cgst: string; sgst: string; igst: string; total: string; words?: string;
 }) {
-  const rows: [string, string, boolean?][] = [['Taxable value', sub]];
-  if (regime === 'INTRA_STATE') {
+  // [label, paise | null (= "Not applicable"), strong?]
+  const rows: [string, string | null, boolean?][] = [['Taxable value', sub]];
+  if (regime === null) {
+    rows.push(['GST', null]);
+  } else if (regime === 'INTRA_STATE') {
     rows.push([`CGST${pct(lines.map((l) => l.cgstRate))}`, cgst], [`SGST${pct(lines.map((l) => l.sgstRate))}`, sgst]);
   } else {
     rows.push([`IGST${pct(lines.map((l) => l.igstRate))}`, igst]);
@@ -54,7 +58,9 @@ export function TaxTotals({ regime, lines, sub, cgst, sgst, igst, total, words }
       {rows.map(([k, v, strong]) => (
         <div key={k} className="flex items-start gap-[24px] overflow-clip">
           <p className={strong ? 'whitespace-nowrap font-medium text-fg-2' : 'whitespace-nowrap text-fg-2'}>{k}</p>
-          <p className={strong ? 'w-[140px] text-right font-mono font-semibold text-fg' : 'w-[140px] text-right font-mono text-fg'}>{formatPaise(v)}</p>
+          <p className={strong ? 'w-[140px] text-right font-mono font-semibold text-fg' : 'w-[140px] whitespace-nowrap text-right font-mono text-fg'}>
+            {v === null ? 'Not applicable' : formatPaise(v)}
+          </p>
         </div>
       ))}
       {words && <p className="text-[12px] leading-[16px] text-fg-2">{words}</p>}
