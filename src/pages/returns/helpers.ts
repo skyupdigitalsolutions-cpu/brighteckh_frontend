@@ -2,7 +2,12 @@
 import type { Role } from '../../api/types';
 
 /** Small "who did it": the API returns employee ids only (no names on these reads). */
-export const who = (id: string | null | undefined, meId: string) => (!id ? '—' : id === meId ? 'you' : 'another employee');
+/**
+ * Actor name from the case read's `employee_names` map (id -> full name, resolved server-side, own company only).
+ * "(you)" is appended for the signed-in employee; an id the server could not resolve shows as "unknown employee".
+ */
+export const who = (names: Record<string, string>, id: string | null | undefined, meId?: string) =>
+  (!id ? '—' : `${names[id] ?? 'unknown employee'}${id === meId ? ' (you)' : ''}`);
 
 /** Parse a positive quantity input (4 dp max, as the DTOs). null = invalid. */
 export function parseQty(v: string): number | null {

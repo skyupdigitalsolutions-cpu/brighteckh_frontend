@@ -21,7 +21,8 @@ export type NavItem = {
 // Purchase labels are the Figma "Shell / Top nav · Purchase" pills (177:102545), routed under /p.
 // Other roles follow the "Who sees what" matrix (00 · Foundations); EXTERNAL_COORD has no screens (/m).
 const NAV: Record<Role, NavItem[]> = {
-  ENGINEER: [{ to: '/jobs', label: 'My jobs', built: true }],
+  // Engineer is mobile (no top nav): the Returns worklist is reached from the card on My jobs (src/pages/engineer/returns).
+  ENGINEER: [{ to: '/jobs', label: 'My jobs', built: true, end: true }, { to: '/jobs/returns', label: 'Returns', built: true }],
   PURCHASE: [
     { to: '/p', label: 'Dashboard', built: true, end: true },
     { to: '/p/inward', label: 'Inward', built: true },

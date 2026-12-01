@@ -122,7 +122,7 @@ function CaseView({ c, role }: { c: ReturnCase; role: Role }) {
             { label: 'Original sales order', value: <span className="font-mono text-[13px]">{c.sales_order_number}</span> },
             { label: 'Type', value: nice(c.case_type) },
             { label: 'Received via', value: nice(c.source_channel) },
-            { label: 'Registered by', value: who(c.registered_by_id, me.id) },
+            { label: 'Registered by', value: who(c.employee_names, c.registered_by_id, me.id) },
             { label: 'Return window', value: c.return_window_days != null ? `${c.return_window_days} days · ${c.policy_outcome ?? '—'}` : 'Checked at authorisation' },
             { label: 'Last delivery', value: formatDate(c.last_delivered_at) },
             { label: 'Freight payer', value: c.freight_payer ? nice(c.freight_payer) : '—' },
@@ -204,7 +204,7 @@ function CaseView({ c, role }: { c: ReturnCase; role: Role }) {
                   return (
                     <div key={a.id} className="flex w-full flex-col gap-[8px] rounded-[16px] bg-subtle px-[16px] py-[12px]">
                       <div className="flex w-full items-center gap-[10px]">
-                        <TStrong>{formatQty(a.qty)} · requested {formatDateTime(a.requested_at)} by {who(a.requested_by_id, me.id)}</TStrong>
+                        <TStrong>{formatQty(a.qty)} · requested {formatDateTime(a.requested_at)} by {who(c.employee_names, a.requested_by_id, me.id)}</TStrong>
                         <span className="flex-1" />
                         <StatusPill domain="approval" value={a.status} />
                       </div>
@@ -226,7 +226,7 @@ function CaseView({ c, role }: { c: ReturnCase; role: Role }) {
               <H3>Authorisation</H3>
               {c.authorisation_events.length === 0 ? <Muted small>No decision yet.</Muted> : c.authorisation_events.map((e) => (
                 <KVBox key={e.id} rows={[
-                  { label: <>{nice(e.decision)} by {who(e.decided_by_id, me.id)} ({nice(e.role_code)})</>, value: formatDateTime(e.decided_at) },
+                  { label: <>{nice(e.decision)} by {who(c.employee_names, e.decided_by_id, me.id)} ({nice(e.role_code)})</>, value: formatDateTime(e.decided_at) },
                   { label: e.reason, value: '' },
                 ]} />
               ))}
@@ -238,7 +238,7 @@ function CaseView({ c, role }: { c: ReturnCase; role: Role }) {
               <H3 right={sales && c.status !== 'CLOSED' && c.status !== 'CANCELLED' ? <Button kind="secondary" onClick={() => setD({ k: 'comm' })}>Record</Button> : undefined}>Customer communications</H3>
               {c.communications.length === 0 ? <Muted small>None recorded.</Muted> : c.communications.map((m) => (
                 <div key={m.id} className="flex w-full flex-col gap-[2px] border-b border-line pb-[8px]">
-                  <div className="flex w-full items-center gap-[8px]"><Badge tone="neutral" label={nice(m.kind).toUpperCase()} /><TText>{nice(m.channel)} · {m.recipient}</TText></div>
+                  <div className="flex w-full items-center gap-[8px]"><Badge tone="neutral" label={nice(m.kind).toUpperCase()} /><TText>{nice(m.channel)} · {m.recipient} · by {who(c.employee_names, m.sent_by_id, me.id)}</TText></div>
                   <Muted small>{m.summary} · {formatDateTime(m.sent_at)}</Muted>
                 </div>
               ))}
@@ -264,7 +264,7 @@ function CaseView({ c, role }: { c: ReturnCase; role: Role }) {
               </Card>
             )}
             {c.status === 'CLOSED' && (
-              <Card pad={18} className="w-full"><H3>Closed</H3><Muted small>{formatDateTime(c.closed_at)} · {c.closure_reason}</Muted></Card>
+              <Card pad={18} className="w-full"><H3>Closed</H3><Muted small>{formatDateTime(c.closed_at)} by {who(c.employee_names, c.closed_by_id, me.id)} · {c.closure_reason}</Muted></Card>
             )}
             {finance && !recvLines.some((l) => l.dispositions.some((x) => x.credit_request)) && (
               <Card pad={18} className="w-full"><H3>Finance</H3><Muted small>Nothing for Finance yet: a CREDIT or REFUND disposition raises a credit-note request here.</Muted></Card>
@@ -327,7 +327,7 @@ function ReceiptBlock({ r, c, role, onVerify, verifying, verifyError, onPhoto, o
     <div className="flex w-full flex-col gap-[10px] rounded-[16px] border border-line px-[16px] py-[12px]">
       <div className="flex w-full items-center gap-[10px]">
         <TId>{r.receipt_number}</TId>
-        <TText>received {formatDateTime(r.received_at)}</TText>
+        <TText>received {formatDateTime(r.received_at)} by {who(c.employee_names, r.received_by_id)}{r.verified_by_id ? ` · verified by ${who(c.employee_names, r.verified_by_id)}` : ''}</TText>
         <span className="flex-1" />
         <StatusPill domain="returnReceipt" value={r.status} />
       </div>
@@ -350,7 +350,7 @@ function ReceiptBlock({ r, c, role, onVerify, verifying, verifyError, onPhoto, o
               {purchase && c.status === 'AUTHORISED' && <UploadButton kind="ghost" label="Add photo" onUploaded={(uri, name) => onPhoto(l.id, uri, name)} />}
             </div>
             {l.status === 'QUARANTINED' && (l.inspection
-              ? <Muted small>Inspection: <b>{nice(l.inspection.outcome)}</b> · {l.inspection.observed_fault} · {formatDateTime(l.inspection.inspected_at)}</Muted>
+              ? <Muted small>Inspection: <b>{nice(l.inspection.outcome)}</b> · {l.inspection.observed_fault} · {who(c.employee_names, l.inspection.inspector_id)} · {formatDateTime(l.inspection.inspected_at)}</Muted>
               : <Muted small>In quarantine · awaiting engineer inspection (Engineer role).</Muted>)}
             {l.dispositions.map((x) => <DispositionRow key={x.id} x={x} c={c} role={role} open={open} />)}
             {purchase && c.status === 'AUTHORISED' && l.status === 'QUARANTINED' && l.inspection && left > 0 && (
@@ -405,7 +405,7 @@ function DispositionRow({ x, c, role, open }: { x: Disposition; c: ReturnCase; r
       <div className="flex w-full items-center gap-[8px]">
         <Badge tone="neutral" label={x.disposition.replace(/_/g, ' ')} />
         <TNum>{formatQty(x.qty)}</TNum>
-        <TText>{x.reason}</TText>
+        <TText>{x.reason} · {who(c.employee_names, x.decided_by_id)}</TText>
         <span className="flex-1" />
         <Badge tone={x.done ? 'success' : 'progress'} label={x.done ? 'HANDOFF VERIFIED' : 'HANDOFF PENDING'} />
       </div>

@@ -4916,6 +4916,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/engineer/returns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Returns waiting for an engineer (company-wide; ENGINEER only)
+         * @description BR12_INSPECTION = quarantined BR-12 receipt line with no inspection on an AUTHORISED RMA; BR13_OPINION = BR-13 WARRANTY_DEFECT line with no engineer opinion on a REGISTERED / ON_HOLD / AUTHORISED case. Oldest first. kind (csv), search (case no., customer / supplier, item), paging; counts_by_kind over search only. No money.
+         */
+        get: operations["EngineerReturnsDeskController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/settings/companies": {
         parameters: {
             query?: never;
@@ -12415,6 +12435,16 @@ export interface components {
             /** Format: date-time */
             closed_at: string | null;
             closure_reason: string | null;
+            /** @description employees.full_name of registered_by_id */
+            registered_by_name: string | null;
+            /** @description employees.full_name of decided_by_id */
+            decided_by_name: string | null;
+            /** @description employees.full_name of closed_by_id */
+            closed_by_name: string | null;
+            /** @description employee id -> full name for EVERY actor id in this response (registered / decided / received / verified / inspected / requested / issued / posted / recorded / closed by …) */
+            employee_names: {
+                [key: string]: string;
+            };
             customer_name: string;
             sales_order_number: string;
             lines: components["schemas"]["ReturnLineView"][];
@@ -12444,6 +12474,8 @@ export interface components {
             sales_order_number: string;
             /** Format: date-time */
             registered_at: string;
+            /** @description employees.full_name of the registrant */
+            registered_by_name: string | null;
             lines_count: number;
             /**
              * Format: decimal
@@ -12745,6 +12777,10 @@ export interface components {
             refundable_paise: string;
             lines: components["schemas"]["Br08CreditNoteLinesRow"][];
             refunds: components["schemas"]["Br08CustomerRefundsRow"][];
+            /** @description employee id -> full name of each refund poster */
+            employee_names: {
+                [key: string]: string;
+            };
         };
         CustomerRefundDto: {
             /**
@@ -13320,6 +13356,16 @@ export interface components {
             closed_at: string | null;
             closure_reason: string | null;
             closure_review_evidence_uri: string | null;
+            /** @description employees.full_name of registered_by_id */
+            registered_by_name: string | null;
+            /** @description employees.full_name of decided_by_id */
+            decided_by_name: string | null;
+            /** @description employees.full_name of closed_by_id */
+            closed_by_name: string | null;
+            /** @description employee id -> full name for EVERY actor id in this response (registered / decided / received / verified / inspected / requested / issued / posted / recorded / closed by …) */
+            employee_names: {
+                [key: string]: string;
+            };
             po_number: string;
             currency_code: string;
             grn_number: string;
@@ -13361,6 +13407,8 @@ export interface components {
             supplier_name_snapshot: string;
             /** Format: date-time */
             registered_at: string;
+            /** @description employees.full_name of the registrant */
+            registered_by_name: string | null;
             lines_count: number;
             open_disputes: number;
             closure_blocker: string | null;
@@ -13606,6 +13654,7 @@ export interface components {
             document_uri: string;
             /** Format: uuid */
             registered_by_id: string;
+            registered_by_name: string | null;
             /** Format: date-time */
             registered_at: string;
             /** @description Σ posted vendor credits (integer paise as a string) */
@@ -13644,6 +13693,8 @@ export interface components {
             requested_by_name: string | null;
             /** Format: date-time */
             requested_at: string;
+            /** @description employees.full_name of the Finance poster */
+            posted_by_name: string | null;
             posting: components["schemas"]["Br08SupplierApPostingsRow"] | null;
         };
         ApPostingDto: {
@@ -15729,6 +15780,52 @@ export interface components {
             reserved: string;
             /** @description Every location balance row of the caller company */
             balances: components["schemas"]["StoresLocationBalance"][];
+        };
+        EngineerReturnRow: {
+            /** @enum {string} */
+            kind: "BR12_INSPECTION" | "BR13_OPINION";
+            /**
+             * Format: uuid
+             * @description BR12: receipt line id (POST /return-receipt-lines/:id/inspection); BR13: case line id (POST /supplier-return-lines/:id/engineer-opinion)
+             */
+            target_id: string;
+            /**
+             * Format: uuid
+             * @description BR12: return case id (GET /return-cases/:id); BR13: supplier return case id (GET /supplier-returns/:id)
+             */
+            case_id: string;
+            /** @description RMA- / SRN- number (null for an undecided BR-13 case) */
+            case_number: string | null;
+            /** @enum {string} */
+            case_status: "REGISTERED" | "ON_HOLD" | "AUTHORISED";
+            /** @description Customer (BR-12) or supplier snapshot (BR-13) */
+            counterparty: string;
+            item_code: string;
+            item_name: string;
+            /** Format: decimal */
+            qty: string;
+            uom: string;
+            /** @description BR12: customer return reason; BR13: line narrative */
+            reason: string;
+            /** @description BR12: receipt condition; BR13: reason code */
+            detail: string | null;
+            /** @description BR12: receipt photos of the line; BR13: defect photos of the line */
+            photos: number;
+            /**
+             * Format: date-time
+             * @description BR12: receipt verified at; BR13: case registered at
+             */
+            waiting_since: string;
+        };
+        EngineerReturnsPage: {
+            rows: components["schemas"]["EngineerReturnRow"][];
+            total: number;
+            page: number;
+            page_size: number;
+            /** @description Rows per kind over company + search only (both kinds, zeros included) */
+            counts_by_kind: {
+                [key: string]: number;
+            };
         };
         AdminCompanyRow: {
             /** Format: uuid */
@@ -34467,6 +34564,68 @@ export interface operations {
                 };
             };
             /** @description Requires role: STORES_QUALITY */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    EngineerReturnsDeskController_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+                /** @description Case-insensitive substring match (see each endpoint for the fields searched) */
+                search?: string;
+                /** @description Kind (comma-separated; BR12_INSPECTION, BR13_OPINION). Omitted = both. */
+                kind?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EngineerReturnsPage"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: ENGINEER */
             403: {
                 headers: {
                     [name: string]: unknown;

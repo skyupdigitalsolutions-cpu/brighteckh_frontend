@@ -78,7 +78,7 @@ export function ReturnsListPage({ role }: { role: Role }) {
                 <TH w={W.so}>Sales order</TH>
                 <TH w={W.type}>Type</TH>
                 <TH w={W.lines} align="right">Lines · qty</TH>
-                <TH w={W.registered}>Registered</TH>
+                <TH w={W.registered}>Registered · by</TH>
                 <TH w={W.status}>Status</TH>
                 <TH grow>Next</TH>
               </THead>
@@ -91,7 +91,12 @@ export function ReturnsListPage({ role }: { role: Role }) {
                       <TD w={W.so} kind="id">{r.sales_order_number}</TD>
                       <TD w={W.type} kind="text">{r.case_type.replace(/_/g, ' ').toLowerCase()}</TD>
                       <TD w={W.lines} kind="number" align="right">{r.lines_count} · {formatQty(r.requested_qty)}</TD>
-                      <TD w={W.registered} kind="text">{formatDayTime(r.registered_at)}</TD>
+                      <TD w={W.registered}>
+                        <div className="flex min-w-0 flex-col">
+                          <span className="truncate whitespace-nowrap text-[14px] leading-[20px] text-fg-2">{formatDayTime(r.registered_at)}</span>
+                          <span className="truncate whitespace-nowrap text-[12px] leading-[16px] text-fg-2">{r.registered_by_name ?? '—'}</span>
+                        </div>
+                      </TD>
                       <TD w={W.status}><StatusPill domain="returnCase" value={r.status} /></TD>
                       <TD grow kind="small">{nextText(r.status, r.closure_blocker)}</TD>
                     </TR>

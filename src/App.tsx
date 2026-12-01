@@ -45,6 +45,8 @@ import { RepairTimerPage } from './pages/engineer/RepairTimerPage';
 import { RepairReportPage } from './pages/engineer/RepairReportPage';
 import { TestPage } from './pages/engineer/TestPage';
 import { HandoffPage } from './pages/engineer/HandoffPage';
+import { ReturnsWorklistPage } from './pages/engineer/returns/ReturnsWorklistPage';
+import { InspectReturnPage, SupplierOpinionPage } from './pages/engineer/returns/ReturnActionPages';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -75,6 +77,10 @@ export function App() {
             {/* Engineer — mobile-first BR-03 + BR-07 flow */}
             <Route path="/jobs" element={<RequireAuth><RoleGate roles={['ENGINEER']} /></RequireAuth>}>
               <Route index element={<MyJobsPage />} />
+              {/* BR-12 inspection + BR-13 engineer opinion (no Figma frames; kit build). Static paths win over :jobId. */}
+              <Route path="returns" element={<ReturnsWorklistPage />} />
+              <Route path="returns/inspect/:caseId/:lineId" element={<InspectReturnPage />} />
+              <Route path="returns/opinion/:caseId/:lineId" element={<SupplierOpinionPage />} />
               <Route path=":jobId" element={<JobDetailPage />} />
               <Route path=":jobId/inspect" element={<InspectPage />} />
               <Route path=":jobId/report" element={<InspectionReportPage />} />

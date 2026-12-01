@@ -116,7 +116,7 @@ function CaseView({ c, role }: { c: SupplierCase; role: Role }) {
             { label: 'Supplier', value: c.supplier_name_snapshot },
             { label: 'Purchase order', value: <span className="font-mono text-[13px]">{c.po_number}</span> },
             { label: 'Original GRN', value: <span className="font-mono text-[13px]">{c.grn_number}</span> },
-            { label: 'Registered by', value: who(c.registered_by_id, me.id) },
+            { label: 'Registered by', value: who(c.employee_names, c.registered_by_id, me.id) },
             { label: 'Supplier acknowledgement', value: <StatusPill domain="supplierAck" value={c.supplier_ack_status} /> },
             ...(c.linked_from_case_id ? [{ label: 'Linked from', value: <Link className="underline" to={`${srBase(role)}/${c.linked_from_case_id}`}>earlier return (wrong replacement)</Link> }] : []),
           ]} />
@@ -237,7 +237,7 @@ function CaseView({ c, role }: { c: SupplierCase; role: Role }) {
               <H3>Authorisation</H3>
               {c.authorisation_events.length === 0 ? <Muted small>No decision yet.</Muted> : c.authorisation_events.map((e) => (
                 <div key={e.id} className="flex w-full flex-col gap-[2px] border-b border-line pb-[8px]">
-                  <TStrong>{nice(e.decision)} · {who(e.decided_by_id, me.id)} ({nice(e.role_code)})</TStrong>
+                  <TStrong>{nice(e.decision)} · {who(c.employee_names, e.decided_by_id, me.id)} ({nice(e.role_code)})</TStrong>
                   <Muted small>{e.reason} · {formatDateTime(e.decided_at)}</Muted>
                 </div>
               ))}
@@ -249,7 +249,7 @@ function CaseView({ c, role }: { c: SupplierCase; role: Role }) {
             <Card pad={18} className="w-full">
               <H3>Formal claim</H3>
               {c.formal_claim ? (
-                <Muted small>Raised {formatDateTime(c.formal_claim.raised_at)}{c.formal_claim.claim_reference ? ` · supplier ref ${c.formal_claim.claim_reference}` : ''}</Muted>
+                <Muted small>Raised {formatDateTime(c.formal_claim.raised_at)} by {who(c.employee_names, c.formal_claim.raised_by_id, me.id)}{c.formal_claim.claim_reference ? ` · supplier ref ${c.formal_claim.claim_reference}` : ''}</Muted>
               ) : c.formal_claim_blocker ? (
                 <Blocked title="Formal claim is BLOCKED">{c.formal_claim_blocker}</Blocked>
               ) : authorised && purchase ? (
@@ -287,7 +287,7 @@ function CaseView({ c, role }: { c: SupplierCase; role: Role }) {
               <H3 right={purchase && c.status !== 'CLOSED' && c.status !== 'CANCELLED' ? <Button kind="secondary" onClick={() => setD({ k: 'comm' })}>Record</Button> : undefined}>Supplier communications</H3>
               {c.communications.length === 0 ? <Muted small>None recorded — closure needs at least one.</Muted> : c.communications.map((m) => (
                 <div key={m.id} className="flex w-full flex-col gap-[2px] border-b border-line pb-[8px]">
-                  <div className="flex w-full items-center gap-[8px]"><Badge tone="neutral" label={m.comm_kind.replace(/_/g, ' ')} /><TText>{nice(m.channel)} · {formatDateTime(m.sent_at)}</TText></div>
+                  <div className="flex w-full items-center gap-[8px]"><Badge tone="neutral" label={m.comm_kind.replace(/_/g, ' ')} /><TText>{nice(m.channel)} · {formatDateTime(m.sent_at)} · {who(c.employee_names, m.recorded_by_id, me.id)}</TText></div>
                   <Muted small>{m.summary}</Muted>
                 </div>
               ))}
@@ -300,7 +300,7 @@ function CaseView({ c, role }: { c: SupplierCase; role: Role }) {
                   : <Button icon={<Ic icon={IconCheck} size={18} />} onClick={() => setD({ k: 'close' })}>Close supplier return</Button>}
               </Card>
             )}
-            {c.status === 'CLOSED' && <Card pad={18} className="w-full"><H3>Closed</H3><Muted small>{formatDateTime(c.closed_at)} · {c.closure_reason}</Muted></Card>}
+            {c.status === 'CLOSED' && <Card pad={18} className="w-full"><H3>Closed</H3><Muted small>{formatDateTime(c.closed_at)} by {who(c.employee_names, c.closed_by_id, me.id)} · {c.closure_reason}</Muted></Card>}
           </div>
         </div>
       </PageContent>
@@ -348,7 +348,7 @@ function OutwardBlock({ o, c, purchase, lineOf, setD, onPhoto }: {
         <span className="flex-1" />
         <StatusPill domain="supplierOutward" value={o.status} />
       </div>
-      {o.status === 'HANDED_OVER' && <Muted small>Collected by {o.collected_by_name} · {formatDateTime(o.handed_over_at)}</Muted>}
+      {o.status === 'HANDED_OVER' && <Muted small>Collected by {o.collected_by_name} · {formatDateTime(o.handed_over_at)} · handed over by {who(c.employee_names, o.handed_over_by_id)}</Muted>}
       {o.lines.map((ol) => {
         const l = lineOf(ol.br06_return_line_id);
         const acked = ol.acknowledgements.reduce((a, x) => a + num(x.accepted_qty) + num(x.rejected_qty) + num(x.disputed_qty), 0);
@@ -410,7 +410,7 @@ function RemedyRow({ m, c, role, meId, isAp, setD, onSettle, settling, settleErr
         <Badge tone="neutral" label={m.remedy_kind.replace(/_/g, ' ')} />
         <TNum>{formatQty(m.qty)}</TNum>
         {money && <TNum strong>{formatPaise(m.amount_paise)}</TNum>}
-        <TText>{m.reason}</TText>
+        <TText>{m.reason} · {who(c.employee_names, m.decided_by_id)}</TText>
         <span className="flex-1" />
         <Badge tone={m.done ? 'success' : 'progress'} label={m.done ? 'VERIFIED' : 'PENDING'} />
       </div>
@@ -425,7 +425,7 @@ function RemedyRow({ m, c, role, meId, isAp, setD, onSettle, settling, settleErr
         <div key={r.id} className="flex w-full flex-wrap items-center gap-[8px]">
           <TText>{r.request_kind === 'SUPPLIER_REFUND' ? 'Refund' : 'Credit'} request</TText><TNum>{formatPaise(r.amount_paise)}</TNum>
           <StatusPill domain="supplierAp" value={r.status} />
-          {r.posting ? <TText>· posted {formatDate(r.posting.posted_on)} · {r.posting.external_ap_document_ref}{r.posting.bank_reference ? ` · bank ${r.posting.bank_reference}` : ''}</TText>
+          {r.posting ? <TText>· posted {formatDate(r.posting.posted_on)} · {r.posting.external_ap_document_ref}{r.posting.bank_reference ? ` · bank ${r.posting.bank_reference}` : ''} · {who(c.employee_names, r.posting.posted_by_id)}</TText>
             : isAp && <Button kind="secondary" onClick={() => setD({ k: 'apPost', req: { id: r.id, request_kind: r.request_kind, amount_paise: r.amount_paise, case_number: c.case_number, supplier_name_snapshot: c.supplier_name_snapshot } })}>Post</Button>}
         </div>
       ))}

@@ -73,7 +73,7 @@ export function SupplierReturnsListPage({ role }: { role: Role }) {
                 <TH w={W.po}>PO</TH>
                 <TH w={W.grn}>GRN</TH>
                 <TH w={W.lines} align="right">Lines</TH>
-                <TH w={W.registered}>Registered</TH>
+                <TH w={W.registered}>Registered · by</TH>
                 <TH w={W.status}>Status</TH>
                 <TH grow>Next</TH>
               </THead>
@@ -86,7 +86,12 @@ export function SupplierReturnsListPage({ role }: { role: Role }) {
                       <TD w={W.po} kind="id">{r.po_number}</TD>
                       <TD w={W.grn} kind="id">{r.grn_number}</TD>
                       <TD w={W.lines} kind="number" align="right">{r.lines_count}</TD>
-                      <TD w={W.registered} kind="text">{formatDayTime(r.registered_at)}</TD>
+                      <TD w={W.registered}>
+                        <div className="flex min-w-0 flex-col">
+                          <span className="truncate whitespace-nowrap text-[14px] leading-[20px] text-fg-2">{formatDayTime(r.registered_at)}</span>
+                          <span className="truncate whitespace-nowrap text-[12px] leading-[16px] text-fg-2">{r.registered_by_name ?? '—'}</span>
+                        </div>
+                      </TD>
                       <TD w={W.status}><StatusPill domain="supplierReturn" value={r.status} /></TD>
                       <TD grow kind="small">{next(r.status, r.closure_blocker, r.hold_reason, r.open_disputes)}</TD>
                     </TR>

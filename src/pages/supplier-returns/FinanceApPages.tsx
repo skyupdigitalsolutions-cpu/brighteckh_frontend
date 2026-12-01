@@ -65,10 +65,15 @@ export function ApRequestsPage() {
                   <TD w={W.kind} kind="text">{r.request_kind === 'SUPPLIER_REFUND' ? 'Supplier refund' : 'Vendor credit'}</TD>
                   <TD w={W.invoice} kind="id">{r.supplier_invoice_number}</TD>
                   <TD w={W.amount} kind="number" align="right">{formatPaise(r.amount_paise)}</TD>
-                  <TD w={W.requested} kind="text">{formatDayTime(r.requested_at)}</TD>
+                  <TD w={W.requested}>
+                    <div className="flex min-w-0 flex-col">
+                      <span className="truncate whitespace-nowrap text-[14px] leading-[20px] text-fg-2">{formatDayTime(r.requested_at)}</span>
+                      <span className="truncate whitespace-nowrap text-[12px] leading-[16px] text-fg-2">{r.requested_by_name ?? '—'}</span>
+                    </div>
+                  </TD>
                   <TD w={W.status}><StatusPill domain="supplierAp" value={r.status} /></TD>
                   <TD grow align="right">
-                    {r.posting ? <span className="truncate text-[12px] leading-[16px] text-fg-2">{formatDate(r.posting.posted_on)} · {r.posting.external_ap_document_ref}</span>
+                    {r.posting ? <span className="truncate text-[12px] leading-[16px] text-fg-2">{formatDate(r.posting.posted_on)} · {r.posting.external_ap_document_ref}{r.posted_by_name ? ` · ${r.posted_by_name}` : ''}</span>
                       : canPost && <Button kind="secondary" onClick={() => setPost(r)}>Verify & post</Button>}
                   </TD>
                 </TR>
@@ -109,7 +114,12 @@ export function SupplierInvoicesPage() {
               </THead>
               {q.isPending ? <SkeletonRows rows={6} widths={[110, 80, 110, 170, 90, 90, 90, 90]} /> : pg.rows.map((i) => (
                 <TR key={i.id} gap={GAP}>
-                  <TD w={W.no} kind="id">{i.supplier_invoice_number}</TD>
+                  <TD w={W.no}>
+                    <div className="flex min-w-0 flex-col">
+                      <span className="truncate whitespace-nowrap font-mono text-[13px] font-medium leading-[18px] text-fg">{i.supplier_invoice_number}</span>
+                      <span className="truncate whitespace-nowrap text-[12px] leading-[16px] text-fg-2">by {i.registered_by_name ?? '—'}</span>
+                    </div>
+                  </TD>
                   <TD w={W.date} kind="text">{formatDate(i.invoice_date)}</TD>
                   <TD w={W.po} kind="id">{i.po_number}</TD>
                   <TD w={W.supplier} kind="strong">{i.supplier_name_snapshot}</TD>

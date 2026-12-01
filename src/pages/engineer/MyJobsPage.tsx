@@ -17,6 +17,7 @@ import { Button, cx, EmptyState, ErrorState, GapNote, LoadingList, PriorityFlag,
 import { JobCardMobile, MobilePage } from '../../ui/mobile';
 import { UserMenuMobile } from '../../layout/UserMenu';
 import { equipmentLabel, isMine, qk, useJobContext } from './data';
+import { ReturnsEntryCard } from './returns/ReturnsEntryCard';
 
 const PRIORITY_RANK = { CRITICAL: 0, URGENT: 1, NORMAL: 2 } as const;
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
@@ -71,6 +72,7 @@ export function MyJobsPage() {
 
   return (
     <MobilePage title="My jobs" trailing={<UserMenuMobile />}>
+      <ReturnsEntryCard />
       {hardError ? (
         <ErrorState title="Couldn't load your jobs" onRetry={retry} />
       ) : loading ? (
