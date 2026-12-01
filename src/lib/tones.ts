@@ -128,13 +128,35 @@ const locationRole: Map<S<'StockBalance'>['role']> = {
 // Stores quarantine (Figma SQ0 177:140016): HELD and REJECTED are both drawn as the red "blocked" badge.
 const quarantineHold: Map<S<'StoresQuarantineRow'>['hold_type']> = { HELD: 'blocked', REJECTED: 'blocked' };
 
+// ---- BR-12 customer returns / RMA + BR-13 supplier returns & AP. No Figma frames or catalogue rows exist; tones follow the
+// catalogue semantics (neutral = not started / inert, progress = moving, success = done, blocked = needs action / stopped).
+const returnCase: Map<S<'ReturnCaseDetail'>['status']> = {
+  REGISTERED: 'progress', ON_HOLD: 'blocked', AUTHORISED: 'progress', REJECTED: 'blocked', CANCELLED: 'neutral', CLOSED: 'success',
+};
+const returnLine: Map<S<'ReturnLineView'>['status']> = { REQUESTED: 'neutral', AUTHORISED: 'progress', REJECTED: 'blocked', CANCELLED: 'neutral' };
+const returnReceipt: Map<S<'ReceiptView'>['status']> = { RECEIVED: 'progress', VERIFIED: 'success' };
+const returnReceiptLine: Map<S<'ReceiptLineView'>['status']> = { PENDING_VERIFICATION: 'progress', QUARANTINED: 'blocked' };
+const replacementOutward: Map<S<'Br11ReplacementOutwardsRow'>['status']> = { DRAFT: 'neutral', DISPATCHED: 'progress', DELIVERED: 'success' };
+const approval: Map<S<'Br12CustodyExceptionsRow'>['status']> = { PENDING: 'progress', APPROVED: 'success', REJECTED: 'blocked' };
+const supplierReturn: Map<S<'SupplierReturnDetail'>['status']> = {
+  REGISTERED: 'progress', ON_HOLD: 'blocked', AUTHORISED: 'progress', REJECTED: 'blocked', CANCELLED: 'neutral', CLOSED: 'success',
+};
+const supplierReturnLine: Map<S<'SupplierReturnLineView'>['status']> = {
+  REQUESTED: 'neutral', AUTHORISED: 'progress', SHIPPED: 'success', REJECTED: 'blocked', CANCELLED: 'neutral',
+};
+const supplierOutward: Map<S<'SupplierOutwardView'>['status']> = { DRAFT: 'neutral', HANDED_OVER: 'success', CANCELLED: 'blocked' };
+const supplierAck: Map<S<'SupplierReturnLineView'>['ack_status']> = { NONE: 'neutral', PARTIAL: 'progress', FULL: 'success' };
+const supplierDispute: Map<S<'Br13DisputesRow'>['status']> = { OPEN: 'blocked', RESOLVED: 'success' };
+const supplierAp: Map<S<'SupplierApInboxRow'>['status']> = { REQUESTED: 'progress', POSTED: 'success' };
+
 export const TONES = {
   job, assignment, route, session, inspectionReport, reportVersion, outcome, materialRequest, changeRequest,
   itemStatus, repairReport, testResult, issue, slaState, reviewDecision, materialReturn, consumption,
   receipt, unitVerification, dcException, rfq, offerTechnical, quote, shortage, invite, offer, purchaseOrder, grn, br10Status, kpiStatus,
   supplyEnquiry, supplyQuoteStage, supplyRevision, supplyResponse, supplyOrder, supplyAuthorisation, supplyReservation, supplyChange,
   supplyOutward, supplyOutwardLine, supplyDelivery, invoiceReadiness, invoiceStatus, stockMovement, journalStatus, locationRole,
-  quarantineHold,
+  quarantineHold, returnCase, returnLine, returnReceipt, returnReceiptLine, replacementOutward, approval, supplierReturn,
+  supplierReturnLine, supplierOutward, supplierAck, supplierDispute, supplierAp,
 } as const;
 export type ToneDomain = keyof typeof TONES;
 

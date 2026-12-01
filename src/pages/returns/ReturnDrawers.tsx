@@ -1,0 +1,395 @@
+// BR-12 action drawers (kit Drawer, P1 520 / 640 wide). Each one posts to its BR-12 / adapter endpoint and shows the
+// server's refusal verbatim; rules (qty caps, photo gate, window, ledger, refund caps) stay server-side.
+import { useEffect, useRef, useState } from 'react';
+import { IconUpload } from '@tabler/icons-react';
+import { apiErrorText } from '../../api/http';
+import { formatPaise, formatQty } from '../../lib/format';
+import { useDebouncedValue } from '../../lib/useDebouncedValue';
+import {
+  Button, ChoiceChips, DateField, Drawer, FormErrors, Ic, InlineAlert, SearchField, SkeletonRows, TextAreaField, TextInput, useToast,
+} from '../../ui/desktop';
+import { purchaseApi } from '../purchase/api';
+import { useEvidence } from '../supply/order/evidence';
+import { CompactInput, EvidenceUpload, MiniHead, MiniRow, Td, Th, TId, TStrong, TText } from '../supply/order/ui';
+import {
+  num, returnsApi, useJobSearch, useReturnMutation, type ReceiptLine, type ReplacementOutward, type ReturnCase, type ReturnLine,
+  type SalesReturnCreditNote,
+} from './api';
+import { newKey, parseQty, rupeesToPaise, todayIst } from './helpers';
+
+const nice = (v: string) => v.replace(/_/g, ' ').toLowerCase().replace(/^./, (c) => c.toUpperCase());
+const opts = <V extends string>(vs: readonly V[]) => vs.map((value) => ({ value, label: nice(value) }));
+
+function Footer({ onClose, busy, label, danger }: { onClose: () => void; busy: boolean; label: string; danger?: boolean }) {
+  return <>
+    <Button kind="secondary" onClick={onClose} disabled={busy}>Cancel</Button>
+    <Button kind={danger ? 'danger' : 'primary'} type="submit" busy={busy}>{label}</Button>
+  </>;
+}
+
+/** Upload one file (POST /uploads) then hand the file_uri to `onUploaded` (a write). Used for per-line photos. */
+export function UploadButton({ label, onUploaded, accept = 'image/jpeg,image/png,image/webp,image/heic,image/heif', kind = 'secondary' }: {
+  label: string; onUploaded: (uri: string, name: string) => Promise<unknown>; accept?: string; kind?: 'secondary' | 'ghost';
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const toast = useToast();
+  const pick = (f: File) => {
+    setBusy(true);
+    purchaseApi.upload(f)
+      .then((r) => onUploaded(r.file_uri, f.name))
+      .catch((e) => toast({ tone: 'blocked', title: 'Upload not saved', body: apiErrorText(e) }))
+      .finally(() => setBusy(false));
+  };
+  return <>
+    <input ref={input} type="file" accept={accept} hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) pick(f); e.target.value = ''; }} />
+    <Button kind={kind} busy={busy} icon={<Ic icon={IconUpload} size={18} />} onClick={() => input.current?.click()}>{label}</Button>
+  </>;
+}
+
+// ------------------------------------------------------------------ receipt (PURCHASE)
+const CONDITIONS = ['SEALED', 'GOOD', 'DAMAGED', 'INCOMPLETE', 'UNKNOWN'] as const;
+type RLine = { qty: string; condition: (typeof CONDITIONS)[number]; serial: string; discrepancy: string };
+const EMPTY_R: RLine = { qty: '', condition: 'UNKNOWN', serial: '', discrepancy: '' };
+
+export function ReceiptDrawer({ open, onClose, c }: { open: boolean; onClose: () => void; c: ReturnCase }) {
+  const open_ = c.lines.filter((l) => l.status === 'AUTHORISED' && num(l.open_qty) > 0);
+  const [rows, setRows] = useState<Record<string, RLine>>({});
+  const [notes, setNotes] = useState('');
+  const [touched, setTouched] = useState(false);
+  const doc = useEvidence();
+  const m = useReturnMutation(() => returnsApi.receipt(c.id, {
+    lines: open_.filter((l) => rows[l.id]?.qty.trim()).map((l) => {
+      const r = rows[l.id];
+      return { return_line_id: l.id, qty: parseQty(r.qty)!, condition: r.condition, ...(r.serial.trim() ? { serial: r.serial.trim() } : {}), ...(r.discrepancy.trim() ? { discrepancy: r.discrepancy.trim() } : {}) };
+    }),
+    ...(doc.uri ? { source_document_uri: doc.uri } : {}),
+    ...(notes.trim() ? { notes: notes.trim() } : {}),
+  }));
+  useEffect(() => { if (open) { setRows({}); setNotes(''); setTouched(false); doc.clear(); m.reset(); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  const set = (id: string, p: Partial<RLine>) => setRows((s) => ({ ...s, [id]: { ...EMPTY_R, ...s[id], ...p } }));
+  const err = (l: ReturnLine) => {
+    const r = rows[l.id];
+    if (!r?.qty.trim()) return null;
+    const q = parseQty(r.qty);
+    return q == null ? 'Enter a quantity > 0' : q > num(l.open_qty) ? `Max ${formatQty(l.open_qty)} still expected` : null;
+  };
+  const picked = open_.filter((l) => rows[l.id]?.qty.trim());
+  const ok = picked.length > 0 && picked.every((l) => !err(l)) && doc.ev?.state !== 'uploading';
+  return (
+    <Drawer open={open} onClose={onClose} width={640} busy={m.isPending} title="Record return receipt" subtitle={`${c.rma_number} · partial receipts allowed`}
+      onSubmit={() => { setTouched(true); if (ok) m.mutate(undefined, { onSuccess: onClose }); }}
+      footer={<Footer onClose={onClose} busy={m.isPending} label="Record receipt" />}>
+      <InlineAlert tone="neutral" title="Next: one condition photo per line, then verify">
+        Verification posts the goods into QUARANTINE through the stock ledger. Received into this company only — a cross-company
+        receipt needs an approved custody exception.
+      </InlineAlert>
+      {open_.length === 0 ? <InlineAlert tone="blocked" title="Nothing left to receive">Every authorised line is received or closed short.</InlineAlert> : open_.map((l) => {
+        const r = rows[l.id] ?? EMPTY_R;
+        const e = touched ? err(l) : null;
+        return (
+          <div key={l.id} className="flex w-full flex-col gap-[8px] rounded-[16px] bg-subtle px-[16px] py-[12px]">
+            <div className="flex w-full items-center gap-[10px]">
+              <span className="min-w-px flex-1 truncate text-[14px] font-medium leading-[20px] text-fg">{l.line_no}. {l.item_code} · {l.description}</span>
+              <TText>{formatQty(l.open_qty, l.uom)} expected</TText>
+            </div>
+            <div className="flex w-full items-start gap-[10px]">
+              <CompactInput label="Received" mono inputMode="decimal" className="w-[110px] shrink-0" value={r.qty} onChange={(ev) => set(l.id, { qty: ev.target.value })} error={e} />
+              <CompactInput label="Serial seen" className="w-[150px] shrink-0" value={r.serial} onChange={(ev) => set(l.id, { serial: ev.target.value })} />
+              <CompactInput label="Discrepancy" className="min-w-px flex-1" value={r.discrepancy} onChange={(ev) => set(l.id, { discrepancy: ev.target.value })} />
+            </div>
+            <ChoiceChips label="Condition" value={r.condition} options={opts(CONDITIONS)} onChange={(v) => set(l.id, { condition: v })} />
+          </div>
+        );
+      })}
+      {touched && picked.length === 0 && open_.length > 0 && <p className="text-[12px] leading-[16px] text-st-blocked-fg">Enter a received quantity on at least one line.</p>}
+      <EvidenceUpload label="Source document (optional)" prompt="Courier slip / delivery note" evidence={doc} />
+      <TextAreaField label="Notes (optional)" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
+      <FormErrors error={m.error} />
+    </Drawer>
+  );
+}
+
+// ------------------------------------------------------------------ disposition (PURCHASE)
+const DISPOSITIONS = ['RESTOCK', 'QUARANTINE', 'REFURBISH', 'REPLACE', 'CREDIT', 'REFUND', 'REJECT', 'REPAIR_INWARD'] as const;
+const DISPOSITION_HELP: Record<(typeof DISPOSITIONS)[number], string> = {
+  RESTOCK: 'Back to MAIN_STORE through the ledger — inspection must be NO FAULT or RETURNABLE.',
+  QUARANTINE: 'Stays in quarantine (terminal for this RMA).',
+  REFURBISH: 'Stays in quarantine for refurbishment (terminal for this RMA).',
+  REPLACE: 'A replacement ships on a BR-11 replacement outward.',
+  CREDIT: 'Finance issues a BR-08 sales-return credit note.',
+  REFUND: 'Finance issues the credit note, then refunds the customer.',
+  REJECT: 'Goods go back to the customer (ledger issue out of quarantine) — reference required.',
+  REPAIR_INWARD: 'Inspection REPAIR REQUIRED: link the NEW BR-02 job made by the normal inward.',
+};
+
+export function DispositionDrawer({ open, onClose, c, line }: { open: boolean; onClose: () => void; c: ReturnCase; line: ReceiptLine | null }) {
+  const [kind, setKind] = useState<(typeof DISPOSITIONS)[number] | null>(null);
+  const [qty, setQty] = useState('');
+  const [reason, setReason] = useState('');
+  const [ref, setRef] = useState('');
+  const [advance, setAdvance] = useState('');
+  const [touched, setTouched] = useState(false);
+  const m = useReturnMutation(() => returnsApi.disposition(line!.id, {
+    disposition: kind!, qty: parseQty(qty)!, reason: reason.trim(),
+    ...(kind === 'REJECT' ? { return_to_customer_ref: ref.trim() } : {}),
+    ...(kind === 'REPLACE' && advance ? { replacement_request_id: advance } : {}),
+  }));
+  useEffect(() => { if (open) { setKind(null); setQty(''); setReason(''); setRef(''); setAdvance(''); setTouched(false); m.reset(); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!line) return null;
+  const done = line.dispositions.reduce((a, d) => a + num(d.qty), 0);
+  const left = num(line.received_qty) - done;
+  const q = parseQty(qty);
+  const rl = c.lines.find((l) => l.id === line.return_line_id);
+  const advances = c.advance_replacements.filter((a) => a.return_line_id === line.return_line_id && a.replacement_request);
+  const errs = {
+    kind: !kind ? 'Pick one' : null,
+    qty: q == null ? 'Enter a quantity > 0' : q > left ? `Max ${formatQty(left)} left to dispose` : null,
+    reason: !reason.trim() ? 'Required' : null,
+    ref: kind === 'REJECT' && !ref.trim() ? 'Required for a reject' : null,
+  };
+  const ok = Object.values(errs).every((e) => !e);
+  return (
+    <Drawer open={open} onClose={onClose} busy={m.isPending} title="Decide disposition"
+      subtitle={`${rl ? `${rl.item_code} · ` : ''}${formatQty(left)} of ${formatQty(line.received_qty)} received still to dispose`}
+      onSubmit={() => { setTouched(true); if (ok) m.mutate(undefined, { onSuccess: onClose }); }}
+      footer={<Footer onClose={onClose} busy={m.isPending} label="Record disposition" />}>
+      {line.inspection && <InlineAlert tone="neutral" title={`Inspection: ${nice(line.inspection.outcome)}`}>{line.inspection.observed_fault}</InlineAlert>}
+      <ChoiceChips label="Disposition" value={kind} options={opts(DISPOSITIONS)} onChange={setKind} error={touched ? errs.kind : null}
+        helper={kind ? DISPOSITION_HELP[kind] : undefined} />
+      <TextInput label="Quantity" mono inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} error={touched ? errs.qty : null} />
+      {kind === 'REJECT' && <TextInput label="Return-to-customer reference" value={ref} onChange={(e) => setRef(e.target.value)} error={touched ? errs.ref : null} helper="Courier / DC reference of the goods going back" />}
+      {kind === 'REPLACE' && advances.length > 0 && (
+        <ChoiceChips label="Settle an advance replacement (optional)" value={advance || null}
+          options={advances.map((a) => ({ value: a.replacement_request!.id, label: `Advance · ${formatQty(a.qty)}` }))} onChange={setAdvance} />
+      )}
+      <TextAreaField label="Reason" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} error={touched ? errs.reason : null} />
+      <FormErrors error={m.error} />
+    </Drawer>
+  );
+}
+
+// ------------------------------------------------------------------ replacement outward (BR-11 adapter, PURCHASE)
+const MODES = ['COURIER', 'CUSTOMER_PICKUP', 'OWN_TRANSPORT', 'OTHER'] as const;
+
+export function CreateOutwardDrawer({ open, onClose, requestId, subtitle }: { open: boolean; onClose: () => void; requestId: string | null; subtitle: string }) {
+  const [mode, setMode] = useState<(typeof MODES)[number] | null>(null);
+  const [recipient, setRecipient] = useState('');
+  const [address, setAddress] = useState('');
+  const [carrier, setCarrier] = useState('');
+  const [touched, setTouched] = useState(false);
+  const m = useReturnMutation(() => returnsApi.createOutward({
+    replacement_request_id: requestId!, dispatch_mode: mode!, recipient_name: recipient.trim(), destination_address: address.trim(),
+    ...(carrier.trim() ? { carrier_name: carrier.trim() } : {}),
+  }));
+  useEffect(() => { if (open) { setMode(null); setRecipient(''); setAddress(''); setCarrier(''); setTouched(false); m.reset(); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ok = !!mode && !!recipient.trim() && !!address.trim();
+  return (
+    <Drawer open={open} onClose={onClose} busy={m.isPending} title="Create replacement outward" subtitle={subtitle}
+      onSubmit={() => { setTouched(true); if (ok) m.mutate(undefined, { onSuccess: onClose }); }}
+      footer={<Footer onClose={onClose} busy={m.isPending} label="Create draft outward" />}>
+      <InlineAlert tone="neutral" title="Same item, quantity and customer as the original sale">
+        A replacement ships at no charge on its own ROUT number — the original order line is never re-billed.
+      </InlineAlert>
+      <ChoiceChips label="Dispatch mode" value={mode} options={opts(MODES)} onChange={setMode} error={touched && !mode ? 'Pick one' : null} />
+      <TextInput label="Recipient" value={recipient} onChange={(e) => setRecipient(e.target.value)} error={touched && !recipient.trim() ? 'Required' : null} />
+      <TextAreaField label="Destination address" rows={2} value={address} onChange={(e) => setAddress(e.target.value)} error={touched && !address.trim() ? 'Required' : null} />
+      <TextInput label="Carrier (optional)" value={carrier} onChange={(e) => setCarrier(e.target.value)} />
+      <FormErrors error={m.error} />
+    </Drawer>
+  );
+}
+
+export function DispatchOutwardDrawer({ open, onClose, outward }: { open: boolean; onClose: () => void; outward: ReplacementOutward | null }) {
+  const pack = useEvidence();
+  const custody = useEvidence();
+  const [tracking, setTracking] = useState('');
+  const [touched, setTouched] = useState(false);
+  const m = useReturnMutation(() => returnsApi.dispatchOutward(outward!.id, {
+    packing_photo_uri: pack.uri!, custody_handover_evidence_uri: custody.uri!, ...(tracking.trim() ? { tracking_reference: tracking.trim() } : {}),
+  }));
+  useEffect(() => { if (open) { pack.clear(); custody.clear(); setTracking(''); setTouched(false); m.reset(); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ok = !!pack.uri && !!custody.uri;
+  return (
+    <Drawer open={open} onClose={onClose} busy={m.isPending} title="Dispatch replacement"
+      subtitle={`${formatQty(outward?.qty, outward?.uom)} · ${outward?.recipient_name ?? ''}`}
+      onSubmit={() => { setTouched(true); if (ok) m.mutate(undefined, { onSuccess: onClose }); }}
+      footer={<Footer onClose={onClose} busy={m.isPending} label="Dispatch" />}>
+      <InlineAlert tone="neutral" title="Dispatch reserves confirmed stock and issues it out of MAIN_STORE">
+        If the ledger has no confirmed stock the server refuses with INSUFFICIENT_STOCK — nothing ships.
+      </InlineAlert>
+      <EvidenceUpload label="Packing photo" prompt="Photo of the packed replacement" evidence={pack} error={touched && !pack.uri ? 'Required' : null} />
+      <EvidenceUpload label="Custody handover evidence" prompt="Signed handover / courier receipt" evidence={custody} error={touched && !custody.uri ? 'Required' : null} />
+      <TextInput label="Tracking reference (optional)" value={tracking} onChange={(e) => setTracking(e.target.value)} />
+      <FormErrors error={m.error} />
+    </Drawer>
+  );
+}
+
+export function DeliveryDrawer({ open, onClose, outward }: { open: boolean; onClose: () => void; outward: ReplacementOutward | null }) {
+  const pod = useEvidence();
+  const [at, setAt] = useState('');
+  const [by, setBy] = useState('');
+  const [touched, setTouched] = useState(false);
+  const m = useReturnMutation(() => returnsApi.deliverOutward(outward!.id, { delivered_at: new Date(at).toISOString(), received_by_name: by.trim(), pod_uri: pod.uri! }));
+  useEffect(() => { if (open) { pod.clear(); setAt(''); setBy(''); setTouched(false); m.reset(); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ok = !!at && !!by.trim() && !!pod.uri;
+  return (
+    <Drawer open={open} onClose={onClose} busy={m.isPending} title="Record replacement delivery" subtitle={outward?.outward_number ?? ''}
+      onSubmit={() => { setTouched(true); if (ok) m.mutate(undefined, { onSuccess: onClose }); }}
+      footer={<Footer onClose={onClose} busy={m.isPending} label="Record delivery" />}>
+      <DateField withTime label="Delivered at" value={at} onChange={(e) => setAt(e.target.value)} error={touched && !at ? 'Required' : null} helper="After dispatch, not in the future" />
+      <TextInput label="Received by" value={by} onChange={(e) => setBy(e.target.value)} error={touched && !by.trim() ? 'Required' : null} />
+      <EvidenceUpload label="Proof of delivery" prompt="Signed POD" evidence={pod} error={touched && !pod.uri ? 'Required' : null} />
+      <FormErrors error={m.error} />
+    </Drawer>
+  );
+}
+
+// ------------------------------------------------------------------ repair inward link (PURCHASE)
+export function LinkRepairDrawer({ open, onClose, linkId, customer }: { open: boolean; onClose: () => void; linkId: string | null; customer: string }) {
+  const [search, setSearch] = useState('');
+  const term = useDebouncedValue(search.trim(), 300);
+  const [job, setJob] = useState<string | null>(null);
+  const jobs = useJobSearch(term || customer, open);
+  const m = useReturnMutation(() => returnsApi.linkRepair(linkId!, job!));
+  useEffect(() => { if (open) { setSearch(''); setJob(null); m.reset(); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <Drawer open={open} onClose={onClose} width={600} busy={m.isPending} title="Link repair job"
+      subtitle="The NEW BR-02 job created by the normal inward — same customer, created after the return was received"
+      onSubmit={() => { if (job) m.mutate(undefined, { onSuccess: onClose }); }}
+      footer={<Footer onClose={onClose} busy={m.isPending} label="Link job" />}>
+      <SearchField value={search} onChange={setSearch} width="full" placeholder={`Search jobs (default: ${customer})`} />
+      {jobs.isPending ? <SkeletonRows rows={4} widths={[110, 200, 90]} /> : jobs.isError ? <FormErrors error={jobs.error} title="Couldn't load jobs" /> : (
+        <div className="flex w-full flex-col">
+          <MiniHead size="draft"><Th w={140}>Job</Th><Th grow>Customer · equipment</Th><Th w={110}>Created</Th></MiniHead>
+          {jobs.data.rows.length === 0 ? <p className="px-[16px] py-[12px] text-[14px] leading-[20px] text-fg-2">No jobs match.</p> : jobs.data.rows.map((j) => (
+            <MiniRow key={j.id} size="draft" onClick={() => setJob(j.id)} selected={job === j.id}>
+              <Td w={140}><TId>{j.job_number}</TId></Td>
+              <Td grow><TStrong>{j.customer_name} · {j.assembly_name ?? j.observed_model ?? ''}</TStrong></Td>
+              <Td w={110}><TText>{new Date(j.created_at).toLocaleDateString('en-GB')}</TText></Td>
+            </MiniRow>
+          ))}
+        </div>
+      )}
+      {!job && <p className="text-[12px] leading-[16px] text-fg-2">Select the job to link.</p>}
+      <FormErrors error={m.error} />
+    </Drawer>
+  );
+}
+
+// ------------------------------------------------------------------ communications (SALES)
+const COMM_KINDS = ['ACKNOWLEDGEMENT', 'RETURN_INSTRUCTIONS', 'REJECTION', 'OUTCOME', 'REFUND_STATUS', 'REPLACEMENT_TRACKING', 'CLOSURE', 'OTHER'] as const;
+const COMM_CHANNELS = ['EMAIL', 'WHATSAPP', 'PHONE', 'WEB', 'OTHER'] as const;
+
+export function CommunicationDrawer({ open, onClose, c }: { open: boolean; onClose: () => void; c: ReturnCase }) {
+  const [kind, setKind] = useState<(typeof COMM_KINDS)[number] | null>(null);
+  const [channel, setChannel] = useState<(typeof COMM_CHANNELS)[number] | null>(null);
+  const [recipient, setRecipient] = useState('');
+  const [summary, setSummary] = useState('');
+  const [touched, setTouched] = useState(false);
+  const ev = useEvidence();
+  const m = useReturnMutation(() => returnsApi.communication(c.id, {
+    kind: kind!, channel: channel!, recipient: recipient.trim(), summary: summary.trim(), ...(ev.uri ? { evidence_uri: ev.uri } : {}),
+  }));
+  useEffect(() => { if (open) { setKind(null); setChannel(null); setRecipient(''); setSummary(''); setTouched(false); ev.clear(); m.reset(); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ok = kind && channel && recipient.trim() && summary.trim() && ev.ev?.state !== 'uploading';
+  return (
+    <Drawer open={open} onClose={onClose} busy={m.isPending} title="Record customer communication" subtitle={`${c.rma_number ?? 'Return request'} · ${c.customer_name}`}
+      onSubmit={() => { setTouched(true); if (ok) m.mutate(undefined, { onSuccess: onClose }); }}
+      footer={<Footer onClose={onClose} busy={m.isPending} label="Record" />}>
+      <InlineAlert tone="neutral" title="Closure needs an outcome communication">
+        A rejected return needs a REJECTION / OUTCOME / CLOSURE message after the decision; an authorised one needs an OUTCOME / CLOSURE message after the last disposition.
+      </InlineAlert>
+      <ChoiceChips label="Kind" value={kind} options={opts(COMM_KINDS)} onChange={setKind} error={touched && !kind ? 'Pick one' : null} />
+      <ChoiceChips label="Channel" value={channel} options={opts(COMM_CHANNELS)} onChange={setChannel} error={touched && !channel ? 'Pick one' : null} />
+      <TextInput label="Recipient" value={recipient} onChange={(e) => setRecipient(e.target.value)} error={touched && !recipient.trim() ? 'Required' : null} />
+      <TextAreaField label="Summary" rows={3} value={summary} onChange={(e) => setSummary(e.target.value)} error={touched && !summary.trim() ? 'Required' : null} />
+      <EvidenceUpload label="Evidence (optional)" prompt="Sent email / chat screenshot" evidence={ev} />
+      <FormErrors error={m.error} />
+    </Drawer>
+  );
+}
+
+// ------------------------------------------------------------------ case evidence (SALES / PURCHASE)
+const CASE_EVIDENCE = ['CUSTOMER_PHOTO', 'PART_LABEL', 'DELIVERY_POD', 'INVOICE', 'TEST_REPORT', 'OTHER'] as const;
+
+export function EvidenceDrawer({ open, onClose, c }: { open: boolean; onClose: () => void; c: ReturnCase }) {
+  const [kind, setKind] = useState<(typeof CASE_EVIDENCE)[number] | null>(null);
+  const [touched, setTouched] = useState(false);
+  const ev = useEvidence();
+  const m = useReturnMutation(() => returnsApi.evidence(c.id, { evidence_kind: kind!, file_uri: ev.uri!, ...(ev.ev?.name ? { file_name: ev.ev.name } : {}) }));
+  useEffect(() => { if (open) { setKind(null); setTouched(false); ev.clear(); m.reset(); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <Drawer open={open} onClose={onClose} busy={m.isPending} title="Add case evidence" subtitle={c.rma_number ?? 'Return request'}
+      onSubmit={() => { setTouched(true); if (kind && ev.uri) m.mutate(undefined, { onSuccess: onClose }); }}
+      footer={<Footer onClose={onClose} busy={m.isPending} label="Add evidence" />}>
+      <ChoiceChips label="Kind" value={kind} options={opts(CASE_EVIDENCE)} onChange={setKind} error={touched && !kind ? 'Pick one' : null} />
+      <EvidenceUpload label="File" prompt="Photo, PDF or video" evidence={ev} error={touched && !ev.uri ? 'Required' : null} />
+      <FormErrors error={m.error} />
+    </Drawer>
+  );
+}
+
+// ------------------------------------------------------------------ advance replacement (SALES / PURCHASE request)
+export function AdvanceDrawer({ open, onClose, line }: { open: boolean; onClose: () => void; line: ReturnLine | null }) {
+  const [qty, setQty] = useState('');
+  const [why, setWhy] = useState('');
+  const [risk, setRisk] = useState('');
+  const [touched, setTouched] = useState(false);
+  const consent = useEvidence();
+  const m = useReturnMutation(() => returnsApi.advance(line!.id, { qty: parseQty(qty)!, explanation: why.trim(), customer_consent_uri: consent.uri!, commercial_risk_reference: risk.trim() }));
+  useEffect(() => { if (open) { setQty(''); setWhy(''); setRisk(''); setTouched(false); consent.clear(); m.reset(); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  const q = parseQty(qty);
+  const ok = q != null && why.trim() && risk.trim() && consent.uri;
+  return (
+    <Drawer open={open} onClose={onClose} busy={m.isPending} title="Request advance replacement"
+      subtitle={line ? `${line.item_code} · ships before the return arrives` : ''}
+      onSubmit={() => { setTouched(true); if (ok) m.mutate(undefined, { onSuccess: onClose }); }}
+      footer={<Footer onClose={onClose} busy={m.isPending} label="Request" />}>
+      <InlineAlert tone="neutral" title="Decided by the configured REPLACEMENT_APPROVAL role — never the requester" />
+      <TextInput label="Quantity" mono inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} error={touched && q == null ? 'Enter a quantity > 0' : null} />
+      <TextAreaField label="Why ship before the return arrives" rows={3} value={why} onChange={(e) => setWhy(e.target.value)} error={touched && !why.trim() ? 'Required' : null} />
+      <TextInput label="Commercial risk reference" value={risk} onChange={(e) => setRisk(e.target.value)} error={touched && !risk.trim() ? 'Required' : null} helper="e.g. the approval mail / credit limit check" />
+      <EvidenceUpload label="Customer consent" prompt="Customer's written consent" evidence={consent} error={touched && !consent.uri ? 'Required' : null} />
+      <FormErrors error={m.error} />
+    </Drawer>
+  );
+}
+
+// ------------------------------------------------------------------ customer refund (FINANCE, BR-08 adapter)
+export function RefundDrawer({ open, onClose, cn }: { open: boolean; onClose: () => void; cn: SalesReturnCreditNote | null }) {
+  const [amount, setAmount] = useState('');
+  const [mode, setMode] = useState('');
+  const [ref, setRef] = useState('');
+  const [on, setOn] = useState(todayIst());
+  const [touched, setTouched] = useState(false);
+  const key = useRef(newKey());
+  const m = useReturnMutation(() => returnsApi.refund(cn!.id, {
+    customer_id: cn!.customer_id, amount_paise: rupeesToPaise(amount)!, payment_mode: mode.trim(), payment_reference: ref.trim(), refunded_on: on,
+  }, key.current));
+  useEffect(() => { if (open) { setAmount(''); setMode(''); setRef(''); setOn(todayIst()); setTouched(false); key.current = newKey(); m.reset(); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  const paise = rupeesToPaise(amount);
+  const max = cn ? BigInt(cn.refundable_paise) : 0n;
+  const errs = {
+    amount: paise == null || paise <= 0 ? 'Enter an amount in ₹' : BigInt(paise) > max ? `Max ${formatPaise(cn?.refundable_paise)} refundable on this credit note` : null,
+    mode: !mode.trim() ? 'Required' : null,
+    ref: !ref.trim() ? 'Required — the bank / UTR reference of money actually paid out' : null,
+  };
+  const ok = Object.values(errs).every((e) => !e) && !!on;
+  return (
+    <Drawer open={open} onClose={onClose} busy={m.isPending} title="Post customer refund"
+      subtitle={cn ? `${cn.credit_note_number} · ${formatPaise(cn.refundable_paise)} refundable` : ''}
+      onSubmit={() => { setTouched(true); if (ok) m.mutate(undefined, { onSuccess: onClose }); }}
+      footer={<Footer onClose={onClose} busy={m.isPending} label="Post refund" />}>
+      <InlineAlert tone="neutral" title="Capped by the credit note AND by what the customer actually paid">
+        The server refuses a refund above the money received on the invoice (less refunds already posted).
+      </InlineAlert>
+      <TextInput label="Amount (₹)" mono="number" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} error={touched ? errs.amount : null} />
+      <TextInput label="Payment mode" value={mode} placeholder="NEFT / RTGS / UPI / cheque" onChange={(e) => setMode(e.target.value)} error={touched ? errs.mode : null} />
+      <TextInput label="Bank / UTR reference" value={ref} onChange={(e) => setRef(e.target.value)} error={touched ? errs.ref : null} />
+      <DateField label="Refunded on" value={on} onChange={(e) => setOn(e.target.value)} />
+      <FormErrors error={m.error} />
+    </Drawer>
+  );
+}

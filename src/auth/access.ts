@@ -39,6 +39,9 @@ const NAV: Record<Role, NavItem[]> = {
     // read-only; src/pages/purchase/stock).
     { to: '/p/supply', label: 'Sales & Supply', built: true },
     { to: '/p/stock', label: 'Stock', built: true },
+    // BR-12 customer returns (RMA) + BR-13 supplier returns: one "Returns" pill with sub-tabs Customer returns (RMA) ·
+    // Supplier returns (src/pages/returns, src/pages/supplier-returns; no Figma frames — kit build).
+    { to: '/p/returns', label: 'Returns', built: true },
   ],
   // Figma "Shell / Top nav · Sales" (152:788), S-D panel 177:137224, routed under /s. The quote detail
   // (/s/quotes/:id) keeps the Sent pill active.
@@ -51,6 +54,8 @@ const NAV: Record<Role, NavItem[]> = {
     { to: '/s/enquiries', label: 'Enquiries', built: true },
     { to: '/s/product-quotes', label: 'Product quotes', built: true },
     { to: '/s/orders', label: 'Orders', built: true },
+    // BR-12: Sales registers customer returns against BR-11 sales orders (kit build).
+    { to: '/s/returns', label: 'Returns', built: true },
   ],
   // Figma "Shell / Top nav · Stores" (ST-D panel 177:139285), routed under /st. Create GRN (/st/receive/:poId) keeps
   // Receive active; GRN detail keeps GRNs active. Dashboard (STD0) is the Stores landing page.
@@ -82,6 +87,10 @@ const NAV: Record<Role, NavItem[]> = {
   FINANCE: [
     { to: '/f', label: 'Product invoices', built: true, end: true, match: ['/f/invoices'] },
     { to: '/f/advances', label: 'Advances', built: true },
+    // BR-12 sales-return credit notes + customer refunds (from the case) and BR-13 supplier AP (AP requests · supplier
+    // invoices · supplier returns). Kit builds, no Figma frames.
+    { to: '/f/returns', label: 'Returns & credits', built: true },
+    { to: '/f/supplier-ap', label: 'Supplier AP', built: true },
   ],
   // BR-10 RBAC admin under /a (no Figma frames; kit build).
   SYSTEM_ADMIN: [

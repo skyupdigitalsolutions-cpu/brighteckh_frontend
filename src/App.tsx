@@ -33,6 +33,8 @@ import { PurchaseOrderRoutes, SalesOrderRoutes } from './pages/supply/order/rout
 import { FinanceInvoiceRoutes, PurchaseOutwardRoutes } from './pages/supply/outward/routes';
 import { AdminSalesPolicyRoutes, FinanceAdvanceRoutes } from './pages/supply/finance-admin/routes';
 import { AdminSettingsRoutes } from './pages/admin-settings/SettingsLayout';
+import { FinanceReturnRoutes, PurchaseReturnDetail, PurchaseReturnIndex, SalesReturnRoutes } from './pages/returns/routes';
+import { FinanceSupplierApRoutes, PurchaseSupplierReturnRoutes } from './pages/supplier-returns/routes';
 import { MyJobsPage } from './pages/engineer/MyJobsPage';
 import { JobDetailPage } from './pages/engineer/JobDetailPage';
 import { InspectPage } from './pages/engineer/InspectPage';
@@ -107,6 +109,12 @@ export function App() {
                 <Route path="requests">{RequestsRoutes}</Route>
                 <Route path="orders">{OrdersRoutes}</Route>
                 <Route path="stock">{StockRoutes}</Route>
+                {/* BR-12 customer returns (RMA) + BR-13 supplier returns (no Figma frames; kit build). */}
+                <Route path="returns">
+                  {PurchaseReturnIndex}
+                  {PurchaseSupplierReturnRoutes}
+                  {PurchaseReturnDetail}
+                </Route>
                 <Route path="sourcing">{SourcingRoutes}</Route>
                 <Route path="rfqs">{RfqRoutes}</Route>
                 <Route path="quotes">{QuotesRoutes}</Route>
@@ -128,6 +136,8 @@ export function App() {
                 {/* BR-11 product sales (SS-D 237:40367). */}
                 {SalesEnquiryQuoteRoutes}
                 {SalesOrderRoutes}
+                {/* BR-12 customer returns (no Figma frames; kit build). */}
+                {SalesReturnRoutes}
                 <Route path="*" element={<NotBuiltPage />} />
               </Route>
             </Route>
@@ -164,6 +174,9 @@ export function App() {
               <Route element={<DesktopShell />}>
                 {FinanceInvoiceRoutes}
                 {FinanceAdvanceRoutes}
+                {/* BR-12 sales-return credit notes + refunds, BR-13 supplier AP (no Figma frames; kit build). */}
+                {FinanceReturnRoutes}
+                {FinanceSupplierApRoutes}
                 <Route path="*" element={<NotBuiltPage />} />
               </Route>
             </Route>
