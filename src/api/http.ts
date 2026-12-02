@@ -1,7 +1,17 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import type { TokenPair } from './types';
 
-export const API_ORIGIN = (import.meta.env.VITE_API_URL ?? 'http://localhost:3000').replace(/\/+$/, '');
+/**
+ * Backend origin, ONLY from VITE_API_BASE_URL (build-time; e.g. https://brightech-jms.up.railway.app, or
+ * http://localhost:3000 in .env for local dev). The API lives under /api on it; a value that already ends in /api is
+ * accepted too. Missing = a misconfigured build: fail loudly instead of silently calling the wrong host.
+ */
+function apiOrigin(): string {
+  const raw = (import.meta.env.VITE_API_BASE_URL ?? '').trim();
+  if (!raw) throw new Error('VITE_API_BASE_URL is not set: the build does not know the API origin (see .env.example / DEPLOY.md).');
+  return raw.replace(/\/+$/, '').replace(/\/api$/, '');
+}
+export const API_ORIGIN = apiOrigin();
 
 // Token store. Access token: memory + sessionStorage (survives reload, not new tabs).
 // Refresh token: localStorage. Storage can throw (private mode / blocked data), so it is guarded.

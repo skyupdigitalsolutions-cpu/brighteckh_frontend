@@ -33,7 +33,7 @@ One-time setup on a new machine: `npx playwright install chromium`.
 
 Optional variables:
 - `PLAYWRIGHT_BASE_URL`: the UI origin. Default `http://localhost:5173`.
-- `PLAYWRIGHT_API_URL`: the API origin. Default `VITE_API_URL`, else `http://localhost:3000`.
+- `PLAYWRIGHT_API_URL`: the API origin. Default `VITE_API_BASE_URL`, else `http://localhost:3000`.
 
 The demo logins are DEMO-ENG, DEMO-PUR, DEMO-SAL, DEMO-STO, DEMO-MGT, DEMO-FIN and DEMO-ADM. In brightech-jms they come
 from `npm run seed:demo-purchase`, `seed:demo-stores` and `seed:demo-mis`.

@@ -5,7 +5,7 @@ React + Vite + TypeScript + Tailwind + TanStack Query + React Router. API contra
 "Brightech JMS — UI".
 
 ```bash
-cp .env.example .env      # VITE_API_URL=http://localhost:3000 (backend origin; API lives under /api)
+cp .env.example .env      # VITE_API_BASE_URL=http://localhost:3000 (backend origin; API lives under /api)
 npm install
 npm run dev               # http://localhost:5173
 npm run typecheck && npm run build

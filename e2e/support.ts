@@ -7,12 +7,12 @@
 // tokens and revokes the whole chain if an old one is replayed, so re-seeding on every navigation would log the tab out.
 //
 // The demo password comes from PLAYWRIGHT_DEMO_PASSWORD (never hard-coded). API origin: PLAYWRIGHT_API_URL, else
-// VITE_API_URL, else http://localhost:3000.
+// VITE_API_BASE_URL, else http://localhost:3000.
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
 import { navFor, type NavItem } from '../src/auth/access';
 import type { Role } from '../src/api/types';
 
-export const API = (process.env.PLAYWRIGHT_API_URL ?? process.env.VITE_API_URL ?? 'http://localhost:3000').replace(/\/+$/, '');
+export const API = (process.env.PLAYWRIGHT_API_URL ?? process.env.VITE_API_BASE_URL ?? 'http://localhost:3000').replace(/\/+$/, '');
 
 export const DEMO_LOGINS: Record<Exclude<Role, 'EXTERNAL_COORD'>, string> = {
   ENGINEER: 'DEMO-ENG',
