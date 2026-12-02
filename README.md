@@ -11,6 +11,10 @@ npm run dev               # http://localhost:5173
 npm run typecheck && npm run build
 ```
 
+**Browser smoke tests:** `npm run test:e2e` (Playwright, headless) opens every screen of every role and fails on a white screen,
+a crash or a "not built" page. It needs the API on :3000 and Vite on :5173, plus `PLAYWRIGHT_DEMO_PASSWORD`. See
+[`e2e/README.md`](e2e/README.md).
+
 ## What's built (pass 1)
 
 - **Auth** — `/login` → `POST /api/auth/login`; access token in memory + sessionStorage, refresh token in
