@@ -181,8 +181,12 @@ export function CompactInput({ label, helper, error, className, mono, ...rest }:
   label: ReactNode; helper?: ReactNode; error?: string | null; className?: string; mono?: boolean;
 } & InputHTMLAttributes<HTMLInputElement>) {
   const [id] = useState(() => `so-f-${++fid}`);
+  // Full width unless the caller sizes the field (e.g. "w-[110px] shrink-0" for a Qty box beside a flexible field). cx() only
+  // joins classes, so a caller width next to our w-full lost the CSS-order fight and squeezed the sibling field to zero
+  // (found by the e2e flow suite: Register return / Record receipt / Register supplier return).
+  const sized = !!className && /(^|\s)w-/.test(className);
   return (
-    <div className={cx('flex w-full min-w-0 flex-col items-start gap-[6px]', className)}>
+    <div className={cx('flex min-w-0 flex-col items-start gap-[6px]', !sized && 'w-full', className)}>
       <label htmlFor={id} className="whitespace-nowrap text-[14px] font-medium leading-[20px] text-fg">{label}</label>
       <div className={cx('flex h-[36px] w-full items-center overflow-clip rounded-[12px] border border-line-strong bg-surface px-[12px] focus-within:ring-inside-brand', error && 'ring-inside-danger')}>
         <input

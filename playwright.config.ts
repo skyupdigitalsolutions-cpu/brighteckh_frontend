@@ -9,6 +9,7 @@ const preview = process.env.PLAYWRIGHT_PREVIEW === '1' || process.env.npm_lifecy
 
 export default defineConfig({
   testDir: './e2e',
+  testIgnore: ['**/flows/**'], // the cross-role flow suite has its own config + disposable stack (playwright.flows.config.ts)
   globalSetup: './e2e/global-setup.ts',
   timeout: 60_000,
   expect: { timeout: 15_000 },

@@ -47,7 +47,10 @@ export function InvoicePreviewPage() {
   const loc = useLocation();
   const row = (loc.state as { row?: InvoiceQueueRow } | null)?.row?.sales_order_id === orderId ? (loc.state as { row: InvoiceQueueRow }).row : null;
   const q = useQuery({
-    queryKey: ['supply', 'invoice-preview', orderId],
+    // Deliberately OUTSIDE the ['supply'] key: every supply mutation invalidates ['supply', ...], so issuing the invoice
+    // refetched this preview for an order that is now fully invoiced -> 400 "nothing to invoice" flashed before the page
+    // navigated (found by the e2e flow suite). Uncached anyway (staleTime / gcTime 0), so it still refetches on every visit.
+    queryKey: ['invoice-preview', orderId],
     queryFn: () => supplyApi.previewInvoice({ sales_order_id: orderId }),
     enabled: !!orderId, retry: false, staleTime: 0, gcTime: 0,
   });
