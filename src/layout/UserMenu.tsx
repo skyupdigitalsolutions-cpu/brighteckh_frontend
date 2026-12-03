@@ -13,6 +13,7 @@ import { BottomSheet, Button } from '../ui/primitives';
 import { Avatar, initials as initialsOf } from '../ui/desktop/Avatar';
 import { ActionItem, MenuDivider, MenuSurface } from '../ui/desktop/Menu';
 import { Popover, useAnchor } from '../ui/desktop/Popover';
+import { cx } from '../ui/desktop/Icon';
 
 export const initials = initialsOf;
 
@@ -33,7 +34,8 @@ function Identity() {
 }
 
 /** Desktop: the top-nav "User" block (avatar 40 brand gradient + name 14/20 Medium + role 12/16 secondary) + menu. */
-export function UserMenuDesktop() {
+/** showName: show the name + role next to the avatar from 1440 wide (the top nav passes false when its pills need the room). */
+export function UserMenuDesktop({ showName = true }: { showName?: boolean }) {
   const theme = useTheme();
   const me = useMe();
   const { logout, companyName, companyCode } = useAuth();
@@ -47,11 +49,13 @@ export function UserMenuDesktop() {
         type="button"
         aria-haspopup="menu"
         aria-expanded={a.open}
+        aria-label={`Account: ${me.full_name}, ${ROLE_LABEL[me.role]}`}
+        title={`${me.full_name} · ${ROLE_LABEL[me.role]}`}
         onClick={a.toggle}
-        className="flex shrink-0 items-center gap-[10px] overflow-clip pr-[8px] text-left"
+        className={cx('flex shrink-0 items-center gap-[10px] overflow-clip text-left', showName && 'min-[1440px]:pr-[8px]')}
       >
         <Avatar name={me.full_name} brand size={40} />
-        <span className="flex flex-col items-start overflow-clip whitespace-nowrap">
+        <span className={cx('hidden flex-col items-start overflow-clip whitespace-nowrap', showName && 'min-[1440px]:flex')}>
           <span className="text-[14px] font-medium leading-[20px] text-fg">{me.full_name}</span>
           <span className="text-[12px] leading-[16px] text-fg-2">{ROLE_LABEL[me.role]}</span>
         </span>

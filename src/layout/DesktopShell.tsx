@@ -6,12 +6,12 @@
 // Top nav (72 tall, glass, radius 36, pl-20 pr-12 py-12, gap 20):
 //   Brand (mark 36×35.5 + wordmark 112×9.2 over "JMS" 11/14 SemiBold secondary, gap 10 / 3)
 //   Nav (flex-1, centred, gap 2): pill h-44 px-13 radius 22, 14/20; active = brand gradient + drop shadow
-//     0 6 8 rgba(173,51,38,.3) + Medium white; default = Regular secondary.
+//     0 6 8 rgba(173,51,38,.3) + Medium white; default = Regular secondary. Below 1440 wide, or with more than 8 pills: compact pills (h-40 px-10),
+//     wordmark + user name hidden, and the pills wrap to a second row rather than scroll (all always visible).
 //   Right (gap 8): theme toggle (subtle, p-4, gap 2, radius 22; 36px segments, active = accent fill; light / dark),
 //     search (44 round subtle, 20px icon), notifications (44 round subtle, 20px bell), company indicator
 //     (company-accent, pl-10 pr-12 py-8, radius 18, 16px building + Data/ID white), 1×28 divider, user block.
 // Items a role can't use are not rendered at all (rule: hidden, not disabled).
-import { useEffect, useRef } from 'react';
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { IconBell, IconBuildingFactory2, IconMoon, IconSearch, IconSun, IconTools } from '@tabler/icons-react';
 import type { Role } from '../api/types';
@@ -81,60 +81,35 @@ function ThemeToggle() {
   );
 }
 
-/** Inner padding at both ends of the scrolling pill row (px-[4px] / scroll-px-[4px] on the <nav>). */
-const NAV_PAD = 4;
+/** Most pills that still fit one row at Figma size next to the wordmark and the user name (1440 wide). */
+const ROOMY_MAX_PILLS = 8;
 
 function TopNav() {
   const me = useMe();
   const loc = useLocation();
   const authoriser = useIsBr10Authoriser(me.role, navFor(me.role).some((i) => i.gate === 'br10Authoriser'));
   const items = navFor(me.role).filter((i) => i.gate !== 'br10Authoriser' || authoriser);
+  // Figma-size bar (pills h-44 px-13, wordmark, user name) only where it fits one row: from 1440 wide (the shell's max
+  // content width) and for up to 8 pills. Purchase (10) / Management (9) always use the compact bar so they stay on one row.
+  const roomy = items.length <= ROOMY_MAX_PILLS;
   const notif = useAnchor<HTMLButtonElement>();
   const search = useAnchor<HTMLButtonElement>();
-  const navRef = useRef<HTMLElement>(null);
-  // When the pills overflow (below ~1440 wide the 9 Purchase pills don't fit), keep the row scrolled to a PILL BOUNDARY:
-  // start at 0 (first pill fully visible) unless the active pill would be hidden, then scroll the least amount that shows
-  // it while landing the leftmost visible pill exactly on its start — no pill is ever left half-clipped. Re-applied on
-  // navigation and when the nav is resized.
-  useEffect(() => {
-    const nav = navRef.current;
-    if (!nav) return;
-    const align = () => {
-      const pills = Array.from(nav.querySelectorAll<HTMLElement>(':scope > a'));
-      const active = nav.querySelector<HTMLElement>(':scope > a[aria-current="page"]');
-      let left = 0;
-      if (active && nav.scrollWidth > nav.clientWidth) {
-        const need = active.offsetLeft + active.offsetWidth + NAV_PAD - nav.clientWidth;
-        if (need > 0) left = pills.map((p) => p.offsetLeft - NAV_PAD).find((s) => s >= need) ?? nav.scrollWidth - nav.clientWidth;
-      }
-      nav.scrollTo({ left });
-    };
-    align();
-    const ro = new ResizeObserver(align);
-    ro.observe(nav);
-    return () => ro.disconnect();
-  }, [loc.pathname, items.length]);
 
   return (
-    <div className="glass flex h-[72px] w-full shrink-0 items-center gap-[20px] rounded-t-nav py-[12px] pl-[20px] pr-[12px]">
+    <div className={cx('glass flex min-h-[72px] w-full shrink-0 items-center gap-[16px] rounded-t-nav py-[12px] pl-[20px] pr-[12px]', roomy && 'min-[1440px]:gap-[20px]')}>
       <Link to={homeFor(me.role)} className="flex shrink-0 items-center gap-[10px] overflow-clip" aria-label="Brightech JMS home">
         <LogoMark className="h-[35.5px] w-[36px] shrink-0" />
-        <span className="flex flex-col items-start gap-[3px] overflow-clip">
+        <span className={cx('hidden flex-col items-start gap-[3px] overflow-clip', roomy && 'min-[1440px]:flex')}>
           <img src={logoWordmark} alt="Brightech Group" className="h-[9.2px] w-[112px] shrink-0" />
           <span className="whitespace-nowrap text-[11px] font-semibold leading-[14px] tracking-[0.44px] text-fg-2">JMS</span>
         </span>
       </Link>
 
-      {/* Pills centre when they fit (auto margins on the first/last pill — NOT justify-center, which pushes the first
-          pills past the left edge, unreachable, once the row overflows). Narrower than the 1440 design the row scrolls
-          sideways (scrollbar hidden), snapping to pill starts, with NAV_PAD of inner padding at both ends; the effect
-          above keeps it on a pill boundary. `relative` makes pill offsetLeft relative to the nav. -my/py-8 leave room for
-          the active pill's drop shadow inside the scroll box. */}
-      <nav
-        ref={navRef}
-        aria-label="Main"
-        className="relative -my-[8px] flex min-w-px flex-1 snap-x snap-mandatory scroll-px-[4px] items-center gap-[2px] overflow-x-auto px-[4px] py-[8px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*:first-child]:ml-auto [&>*:last-child]:mr-auto"
-      >
+      {/* Every pill is always visible — never a hidden sideways scroll (users took off-screen pills for missing pages).
+          From 1440 wide, roles with up to 8 pills get the Figma-size bar (h-44, px-13, wordmark, user name); otherwise the pills and
+          the brand / user block compact (h-40, px-10; wordmark and user name hidden), and if the row still doesn't fit
+          the pills wrap onto a second centred row and the bar grows. */}
+      <nav aria-label="Main" className="flex min-w-px flex-1 flex-wrap items-center justify-center gap-x-[2px] gap-y-[6px]">
         {items.map((it) => {
           const active = isNavActive(it, loc.pathname);
           return (
@@ -143,7 +118,8 @@ function TopNav() {
               to={it.to}
               aria-current={active ? 'page' : undefined}
               className={cx(
-                'flex h-[44px] shrink-0 snap-start items-center justify-center whitespace-nowrap rounded-t-pill px-[13px] text-[14px] leading-[20px]',
+                'flex h-[40px] shrink-0 items-center justify-center whitespace-nowrap rounded-t-pill px-[10px] text-[14px] leading-[20px]',
+                roomy && 'min-[1440px]:h-[44px] min-[1440px]:px-[13px]',
                 active ? 'pill-active-shadow bg-brand-gradient font-medium text-fg-inverse' : 'font-normal text-fg-2 hover:text-fg',
               )}
             >
@@ -163,7 +139,7 @@ function TopNav() {
         </IconButton>
         <CompanyBadge />
         <span className="h-[28px] w-px shrink-0 bg-line" aria-hidden />
-        <UserMenuDesktop />
+        <UserMenuDesktop showName={roomy} />
       </div>
 
       <NotificationsPanel open={notif.open} onClose={notif.close} anchorRef={notif.ref} />
