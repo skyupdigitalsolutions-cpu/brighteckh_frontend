@@ -1,6 +1,9 @@
 // Plain helpers shared by the BR-12 / BR-13 screens (kept out of the component files for fast refresh).
 import type { Role } from '../../api/types';
 
+// Money inputs: one implementation, in src/lib/format.ts.
+export { rupeesToPaise, paiseToRupeesInput } from '../../lib/format';
+
 /** Small "who did it": the API returns employee ids only (no names on these reads). */
 /**
  * Actor name from the case read's `employee_names` map (id -> full name, resolved server-side, own company only).
@@ -14,13 +17,6 @@ export function parseQty(v: string): number | null {
   if (!/^\d+(\.\d{1,4})?$/.test(v.trim())) return null;
   const n = Number(v);
   return n > 0 ? n : null;
-}
-
-/** "₹1,234.50" input -> integer paise, or null. Accepts digits with up to 2 decimals. */
-export function rupeesToPaise(v: string): number | null {
-  const m = /^(\d+)(?:\.(\d{1,2}))?$/.exec(v.trim().replace(/,/g, ''));
-  if (!m) return null;
-  return Number(m[1]) * 100 + Number((m[2] ?? '').padEnd(2, '0') || 0);
 }
 
 /** Today as YYYY-MM-DD in IST (the API's business dates). */

@@ -66,14 +66,8 @@ export const approvedCustomerSource: LookupSource<CustomerRow> = {
 };
 
 // ------------------------------------------------------------------ money / dates
-/** "7,400.50" → 740050 (integer paise) without floats; null when not a valid rupee amount. */
-export function rupeesToPaise(input: string): number | null {
-  const s = input.replace(/[,\s₹]/g, '');
-  const m = /^(\d+)(?:\.(\d{0,2}))?$/.exec(s);
-  if (!m) return null;
-  const p = BigInt(m[1]!) * 100n + BigInt((m[2] ?? '').padEnd(2, '0') || '0');
-  return p > BigInt(Number.MAX_SAFE_INTEGER) ? null : Number(p);
-}
+// Rupee input -> paise: src/lib/format.ts (re-exported for this folder's imports).
+export { rupeesToPaise } from '../../../lib/format';
 
 
 const ymd = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' });

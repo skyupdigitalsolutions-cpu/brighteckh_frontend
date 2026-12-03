@@ -13,7 +13,8 @@ function groupIndian(intPart: string): string {
   return (neg ? '-' : '') + rest + ',' + last3;
 }
 
-/** "124500.0000" -> "₹1,24,500.00" (always 2 decimals, half-up on the string). */
+/** Rupee DECIMAL (numeric rupee columns: BR-04 quotes, BR-06 PO prices) "124500.0000" -> "₹1,24,500.00" (2 dp, half-up on the string).
+ *  Paise columns (*_paise) use formatPaise. */
 export function formatINR(value: string | null | undefined): string {
   if (value == null || value === '') return '—';
   const m = /^(-?)(\d+)(?:\.(\d+))?$/.exec(value.trim());
@@ -26,13 +27,42 @@ export function formatINR(value: string | null | undefined): string {
   return `${sign}₹${groupIndian(i)}.${f}`;
 }
 
-/** Integer paise (number or string) -> "₹1,24,500.00" */
-export function formatPaise(paise: string | number | null | undefined): string {
+/** THE money display formatter for paise. Integer paise (number, bigint or string) -> "₹1,24,500.00" (Indian grouping). */
+export function formatPaise(paise: string | number | bigint | null | undefined): string {
   if (paise == null || paise === '') return '—';
   const p = BigInt(typeof paise === 'number' ? Math.trunc(paise) : paise);
   const neg = p < 0n;
   const a = neg ? -p : p;
   return `${neg ? '-' : ''}₹${groupIndian((a / 100n).toString())}.${(a % 100n).toString().padStart(2, '0')}`;
+}
+
+/** Integer paise -> "₹25,000" when whole rupees, else "₹25,000.50" (header lines drawn without paise, e.g. "Advance ₹25,000"). */
+export function formatPaiseShort(paise: string | number | bigint | null | undefined): string {
+  if (paise == null || paise === '') return '—';
+  const p = BigInt(typeof paise === 'number' ? Math.trunc(paise) : paise);
+  const a = p < 0n ? -p : p;
+  const f = a % 100n;
+  return `${p < 0n ? '-' : ''}₹${groupIndian((a / 100n).toString())}${f === 0n ? '' : `.${f.toString().padStart(2, '0')}`}`;
+}
+
+// ------------------------------------------------------------------ money INPUTS (rupees on screen, paise on the wire)
+// The single place a rupee amount typed by a user becomes paise, and paise become an editable rupee value. Inputs always
+// show / accept rupees ("25,000.50", "₹ 1000"); the API gets integer paise. Never show paise in an input.
+
+/** Rupee text ("25,000.50", "₹1000", "7400.5") -> integer paise, without floats. null when not a valid amount (≤ 2 dp). */
+export function rupeesToPaise(input: string): number | null {
+  const m = /^(\d+)(?:\.(\d{0,2}))?$/.exec(input.replace(/[,\s₹]/g, ''));
+  if (!m) return null;
+  const p = BigInt(m[1]) * 100n + BigInt((m[2] ?? '').padEnd(2, '0') || '0');
+  return p > BigInt(Number.MAX_SAFE_INTEGER) ? null : Number(p);
+}
+
+/** Integer paise -> plain rupee text for an input's value / prefill: 100050 -> "1000.50" (no ₹, no grouping). */
+export function paiseToRupeesInput(paise: string | number | bigint | null | undefined): string {
+  if (paise == null || paise === '') return '';
+  const p = BigInt(typeof paise === 'number' ? Math.trunc(paise) : paise);
+  const a = p < 0n ? -p : p;
+  return `${p < 0n ? '-' : ''}${a / 100n}.${(a % 100n).toString().padStart(2, '0')}`;
 }
 
 /** "7.0000" + "NOS" -> "7 NOS"; "2.5000" + "M" -> "2.5 M" (trim trailing zeros, keep grouping). */

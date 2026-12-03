@@ -1,6 +1,6 @@
 // BR-12 action drawers (kit Drawer, P1 520 / 640 wide). Each one posts to its BR-12 / adapter endpoint and shows the
 // server's refusal verbatim; rules (qty caps, photo gate, window, ledger, refund caps) stay server-side.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { IconUpload } from '@tabler/icons-react';
 import { apiErrorText } from '../../api/http';
 import { formatPaise, formatQty } from '../../lib/format';
@@ -15,7 +15,7 @@ import {
   num, returnsApi, useJobSearch, useReturnMutation, type ReceiptLine, type ReplacementOutward, type ReturnCase, type ReturnLine,
   type SalesReturnCreditNote,
 } from './api';
-import { newKey, parseQty, rupeesToPaise, todayIst } from './helpers';
+import { newKey, paiseToRupeesInput, parseQty, rupeesToPaise, todayIst } from './helpers';
 
 const nice = (v: string) => v.replace(/_/g, ' ').toLowerCase().replace(/^./, (c) => c.toUpperCase());
 const opts = <V extends string>(vs: readonly V[]) => vs.map((value) => ({ value, label: nice(value) }));
@@ -358,6 +358,9 @@ export function AdvanceDrawer({ open, onClose, line }: { open: boolean; onClose:
 }
 
 // ------------------------------------------------------------------ customer refund (FINANCE, BR-08 adapter)
+// Refundable now = min(credit-note remaining, invoice paid − already refunded on that invoice) — the server's
+// refundable_paise, the same two caps br08_guard_customer_refund enforces. The amount is typed in rupees, prefilled with
+// that maximum, clamped to it as you type, and "Post refund" is disabled while nothing is refundable.
 export function RefundDrawer({ open, onClose, cn }: { open: boolean; onClose: () => void; cn: SalesReturnCreditNote | null }) {
   const [amount, setAmount] = useState('');
   const [mode, setMode] = useState('');
@@ -365,31 +368,71 @@ export function RefundDrawer({ open, onClose, cn }: { open: boolean; onClose: ()
   const [on, setOn] = useState(todayIst());
   const [touched, setTouched] = useState(false);
   const key = useRef(newKey());
+  const max = cn ? BigInt(cn.refundable_paise) : 0n;
   const m = useReturnMutation(() => returnsApi.refund(cn!.id, {
     customer_id: cn!.customer_id, amount_paise: rupeesToPaise(amount)!, payment_mode: mode.trim(), payment_reference: ref.trim(), refunded_on: on,
   }, key.current));
-  useEffect(() => { if (open) { setAmount(''); setMode(''); setRef(''); setOn(todayIst()); setTouched(false); key.current = newKey(); m.reset(); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (open) { setAmount(max > 0n ? paiseToRupeesInput(max) : ''); setMode(''); setRef(''); setOn(todayIst()); setTouched(false); key.current = newKey(); m.reset(); }
+  }, [open, cn?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** Clamp: an amount above what can be refunded now snaps to that maximum. */
+  const onAmount = (v: string) => {
+    const p = rupeesToPaise(v);
+    setAmount(p != null && BigInt(p) > max ? paiseToRupeesInput(max) : v);
+  };
   const paise = rupeesToPaise(amount);
-  const max = cn ? BigInt(cn.refundable_paise) : 0n;
+  const nothing = !!cn && max <= 0n;
+  const paidLeft = cn ? BigInt(cn.invoice_paid_paise) - BigInt(cn.invoice_refunded_paise) : 0n;
   const errs = {
-    amount: paise == null || paise <= 0 ? 'Enter an amount in ₹' : BigInt(paise) > max ? `Max ${formatPaise(cn?.refundable_paise)} refundable on this credit note` : null,
+    amount: nothing ? 'Nothing refundable now' : paise == null || paise <= 0 ? 'Enter an amount in ₹'
+      : BigInt(paise) > max ? `Max ${formatPaise(max)} refundable now` : null,
     mode: !mode.trim() ? 'Required' : null,
     ref: !ref.trim() ? 'Required — the bank / UTR reference of money actually paid out' : null,
   };
-  const ok = Object.values(errs).every((e) => !e) && !!on;
+  const ok = !nothing && Object.values(errs).every((e) => !e) && !!on;
   return (
     <Drawer open={open} onClose={onClose} busy={m.isPending} title="Post customer refund"
-      subtitle={cn ? `${cn.credit_note_number} · ${formatPaise(cn.refundable_paise)} refundable` : ''}
+      subtitle={cn ? `${cn.credit_note_number} · ${formatPaise(max)} refundable now` : ''}
       onSubmit={() => { setTouched(true); if (ok) m.mutate(undefined, { onSuccess: onClose }); }}
-      footer={<Footer onClose={onClose} busy={m.isPending} label="Post refund" />}>
-      <InlineAlert tone="neutral" title="Capped by the credit note AND by what the customer actually paid">
-        The server refuses a refund above the money received on the invoice (less refunds already posted).
-      </InlineAlert>
-      <TextInput label="Amount (₹)" mono="number" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} error={touched ? errs.amount : null} />
+      footer={<>
+        <Button kind="secondary" onClick={onClose} disabled={m.isPending}>Cancel</Button>
+        <Button kind="primary" type="submit" busy={m.isPending} disabled={nothing}>Post refund</Button>
+      </>}>
+      {cn && (
+        <div className="flex w-full flex-col gap-[6px] rounded-[14px] bg-subtle px-[12px] py-[10px] text-[13px] leading-[18px]">
+          <RefundFact label="Credit note remaining">{formatPaise(cn.credit_note_remaining_paise)}</RefundFact>
+          <RefundFact label="Received on the invoice, less refunds already posted">
+            {`${formatPaise(cn.invoice_paid_paise)} − ${formatPaise(cn.invoice_refunded_paise)} = ${formatPaise(paidLeft < 0n ? 0n : paidLeft)}`}
+          </RefundFact>
+          <RefundFact label="Refundable now (the lower of the two)" strong>{formatPaise(max)}</RefundFact>
+        </div>
+      )}
+      {nothing ? (
+        <InlineAlert tone="blocked" title="Nothing can be refunded now">
+          {paidLeft <= 0n
+            ? 'Everything the customer paid on this invoice is already refunded (or nothing was paid yet). Record their payment in Finance first.'
+            : 'This credit note is fully refunded.'}
+        </InlineAlert>
+      ) : (
+        <InlineAlert tone="neutral" title="Capped by the credit note AND by what the customer actually paid">
+          The amount can&apos;t go above {formatPaise(max)}; the server checks the same caps.
+        </InlineAlert>
+      )}
+      <TextInput label="Amount (₹)" mono="number" inputMode="decimal" value={amount} disabled={nothing} onChange={(e) => onAmount(e.target.value)}
+        error={touched ? errs.amount : null} helper={nothing ? undefined : `Up to ${formatPaise(max)}`} />
       <TextInput label="Payment mode" value={mode} placeholder="NEFT / RTGS / UPI / cheque" onChange={(e) => setMode(e.target.value)} error={touched ? errs.mode : null} />
       <TextInput label="Bank / UTR reference" value={ref} onChange={(e) => setRef(e.target.value)} error={touched ? errs.ref : null} />
       <DateField label="Refunded on" value={on} onChange={(e) => setOn(e.target.value)} />
       <FormErrors error={m.error} />
     </Drawer>
+  );
+}
+
+function RefundFact({ label, children, strong }: { label: string; children: ReactNode; strong?: boolean }) {
+  return (
+    <div className="flex w-full items-start gap-[12px]">
+      <span className="min-w-px flex-1 text-fg-2">{label}</span>
+      <span className={`shrink-0 text-right font-mono ${strong ? 'font-semibold text-fg' : 'text-fg'}`}>{children}</span>
+    </div>
   );
 }

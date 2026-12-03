@@ -8,7 +8,9 @@
 import { useQueries } from '@tanstack/react-query';
 import { http } from '../../../api/http';
 import type { S } from '../../../api/types';
-import { enumLabel, formatQty } from '../../../lib/format';
+import { enumLabel, formatPaise, formatPaiseShort, formatQty } from '../../../lib/format';
+// Money helpers live in src/lib/format.ts (re-exported here for this folder's existing imports).
+export { formatPaiseShort, rupeesToPaise } from '../../../lib/format';
 import {
   useOrders, useQuote, type ChangeKind, type OrderDetail, type OrderLine, type OrderRow, type PaymentTerms, type SalesConfig,
 } from '../api';
@@ -79,14 +81,6 @@ export function lineTotalPaise(l: OrderLine): bigint {
   return (raw + scale / 2n) / scale;
 }
 
-/** Rupee text ("25,000.50") -> integer paise, or null when invalid. */
-export function rupeesToPaise(text: string): number | null {
-  const m = /^(\d+)(?:\.(\d{1,2}))?$/.exec(text.replace(/,/g, '').trim());
-  if (!m) return null;
-  const p = Number(m[1]) * 100 + Number((m[2] ?? '').padEnd(2, '0'));
-  return Number.isSafeInteger(p) ? p : null;
-}
-
 export const advanceSummary = (t: PaymentTerms | null | undefined): string => {
   if (!t) return 'Not recorded';
   if (t.advance_kind === 'NOT_REQUIRED') return 'No advance required';
@@ -95,19 +89,6 @@ export const advanceSummary = (t: PaymentTerms | null | undefined): string => {
   if (t.advance_kind === 'FULL') return `Full advance ${amt}`;
   return `Advance ${amt}`;
 };
-/** "₹25,000" when the paise are whole rupees, else "₹25,000.50" (the header line drawn as "Advance ₹25,000"). */
-export function formatPaiseShort(paise: string): string {
-  const p = BigInt(paise);
-  const r = p / 100n;
-  const f = p % 100n;
-  const grouped = groupIndian(r.toString());
-  return f === 0n ? `₹${grouped}` : `₹${grouped}.${f.toString().padStart(2, '0')}`;
-}
-function groupIndian(d: string): string {
-  if (d.length <= 3) return d;
-  return d.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',') + ',' + d.slice(-3);
-}
-
 /** Advance state for the header / side card. null = no advance required or no terms. */
 export function advanceState(t: PaymentTerms | null | undefined): 'CONFIRMED' | 'PENDING' | null {
   if (!t || t.advance_kind === 'NOT_REQUIRED') return null;
@@ -163,7 +144,7 @@ export function closurePreview(o: OrderDetail, config: SalesConfig | undefined):
     payment = {
       key: 'payment', title: 'Payment complete (policy: required)',
       state: live.length > 0 && paid >= total ? 'PASS' : 'FAIL',
-      detail: live.length ? `${paisePlain(paid)} of ${paisePlain(total)} received` : 'No live invoice to pay',
+      detail: live.length ? `${formatPaise(paid)} of ${formatPaise(total)} received` : 'No live invoice to pay',
     };
   }
   return [
@@ -176,10 +157,6 @@ export function closurePreview(o: OrderDetail, config: SalesConfig | undefined):
     payment,
   ];
 }
-const paisePlain = (p: bigint) => {
-  const r = groupIndian((p / 100n).toString());
-  return `₹${r}.${(p % 100n).toString().padStart(2, '0')}`;
-};
 
 // ------------------------------------------------------------------ labels
 export const CHANGE_KIND_HELP: Partial<Record<ChangeKind, string>> = {

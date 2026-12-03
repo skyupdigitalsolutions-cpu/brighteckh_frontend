@@ -12773,7 +12773,15 @@ export interface components {
             /** Format: uuid */
             customer_id: string;
             total_paise: string;
+            /** @description Refunds posted against THIS credit note (paise) */
             refunded_paise: string;
+            /** @description total_paise - refunded_paise */
+            credit_note_remaining_paise: string;
+            /** @description Money received on the credited invoice (br08_invoices.amount_paid_paise) */
+            invoice_paid_paise: string;
+            /** @description Refunds already posted against ANY credit note of the invoice (paise) */
+            invoice_refunded_paise: string;
+            /** @description What can be refunded now = max(0, min(credit_note_remaining_paise, invoice_paid_paise - invoice_refunded_paise)) -- the same caps br08_guard_customer_refund enforces. */
             refundable_paise: string;
             lines: components["schemas"]["Br08CreditNoteLinesRow"][];
             refunds: components["schemas"]["Br08CustomerRefundsRow"][];

@@ -5,7 +5,7 @@ import { formatPaise, formatQty } from '../../lib/format';
 import { Button, ChoiceChips, DateField, Drawer, FormErrors, InlineAlert, SelectField, TextAreaField, TextInput } from '../../ui/desktop';
 import { useEvidence } from '../supply/order/evidence';
 import { CompactInput, EvidenceUpload } from '../supply/order/ui';
-import { newKey, parseQty, rupeesToPaise, todayIst } from '../returns/helpers';
+import { newKey, paiseToRupeesInput, parseQty, rupeesToPaise, todayIst } from '../returns/helpers';
 import { num, srApi, unshipped, useSrMutation, useSupplierInvoices, type ApInboxRow, type SLine, type SOutwardLine, type SRemedy, type SupplierCase } from './api';
 
 const nice = (v: string) => v.replace(/_/g, ' ').toLowerCase().replace(/^./, (c) => c.toUpperCase());
@@ -224,7 +224,7 @@ export function ApRequestDrawer({ open, onClose, c, remedy }: { open: boolean; o
   const requested = (remedy?.ap_requests ?? []).reduce((a, r) => a + BigInt(r.amount_paise), 0n);
   const remaining = remedy?.amount_paise != null ? BigInt(remedy.amount_paise) - requested : 0n;
   const m = useSrMutation(() => srApi.apRequest(remedy!.id, { supplier_invoice_ref_id: inv, amount_paise: rupeesToPaise(amount)! }, key.current));
-  useOnOpen(open, () => { setInv(''); setAmount(remaining > 0n ? (Number(remaining) / 100).toFixed(2) : ''); setTouched(false); key.current = newKey(); m.reset(); });
+  useOnOpen(open, () => { setInv(''); setAmount(remaining > 0n ? paiseToRupeesInput(remaining) : ''); setTouched(false); key.current = newKey(); m.reset(); });
   const p = rupeesToPaise(amount);
   const errs = { inv: !inv ? 'Pick the original supplier invoice' : null, amount: p == null || p <= 0 ? 'Enter an amount in ₹' : BigInt(p) > remaining ? `Max ${formatPaise(remaining.toString())} left on this remedy` : null };
   const ok = Object.values(errs).every((e) => !e);

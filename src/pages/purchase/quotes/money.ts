@@ -1,6 +1,6 @@
 // Decimal helpers for BR-04 quote money. BR-04 quote amounts are `numeric` RUPEES (decimal strings in responses,
 // JSON numbers in requests) — not paise. Arithmetic is done on BigInt paise so no float rounding reaches the screen.
-import { formatINR } from '../../../lib/format';
+import { formatINR, paiseToRupeesInput } from '../../../lib/format';
 
 const DEC = /^\s*(\d+)(?:\.(\d*))?\s*$/;
 
@@ -15,12 +15,8 @@ export function toPaise(v: string | null | undefined): bigint | null {
   return p;
 }
 
-/** paise -> "1234.50" (decimal string accepted by formatINR). */
-export function paiseToDec(p: bigint): string {
-  const neg = p < 0n;
-  const a = neg ? -p : p;
-  return `${neg ? '-' : ''}${a / 100n}.${(a % 100n).toString().padStart(2, '0')}`;
-}
+/** paise -> "1234.50" (decimal string accepted by formatINR) — the shared src/lib/format.ts helper. */
+export const paiseToDec = (p: bigint): string => paiseToRupeesInput(p);
 
 export const formatPaiseBig = (p: bigint | null) => (p == null ? '—' : formatINR(paiseToDec(p)));
 
