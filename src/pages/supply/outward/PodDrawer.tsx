@@ -6,6 +6,7 @@
 // API over Figma: 53235's "Damaged qty" has no API field (delivered_qty is for DELIVERED only) → the DAMAGED / FAILED
 // line takes Remarks instead. The POD evidence file is uploaded once (POST /uploads) and its file_uri is sent as pod_uri
 // on every DELIVERED line of this save.
+import { minuteInputToIso } from '../../../lib/datetime';
 import { useRef, useState } from 'react';
 import { IconAlertTriangle, IconCheck, IconUpload } from '@tabler/icons-react';
 import { formatQty } from '../../../lib/format';
@@ -28,17 +29,6 @@ const nowLocal = () => {
   return d.toISOString().slice(0, 16);
 };
 
-/**
- * The picked minute ("YYYY-MM-DDTHH:mm", local) -> the instant sent as delivered_at: the LATEST moment inside that minute
- * that is not in the future, i.e. min(minute + 59.999 s, now). The server requires dispatch <= delivered_at <= now; sending
- * the minute's first second made a POD in the same minute as the dispatch land BEFORE it and get refused.
- */
-function deliveredAtIso(local: string): string | undefined {
-  if (!local) return undefined;
-  const start = new Date(local).getTime();
-  if (Number.isNaN(start)) return undefined;
-  return new Date(Math.min(start + 59_999, Date.now())).toISOString();
-}
 
 export function PodDrawer({ o, lines, info, onClose, onDone }: {
   o: OutwardDetail; lines: OutwardLine[]; info: Record<string, LineInfo>; onClose: () => void;
@@ -60,13 +50,13 @@ export function PodDrawer({ o, lines, info, onClose, onDone }: {
       if (e.status === 'DELIVERED') {
         await supplyApi.recordDelivery(l.id, {
           delivery_status: 'DELIVERED', delivered_qty: Number(e.qty), received_by_name: receivedBy.trim() || undefined,
-          delivered_at: deliveredAtIso(at), pod_uri: pod?.uri,
+          delivered_at: minuteInputToIso(at), pod_uri: pod?.uri,
         });
         delivered += 1;
       } else {
         await supplyApi.recordDelivery(l.id, {
           delivery_status: e.status, remarks: e.remarks.trim(), received_by_name: receivedBy.trim() || undefined,
-          delivered_at: deliveredAtIso(at),
+          delivered_at: minuteInputToIso(at),
         });
         blocked += 1;
       }

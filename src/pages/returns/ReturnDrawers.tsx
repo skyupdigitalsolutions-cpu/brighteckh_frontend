@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { IconUpload } from '@tabler/icons-react';
 import { apiErrorText } from '../../api/http';
 import { formatPaise, formatQty } from '../../lib/format';
+import { minuteInputToIso } from '../../lib/datetime';
 import { useDebouncedValue } from '../../lib/useDebouncedValue';
 import {
   Button, ChoiceChips, DateField, Drawer, FormErrors, Ic, InlineAlert, SearchField, SkeletonRows, TextAreaField, TextInput, useToast,
@@ -231,7 +232,7 @@ export function DeliveryDrawer({ open, onClose, outward }: { open: boolean; onCl
   const [at, setAt] = useState('');
   const [by, setBy] = useState('');
   const [touched, setTouched] = useState(false);
-  const m = useReturnMutation(() => returnsApi.deliverOutward(outward!.id, { delivered_at: new Date(at).toISOString(), received_by_name: by.trim(), pod_uri: pod.uri! }));
+  const m = useReturnMutation(() => returnsApi.deliverOutward(outward!.id, { delivered_at: minuteInputToIso(at)!, received_by_name: by.trim(), pod_uri: pod.uri! }));
   useEffect(() => { if (open) { pod.clear(); setAt(''); setBy(''); setTouched(false); m.reset(); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   const ok = !!at && !!by.trim() && !!pod.uri;
   return (

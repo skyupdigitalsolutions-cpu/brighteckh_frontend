@@ -11,6 +11,12 @@ lifecycle, asserting every handoff (role A acts → role B sees it in their own 
 | `02-sales-order.spec.ts` | Sales quote → order → Stores receive → Finance product invoice |
 | `03-customer-return.spec.ts` | BR-12: Sales register → approve (maker-checker) → quarantine → Engineer inspect → credit note → refund (cap, ₹0 disables "Post refund") |
 | `04-supplier-return.spec.ts` | BR-13: Purchase raise → Stores → AP request → Finance posting |
+| `05-cash-bill.spec.ts` | No-GSTIN customer sale → Finance issues a CASH_BILL: `CB/<PREFIX>/<seq>/<FY>`, zero tax, total = taxable; tax invoice refused |
+| `06-advance-payment.spec.ts` | Order with a 20 % advance: reservation / outward / invoice blocked until Finance confirms the advance receipt, then dispatch + invoice |
+| `07-warranty.spec.ts` | Admin sets an assembly's warranty (18 months) → repair job → invoice → BR-09 case and warranty credit note use POD + 18 months |
+| `08-unhappy-paths.spec.ts` | 8a Stores quality rejection (accepted / rejected / held split, quarantine, PO state) · 8b partial delivery (short POD, damaged, invoiceable qty) · 8c partial customer return (1 of 3, over-return refused) |
+| `09-replacement-outward.spec.ts` | BR-12 return with remedy REPLACE → replacement outward (ROUT-…) ships, delivers, links back to the RMA → case closed |
+| `10-management-admin.spec.ts` | Management walks every /mg screen: run data visible, read-only, NO supplier cost in the page OR in any API response · Admin changes a policy, it saves and persists, then is restored |
 
 ## Isolated data — never the Neon tester dataset
 
@@ -72,6 +78,9 @@ Fixed in `src/` (each now covered by a flow):
 - **Invoice preview flashed "refused" after issue.** The preview query sat under the `['supply']` key that every supply
   mutation invalidates, so issuing refetched it for a fully invoiced order (400). Flow 2.
 
+- **C2 · Same-minute replacement delivery refused** (round 2). The BR-12 replacement-delivery drawer had the same defect
+  as C; both drawers now use `minuteInputToIso` (src/lib/datetime.ts). Flow 9.
+
 Known, not changed (decision pending):
 - **B · No Reserve / Authorise sourcing button on a fresh sales-order line.** The button shows only when
   `reservation_pending_qty > 0`, which the view defines as quantity already REQUESTED (0 on a new line)
@@ -83,3 +92,10 @@ UI gaps (the flow uses an `(api)` step and records a `gap` annotation):
   shows no lines for a repair invoice (it maps `sales_lines` only).
 - Items: no screen or API field sets an item's HSN (product invoicing requires it) — flows set it by SQL on their own item.
 - Stores' quarantine list shows GRN holds only, not customer-return units (flow 3 checks them on Stores › Inventory).
+- No screen records a customer payment receipt (`POST /payments`); the Confirm-advance drawer only lists receipts (flow 6).
+- A BR-12 replacement outward has no screen of its own; the ROUT → RMA link shows only on the return case (flow 9).
+- Warranty months show only in Admin › Settings › Warranty: not on the job, the invoice or its print data; no UI for
+  repair proof of delivery, BR-09 after-sales cases or the repair credit note (flow 7).
+- BR-02 `assemblies` (repair) have no master screen; Masters › Assemblies reads the BR-01 Assembly Master (flow 10).
+- Finding, not a bug: under the DISPATCH trigger, shipped-but-damaged or short-delivered units stay invoiceable (backend
+  open decision G20, flow 8b).
