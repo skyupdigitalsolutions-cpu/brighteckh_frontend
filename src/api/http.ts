@@ -3,7 +3,7 @@ import type { TokenPair } from './types';
 import { humanizeServerText } from '../lib/serverText';
 
 /**
- * Backend origin, ONLY from VITE_API_BASE_URL (build-time; e.g. https://brightech-jms.up.railway.app, or
+ * Backend origin, ONLY from VITE_API_BASE_URL (build-time; e.g. https://brighteckhbackend-production.up.railway.app, or
  * http://localhost:3000 in .env for local dev). The API lives under /api on it; a value that already ends in /api is
  * accepted too. Missing = a misconfigured build: fail loudly instead of silently calling the wrong host.
  */
