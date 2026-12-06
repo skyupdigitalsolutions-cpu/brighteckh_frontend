@@ -12,6 +12,7 @@ export const qk = {
   sessions: (id: string) => ['job', id, 'inspection-sessions'] as const,
   report: (id: string) => ['job', id, 'inspection-report'] as const,
   mrs: ['material-requests'] as const,
+  myJobs: ['my-jobs'] as const,
   mr: (id: string) => ['material-request', id] as const,
   repair: (id: string) => ['job', id, 'repair-status'] as const,
   repairReport: (id: string) => ['job', id, 'repair-report'] as const,
@@ -23,6 +24,7 @@ export function useInvalidateJob(jobId: string) {
   return () => Promise.all([
     qc.invalidateQueries({ queryKey: ['job', jobId] }),
     qc.invalidateQueries({ queryKey: qk.mrs }),
+    qc.invalidateQueries({ queryKey: qk.myJobs }),
   ]);
 }
 

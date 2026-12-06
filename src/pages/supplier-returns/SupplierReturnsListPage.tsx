@@ -14,6 +14,7 @@ import { srBase } from '../returns/helpers';
 import { FinanceApTabs, ReturnsTabs } from '../returns/ui';
 import { S_CASE_STATUSES, useSupplierCases, type SCaseStatus } from './api';
 import { RegisterSupplierReturnDrawer } from './RegisterSupplierReturnDrawer';
+import { humanizeServerText } from '../../lib/serverText';
 
 const PAGE_SIZE = 25;
 const GAP = 12;
@@ -111,6 +112,6 @@ export function SupplierReturnsListPage({ role }: { role: Role }) {
 function next(status: string, blocker: string | null, hold: string | null, disputes: number): string {
   if (status === 'REGISTERED') return 'Awaiting the supplier-return authoriser';
   if (status === 'ON_HOLD') return hold ?? 'On hold';
-  if (status === 'AUTHORISED') return disputes > 0 ? `${disputes} open dispute${disputes === 1 ? '' : 's'}` : blocker ? `Open: ${blocker}` : 'Ready to close';
+  if (status === 'AUTHORISED') return disputes > 0 ? `${disputes} open dispute${disputes === 1 ? '' : 's'}` : blocker ? `Open: ${humanizeServerText(blocker)}` : 'Ready to close';
   return status === 'CLOSED' ? 'Closed' : status === 'REJECTED' ? 'Rejected' : 'Cancelled';
 }

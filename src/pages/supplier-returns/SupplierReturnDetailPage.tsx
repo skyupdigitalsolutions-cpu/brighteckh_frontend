@@ -29,6 +29,7 @@ import {
   AckDrawer, ApPostDrawer, ApRequestDrawer, CloseDrawer, CommunicationDrawer, CreateOutwardDrawer, FormalClaimDrawer, HandoverDrawer,
   PackDrawer, RemedyDrawer, SupplierInvoiceDrawer, type ApTarget,
 } from './SupplierDrawers';
+import { humanizeServerText } from '../../lib/serverText';
 
 type D =
   | { k: 'decide' } | { k: 'cancel' } | { k: 'claim' } | { k: 'outward' } | { k: 'pack'; line: SOutwardLine; code: string }
@@ -122,8 +123,8 @@ function CaseView({ c, role }: { c: SupplierCase; role: Role }) {
           ]} />
           <Muted>{c.problem_description}</Muted>
           {c.status === 'ON_HOLD' && c.hold_reason && <InlineAlert tone="blocked" title="On hold">{c.hold_reason}</InlineAlert>}
-          {authorised && c.closure_blocker && <InlineAlert tone="progress" title="Not ready to close">{c.closure_blocker}</InlineAlert>}
-          <InlineAlert tone="neutral" title="Supplier-return SLA is off">{c.sla.reason}</InlineAlert>
+          {authorised && c.closure_blocker && <InlineAlert tone="progress" title="Not ready to close">{humanizeServerText(c.closure_blocker)}</InlineAlert>}
+          <InlineAlert tone="neutral" title="Supplier-return SLA is off">{humanizeServerText(c.sla.reason)}</InlineAlert>
         </Card>
 
         {/* ---- lines */}
@@ -251,7 +252,7 @@ function CaseView({ c, role }: { c: SupplierCase; role: Role }) {
               {c.formal_claim ? (
                 <Muted small>Raised {formatDateTime(c.formal_claim.raised_at)} by {who(c.employee_names, c.formal_claim.raised_by_id, me.id)}{c.formal_claim.claim_reference ? ` · supplier ref ${c.formal_claim.claim_reference}` : ''}</Muted>
               ) : c.formal_claim_blocker ? (
-                <Blocked title="Formal claim is BLOCKED">{c.formal_claim_blocker}</Blocked>
+                <Blocked title="Formal claim is BLOCKED">{humanizeServerText(c.formal_claim_blocker)}</Blocked>
               ) : authorised && purchase ? (
                 <Button kind="secondary" onClick={() => setD({ k: 'claim' })}>Raise formal claim</Button>
               ) : <Muted small>{authorised ? 'Not raised yet (Purchase).' : 'Available once authorised.'}</Muted>}
@@ -296,7 +297,7 @@ function CaseView({ c, role }: { c: SupplierCase; role: Role }) {
             {purchase && authorised && (
               <Card pad={18} className="w-full">
                 <H3>Closure</H3>
-                {c.closure_blocker ? <Blocked title="Can't close yet">{c.closure_blocker}</Blocked>
+                {c.closure_blocker ? <Blocked title="Can't close yet">{humanizeServerText(c.closure_blocker)}</Blocked>
                   : <Button icon={<Ic icon={IconCheck} size={18} />} onClick={() => setD({ k: 'close' })}>Close supplier return</Button>}
               </Card>
             )}
@@ -430,7 +431,7 @@ function RemedyRow({ m, c, role, meId, isAp, setD, onSettle, settling, settleErr
         </div>
       ))}
       {purchase && money && c.status === 'AUTHORISED' && !settlementPending && requested < amount && amount > 0n && (
-        c.formal_claim_blocker ? <Blocked title="AP request is BLOCKED">{c.formal_claim_blocker}</Blocked>
+        c.formal_claim_blocker ? <Blocked title="AP request is BLOCKED">{humanizeServerText(c.formal_claim_blocker)}</Blocked>
           : !c.formal_claim ? <Muted small>Raise the formal claim first — every AP request needs it.</Muted>
             : <Button kind="secondary" className="self-start" onClick={() => setD({ k: 'apRequest', remedy: m })}>Request AP action · {formatPaise((amount - requested).toString())} left</Button>
       )}

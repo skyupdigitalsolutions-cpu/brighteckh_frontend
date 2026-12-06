@@ -16,6 +16,7 @@
 // (source_br04_offer_line_id) and show "—" when it can't be resolved; Disc. is the ₹ amount (Figma "%"). PO value =
 // Σ qty × unit price (what the PO commits). RecordShipmentDto has no shipped-on date (G-B6-1) → that field isn't drawn.
 import { useState, type ReactNode } from 'react';
+import { decMulPaise, paiseToDec } from '../quotes/money';
 import { IconCheck, IconFilePlus, IconPackage, IconSend, IconShieldCheck, IconTruck } from '@tabler/icons-react';
 import { useMe } from '../../../auth/AuthProvider';
 import { can } from '../../../auth/access';
@@ -117,7 +118,7 @@ function PoView({ po }: { po: PurchaseOrder }) {
   const itemsQ = useItemBridgeByIds(po.lines.map((l) => l.item_bridge_id));
   const offers = useJobOfferLines(job.id, true);
   const grnsQ = usePoGrns(job.id, po.id);
-  const poValue = po.lines.reduce((s, l) => s + Number(l.quantity) * Number(l.unit_price), 0);
+  const poValue = paiseToDec(po.lines.reduce((s, l) => s + decMulPaise(l.quantity, l.unit_price), 0n));
   const H = ({ w, children, right }: { w?: number; children: ReactNode; right?: boolean }) => (
     <div className={cx('flex items-center overflow-clip', w ? 'shrink-0' : 'min-w-px flex-1', right && 'justify-end')} style={w ? { width: w } : undefined}>
       <span className="whitespace-nowrap text-[12px] font-semibold leading-[16px] tracking-[0.24px] text-fg-2">{children}</span>
@@ -161,7 +162,7 @@ function PoView({ po }: { po: PurchaseOrder }) {
           </div>
           <div className="flex w-full items-start gap-[10px] overflow-clip text-[14px] leading-[20px]">
             <p className="min-w-px flex-1 text-fg-2">PO value (pre-tax) · {po.currency_code}{po.payment_terms ? ` · ${po.payment_terms}` : ''}</p>
-            <p className="shrink-0 whitespace-nowrap font-mono font-semibold text-fg">{formatINR(poValue.toFixed(2))}</p>
+            <p className="shrink-0 whitespace-nowrap font-mono font-semibold text-fg">{formatINR(poValue)}</p>
           </div>
           <H3>Goods receipts</H3>
           {grnsQ.isError ? <p className="text-[12px] leading-[16px] text-st-blocked-fg">{errorBody(grnsQ.error)}</p>

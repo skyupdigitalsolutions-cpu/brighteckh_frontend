@@ -71,6 +71,8 @@ is replayed, so tokens are never shared between tests.
 | `roles/finance.spec.ts` | 4 pills, plus Supplier AP Invoices / Returns sub-tabs |
 | `roles/admin.spec.ts` | 6 pills |
 | `details.spec.ts` | 12 detail screens with real ids from the list APIs (see below) |
+| `refund-drawer.spec.ts` | Finance refund drawer with missing / null money fields, a 500 and a 401 on the credit-note read: no crash, disabled submit, 401 -> /login |
+| `crawl.spec.ts` | **Glitch crawler**, one test per role: every pill, then every in-app link and tab it finds (budget `CRAWL_BUDGET`, default 70 pages; at most 2 pages of the same shape). Fails on uncaught errors, console errors, the error-boundary card, a blank page, a redirect to /login, any API call >= 400 (except the 404s the app requests on purpose, `EXPECTED_404`) and visible `undefined` / `NaN` / `[object Object]` / `Invalid Date` / `null`. Read-only: it navigates and clicks tab buttons only. `CRAWL_DEBUG=1` prints every page visited. Run it with `--trace=off` (long tests make big traces). |
 
 The pill routes come straight from `src/auth/access.ts` (`NAV`), so a new pill is covered automatically.
 

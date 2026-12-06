@@ -10,6 +10,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { http } from '../../api/http';
 import type { components } from '../../api/schema';
 import type { Tone } from '../../lib/tones';
+import { fmtIso } from '../../lib/format';
 
 // ------------------------------------------------------------------ types — generated (src/api/schema.d.ts)
 type Schemas = components['schemas'];
@@ -138,7 +139,7 @@ export function istDate(plusDays = 0, now = Date.now()) {
 
 const dm = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short' });
 /** "2026-11-16" / ISO → "16 Nov" (Figma short date). */
-export const dayMonth = (iso: string | null | undefined) => (iso ? dm.format(new Date(iso)) : '—');
+export const dayMonth = (iso: string | null | undefined) => fmtIso(dm, iso);
 
 /** Quote revision as Figma labels it ("Q-00087 · r1") — API value, 0-based as stored (same rule as Purchase Q0). */
 export const quoteRef = (q: Pick<SalesQuoteRow, 'quote_number' | 'revision_no'>) => `${q.quote_number} · r${q.revision_no}`;

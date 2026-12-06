@@ -27,7 +27,7 @@ import {
   SearchField, SkeletonRows, StatusPill, TD, TH, TR, Tab, TabBar, TableCard, ToolbarCard, ToolbarSpacer, errorBody,
   useToast, type RowMenuItem,
 } from '../../../ui/desktop';
-import { enumLabel, formatINR } from '../../../lib/format';
+import { enumLabel, formatINR, fmtIso } from '../../../lib/format';
 import { useDebouncedValue } from '../../../lib/useDebouncedValue';
 import { jobSource } from '../sourcing/jobSource';
 import type { QuoteStatus } from './api';
@@ -44,7 +44,7 @@ const TABS: { value: TabValue; label: string }[] = [
 ];
 const REVISABLE = new Set<QuoteStatus>(['DRAFT', 'RELEASED_TO_SALES', 'SENT', 'REJECTED', 'EXPIRED']);
 const dm = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short' });
-const dayMonth = (iso: string | null | undefined) => (iso ? dm.format(new Date(iso)) : '—');
+const dayMonth = (iso: string | null | undefined) => fmtIso(dm, iso);
 const PAGE_SIZE = 25;
 const COLS = { quote: 140, job: 100, type: 110, total: 150, valid: 110, status: 180, menu: 36 };
 

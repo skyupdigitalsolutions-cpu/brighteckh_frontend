@@ -28,6 +28,7 @@ import {
 } from './ReturnDrawers';
 import { caseBase, who } from './helpers';
 import { Blocked, Facts, ReasonDrawer, ReturnsTabs } from './ui';
+import { humanizeServerText } from '../../lib/serverText';
 
 type DrawerState =
   | { k: 'decide' } | { k: 'cancel' } | { k: 'close' } | { k: 'receipt' } | { k: 'comm' } | { k: 'evidence' }
@@ -129,9 +130,9 @@ function CaseView({ c, role }: { c: ReturnCase; role: Role }) {
           ]} />
           <Muted>{c.complaint_summary}</Muted>
           {c.closure_blocker && (c.status === 'AUTHORISED' || c.status === 'REJECTED') && (
-            <InlineAlert tone="progress" title="Not ready to close">{c.closure_blocker}</InlineAlert>
+            <InlineAlert tone="progress" title="Not ready to close">{humanizeServerText(c.closure_blocker)}</InlineAlert>
           )}
-          <InlineAlert tone="neutral" title="RMA SLA not activated">{c.sla.reason}</InlineAlert>
+          <InlineAlert tone="neutral" title="RMA SLA not activated">{humanizeServerText(c.sla.reason)}</InlineAlert>
         </Card>
 
         {/* ---- lines */}
@@ -258,7 +259,7 @@ function CaseView({ c, role }: { c: ReturnCase; role: Role }) {
               <Card pad={18} className="w-full">
                 <H3>Closure</H3>
                 {c.closure_blocker
-                  ? <Blocked title="Can't close yet">{c.closure_blocker}</Blocked>
+                  ? <Blocked title="Can't close yet">{humanizeServerText(c.closure_blocker)}</Blocked>
                   : <Button icon={<Ic icon={IconCheck} size={18} />} onClick={() => setD({ k: 'close' })}>Close return case</Button>}
                 <Muted small>Closing never changes the sales order or BR-08 documents.</Muted>
               </Card>

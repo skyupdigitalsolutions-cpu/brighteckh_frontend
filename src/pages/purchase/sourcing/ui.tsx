@@ -16,6 +16,7 @@
 //   Items are separate children of their card, so the list that holds them uses the card gap (16 on S1 History).
 import type { ReactNode } from 'react';
 import { cx, Ic, type TablerIcon } from '../../../ui/desktop/Icon';
+import { fmtIso } from '../../../lib/format';
 
 export type TimelineTone = 'neutral' | 'progress' | 'success';
 // Same geometry as the Figma dot assets (18×18, r 7.5, 3px ring), drawn inline so it follows the theme: fill =
@@ -154,4 +155,4 @@ export function TimelineItem({ title, meta, detail, last, tone = 'progress' }: {
 
 const dmf = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short' });
 /** ISO → "10 Nov" (IST) — offer "Valid until" / RFQ list "Needed by" columns. */
-export const formatDayMonth = (iso: string | null | undefined) => (iso ? dmf.format(new Date(iso)) : '—');
+export const formatDayMonth = (iso: string | null | undefined) => fmtIso(dmf, iso);

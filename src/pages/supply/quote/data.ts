@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useQueries, useQuery, keepPreviousData } from '@tanstack/react-query';
 import { http, apiErrorText } from '../../../api/http';
 import type { S } from '../../../api/types';
-import { enumLabel, paiseOr0 } from '../../../lib/format';
+import { enumLabel, paiseOr0, fmtIso } from '../../../lib/format';
 import type { LookupSource } from '../../../ui/desktop';
 import { purchaseApi, useCustomerLookup, useCustomersByIds } from '../../purchase/api';
 import type { QuoteDetail, QuoteRevision } from '../api';
@@ -72,7 +72,7 @@ export { rupeesToPaise } from '../../../lib/format';
 
 const ymd = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' });
 /** ISO timestamp → company-local "YYYY-MM-DD" (prefill for date inputs). */
-export const istYmd = (iso: string | null | undefined) => (iso ? ymd.format(new Date(iso)) : '');
+export const istYmd = (iso: string | null | undefined) => fmtIso(ymd, iso, '');
 
 export const cellText = {
   strong: 'truncate whitespace-nowrap text-[14px] font-medium leading-[20px] text-fg',
@@ -114,4 +114,4 @@ export const fileLabel = (uri: string) => uri.split('/').filter(Boolean).pop() ?
 
 const dmIst = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short' });
 /** ISO timestamp → "03 Nov" (IST). */
-export const istDayMonth = (iso: string | null | undefined) => (iso ? dmIst.format(new Date(iso)) : '—');
+export const istDayMonth = (iso: string | null | undefined) => fmtIso(dmIst, iso);

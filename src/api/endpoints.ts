@@ -27,6 +27,8 @@ export const api = {
 
   // ---- BR-02 / masters (reads)
   job: (id: string) => get<S<'JobDetail'>>(`/jobs/${id}`),
+  /** G1: jobs whose CURRENT assignment is the caller (incl. pending custody), with JIN / unit / equipment context. */
+  myJobs: () => get<S<'MyJobRow'>[]>('/my-jobs'),
   inwardReceipt: (id: string) => get<S<'InwardReceiptDetail'>>(`/inward-receipts/${id}`),
   assemblies: () => get<S<'FdnAssemblyMasterRow'>[]>('/masters/assemblies'),
   item: (id: string) => get<S<'FdnItemMasterRow'>>(`/masters/items/${id}`),

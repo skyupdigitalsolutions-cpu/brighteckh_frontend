@@ -15,6 +15,7 @@
 // - GAP-PO-4 CLOSED: never set, no closed date (CLOSED card).
 // - The item line shows the offered make / part + condition when the PO line came from a repair offer ("(NEW)").
 import { useEffect, useState, type ReactNode } from 'react';
+import { decMulPaise, paiseToDec } from '../quotes/money';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { IconCheck, IconLock, IconPackage, IconShieldCheck, IconTruck } from '@tabler/icons-react';
 import {
@@ -116,7 +117,7 @@ export const Num = ({ w, children, strong }: { w: number; children: ReactNode; s
     <span className={cx('whitespace-nowrap font-mono text-[14px] leading-[20px] text-fg', strong && 'font-semibold')}>{children}</span>
   </div>
 );
-const amount = (qty: string, price: string) => (Math.round(Number(qty) * Number(price) * 100) / 100).toFixed(2);
+const amount = (qty: string, price: string) => paiseToDec(decMulPaise(qty, price));
 
 function Lines({ po }: { po: PoDetail }) {
   const { hash } = useLocation();
@@ -124,7 +125,7 @@ function Lines({ po }: { po: PoDetail }) {
   useEffect(() => {
     if (hash === '#goods-receipts') document.getElementById('goods-receipts')?.scrollIntoView({ block: 'start' });
   }, [hash]);
-  const value = po.lines.reduce((s, l) => s + Number(amount(l.quantity, l.unit_price)), 0);
+  const value = paiseToDec(po.lines.reduce((s, l) => s + decMulPaise(l.quantity, l.unit_price), 0n));
   return (
     <TabCard className="min-w-px flex-1">
       <div className="flex w-full items-center overflow-clip"><h2 className={h2}>Lines</h2></div>
@@ -155,7 +156,7 @@ function Lines({ po }: { po: PoDetail }) {
       </div>
       <div className="flex w-full items-start gap-[10px] overflow-clip text-[14px] leading-[20px]">
         <p className="min-w-px flex-1 text-fg-2">PO value (pre-tax) · {po.currency_code}{po.payment_terms ? ` · ${po.payment_terms}` : ''}</p>
-        <p className="shrink-0 whitespace-nowrap font-mono font-semibold text-fg">{formatINR(value.toFixed(2))}</p>
+        <p className="shrink-0 whitespace-nowrap font-mono font-semibold text-fg">{formatINR(value)}</p>
       </div>
       <GapNote code="GAP-PO-1">
         Disc. / Freight / Landed aren&apos;t PO values: a PO line stores only its unit price. The offer&apos;s discount and
@@ -220,7 +221,7 @@ function RightCard({ po, onDone }: { po: PoDetail; onDone: (b: Banner) => void }
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
   const opt = (k: string, v: string) => (v.trim() ? { [k]: v.trim() } : {});
   const reset = () => setF({ a: '', b: '', c: '', d: '' });
-  const value = po.lines.reduce((s, l) => s + Number(amount(l.quantity, l.unit_price)), 0).toFixed(2);
+  const value = paiseToDec(po.lines.reduce((s, l) => s + decMulPaise(l.quantity, l.unit_price), 0n));
   const sh = po.shipments[0];
 
   switch (po.po_status) {

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { IconUpload } from '@tabler/icons-react';
 import { apiErrorText } from '../../api/http';
-import { formatPaise, formatQty, paiseOrNull } from '../../lib/format';
+import { formatPaise, formatQty, paiseOrNull, formatDate } from '../../lib/format';
 import { minuteInputToIso } from '../../lib/datetime';
 import { useDebouncedValue } from '../../lib/useDebouncedValue';
 import {
@@ -268,7 +268,7 @@ export function LinkRepairDrawer({ open, onClose, linkId, customer }: { open: bo
             <MiniRow key={j.id} size="draft" onClick={() => setJob(j.id)} selected={job === j.id}>
               <Td w={140}><TId>{j.job_number}</TId></Td>
               <Td grow><TStrong>{j.customer_name} · {j.assembly_name ?? j.observed_model ?? ''}</TStrong></Td>
-              <Td w={110}><TText>{new Date(j.created_at).toLocaleDateString('en-GB')}</TText></Td>
+              <Td w={110}><TText>{formatDate(j.created_at)}</TText></Td>
             </MiniRow>
           ))}
         </div>

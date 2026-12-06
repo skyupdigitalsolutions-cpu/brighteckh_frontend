@@ -31,3 +31,13 @@ export function lineTotalPaise(qty: string, unitPaise: bigint | null): bigint | 
 
 /** True for a valid positive/non-negative decimal string. */
 export const isDecimal = (v: string) => DEC.test(v);
+
+/** round(qty × unit price, 2) in PAISE for two decimal strings (the BR-06 PO line value: Σ round(qty × unit_price, 2)),
+ *  exact on BigInt (no float drift). Both up to 4 dp; a value that is not a decimal counts as 0. */
+export function decMulPaise(qty: string | null | undefined, price: string | null | undefined): bigint {
+  const q = DEC.exec(qty ?? ''); const pr = DEC.exec(price ?? '');
+  if (!q || !pr) return 0n;
+  const q4 = BigInt(q[1]) * 10000n + BigInt(((q[2] ?? '') + '0000').slice(0, 4));
+  const p4 = BigInt(pr[1]) * 10000n + BigInt(((pr[2] ?? '') + '0000').slice(0, 4));
+  return (q4 * p4 + 50_000n) / 1_000_000n; // 8 dp -> 2 dp (paise), half-up
+}

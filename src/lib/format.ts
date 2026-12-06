@@ -98,8 +98,15 @@ export function formatDateTime(iso: string | null | undefined): string {
   if (Number.isNaN(d.getTime())) return iso;
   return dtf.format(d); // en-GB: "04 Nov 2026, 10:42"
 }
-export const formatTime = (iso: string | null | undefined) => (iso ? tf.format(new Date(iso)) : '—');
-export const formatDate = (iso: string | null | undefined) => (iso ? df.format(new Date(iso)) : '—');
+/** Format an API timestamp with an Intl formatter WITHOUT throwing: Intl.format(new Date('garbage')) throws RangeError
+ *  ("Invalid time value") and would crash the screen. null / '' -> `empty`; an unparseable value is shown as given. */
+export function fmtIso(f: Intl.DateTimeFormat, iso: string | null | undefined, empty = '—'): string {
+  if (iso == null || iso === '') return empty;
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? String(iso) : f.format(d);
+}
+export const formatTime = (iso: string | null | undefined) => fmtIso(tf, iso);
+export const formatDate = (iso: string | null | undefined) => fmtIso(df, iso);
 
 const dmtf = new Intl.DateTimeFormat('en-GB', {
   timeZone: IST, day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false,
@@ -122,7 +129,7 @@ export function formatDayTime(iso: string | null | undefined): string {
   return dmtf.format(d);
 }
 /** ISO / Date -> "Nov 2026" in IST (desktop date filter label). */
-export const formatMonthYear = (d: string | Date) => myf.format(typeof d === 'string' ? new Date(d) : d);
+export const formatMonthYear = (d: string | Date) => (typeof d === 'string' ? fmtIso(myf, d) : Number.isNaN(d.getTime()) ? '—' : myf.format(d));
 
 /** seconds -> "01:24:37" */
 export function formatDuration(totalSeconds: number | string | null | undefined): string {

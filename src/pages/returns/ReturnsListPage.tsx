@@ -15,6 +15,7 @@ import { CASE_STATUSES, useReturnCases, type CaseStatus } from './api';
 import { RegisterReturnDrawer } from './RegisterReturnDrawer';
 import { caseBase } from './helpers';
 import { ReturnsTabs } from './ui';
+import { humanizeServerText } from '../../lib/serverText';
 
 const PAGE_SIZE = 25;
 const GAP = 12;
@@ -117,7 +118,7 @@ function nextText(status: string, blocker: string | null): string {
   switch (status) {
     case 'REGISTERED': return 'Awaiting the RMA authoriser';
     case 'ON_HOLD': return 'On hold — awaiting the RMA authoriser';
-    case 'AUTHORISED': return blocker ? `Open: ${blocker}` : 'Ready to close';
+    case 'AUTHORISED': return blocker ? `Open: ${humanizeServerText(blocker)}` : 'Ready to close';
     case 'REJECTED': return 'Rejected — communicate and close';
     case 'CANCELLED': return 'Cancelled';
     default: return 'Closed';

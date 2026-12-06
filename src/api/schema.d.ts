@@ -16063,6 +16063,11 @@ export interface operations {
                         db?: string;
                         /** Format: date-time */
                         now?: string;
+                        /**
+                         * @description Short git commit of the running build (Railway RAILWAY_GIT_COMMIT_SHA, or GIT_COMMIT); null when unknown. Compare with the repo head to spot a stale deployment.
+                         * @example c8e9ac3
+                         */
+                        version?: string | null;
                     };
                 };
             };

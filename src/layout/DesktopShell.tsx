@@ -35,8 +35,11 @@ import logoWordmark from '../assets/brand/logo-wordmark.svg';
 /** Route guard by role: a role that can't use a section is sent to its own home. */
 export function RoleGate({ roles }: { roles: Role[] }) {
   const me = useMe();
+  const { pathname } = useLocation();
   if (!roles.includes(me.role)) return <Navigate to={homeFor(me.role)} replace />;
-  return <Outlet />;
+  // Page-level crash containment for routes outside the desktop shell (the engineer's mobile pages); inside the shell the
+  // nearer boundary around the shell's Outlet catches first.
+  return <ErrorBoundary resetKey={pathname} variant="page"><Outlet /></ErrorBoundary>;
 }
 
 /** Read-only company indicator (Figma "Company indicator"). Code = legal entity (BLR / CHN) of the signed-in user. */

@@ -1,5 +1,6 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import type { TokenPair } from './types';
+import { humanizeServerText } from '../lib/serverText';
 
 /**
  * Backend origin, ONLY from VITE_API_BASE_URL (build-time; e.g. https://brightech-jms.up.railway.app, or
@@ -102,8 +103,9 @@ export function apiErrorMessages(e: unknown): string[] {
   if (axios.isAxiosError(e)) {
     if (!e.response) return ["Can't reach the server. Check your connection, then try again."];
     const m = (e.response.data as { message?: string | string[] } | undefined)?.message;
-    if (Array.isArray(m)) return m;
-    if (typeof m === 'string' && m) return [m];
+    // shown to users: the server's developer phrasing ("BR08: ... -- ... (11C-07)") is cleaned for display only
+    if (Array.isArray(m)) return m.map(humanizeServerText);
+    if (typeof m === 'string' && m) return [humanizeServerText(m)];
     return [`Request failed (${e.response.status})`];
   }
   return [e instanceof Error ? e.message : 'Something went wrong'];

@@ -12,7 +12,7 @@
 // advance_confirmed_at is null), shown as a neutral Badge. The toolbar count is hidden in the loading / empty states as drawn.
 import { useState } from 'react';
 import { IconPackage, IconRefresh, IconSearch } from '@tabler/icons-react';
-import { formatPaise } from '../../../lib/format';
+import { formatPaise, fmtIso } from '../../../lib/format';
 import { useDebouncedValue } from '../../../lib/useDebouncedValue';
 import {
   Badge, Button, EmptyState, Ic, InlineAlert, PageHeader, Pagination, SearchField, TD, TH, ToolbarSpacer, errorBody,
@@ -27,7 +27,7 @@ const COLS = { order: 150, advance: 170, amount: 140, recorded: 170, status: 140
 
 const dm = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short' });
 /** ISO → "05 Nov" (IST). */
-const dayMonth = (iso: string | null | undefined) => (iso ? dm.format(new Date(iso)) : '—');
+const dayMonth = (iso: string | null | undefined) => fmtIso(dm, iso);
 
 export function AdvancesPage() {
   const [text, setText] = useState('');

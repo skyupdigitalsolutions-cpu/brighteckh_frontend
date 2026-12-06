@@ -18,6 +18,7 @@ import { useAuth } from '../../../../auth/AuthProvider';
 import { useInvoiceQueue, useSalesConfig, type InvoiceQueuePage, type InvoiceQueueRow } from '../../api';
 import { T } from '../text';
 import { HeadRow, ListCard, ListRow, ListToolbar, PanelHead, SplitCard, Td, Th } from '../ui';
+import { humanizeServerText } from '../../../../lib/serverText';
 
 const W = { order: 150, trigger: 220, regime: 140, value: 140, status: 150 };
 const PAGE_SIZE = 25;
@@ -83,7 +84,7 @@ export function InvoiceQueuePage() {
 }
 
 function triggerText(r: InvoiceQueueRow, trigger: string | null) {
-  if (r.readiness === 'BLOCKED' && r.blocked_reason) return r.blocked_reason;
+  if (r.readiness === 'BLOCKED' && r.blocked_reason) return humanizeServerText(r.blocked_reason);
   const at = r.trigger_event_at ? formatDayMonth(r.trigger_event_at.slice(0, 10)) : '';
   switch (r.trigger_event_kind) {
     case 'DISPATCHED': return `${r.trigger_event_ref ?? 'Outward'} dispatched ${at}`.trim();
