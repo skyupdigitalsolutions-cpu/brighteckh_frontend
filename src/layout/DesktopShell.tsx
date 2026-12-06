@@ -28,6 +28,7 @@ import { PageContent } from '../ui/desktop/Glass';
 import { UserMenuDesktop } from './UserMenu';
 import { NotificationsPanel, SearchPalette } from './GlobalOverlays';
 import { LogoMark } from '../ui/LogoMark';
+import { ErrorBoundary } from './ErrorBoundary';
 import { setTheme, useTheme, type Theme } from '../lib/theme';
 import logoWordmark from '../assets/brand/logo-wordmark.svg';
 
@@ -149,12 +150,14 @@ function TopNav() {
 }
 
 export function DesktopShell() {
+  const { pathname } = useLocation();
   return (
     <ToastProvider>
       <div className="bg-desktop-canvas min-h-full">
         <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-[20px] px-[28px] pb-[28px] pt-[24px]">
           <TopNav />
-          <Outlet />
+          {/* a crashed page leaves the nav usable; navigating away clears the error */}
+          <ErrorBoundary resetKey={pathname} variant="page"><Outlet /></ErrorBoundary>
         </div>
       </div>
     </ToastProvider>

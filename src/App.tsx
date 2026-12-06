@@ -5,6 +5,7 @@ import { AuthProvider, RequireAuth, useMe } from './auth/AuthProvider';
 import { homeFor } from './auth/access';
 import { LoginPage } from './pages/LoginPage';
 import { DesktopShell, NotBuiltPage, RoleGate } from './layout/DesktopShell';
+import { ErrorBoundary } from './layout/ErrorBoundary';
 import { JobWorkspace, JobWorkspaceIndex } from './pages/purchase/job/JobWorkspace';
 import { InspectionTab } from './pages/purchase/jobtabs/InspectionTab';
 import { MaterialTab } from './pages/purchase/jobtabs/MaterialTab';
@@ -67,6 +68,7 @@ function Home() {
 
 export function App() {
   return (
+    <ErrorBoundary variant="app">
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <AuthProvider>
@@ -197,5 +199,6 @@ export function App() {
         </AuthProvider>
       </BrowserRouter>
     </QueryClientProvider>
+    </ErrorBoundary>
   );
 }

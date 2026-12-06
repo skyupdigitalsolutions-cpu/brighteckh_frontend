@@ -66,18 +66,33 @@ function refreshAccess(): Promise<string | null> {
   return refreshing;
 }
 
+// Several queries 401 at once when a session dies: announce it once per burst, not once per request.
+let expiredAnnounced = false;
+function sessionExpired() {
+  tokens.clear();
+  if (expiredAnnounced) return;
+  expiredAnnounced = true;
+  window.dispatchEvent(new Event(SESSION_EXPIRED));
+  setTimeout(() => { expiredAnnounced = false; }, 2_000);
+}
+
 type Retriable = InternalAxiosRequestConfig & { _retried?: boolean };
 http.interceptors.response.use(undefined, async (err: AxiosError) => {
   const cfg = err.config as Retriable | undefined;
   const url = cfg?.url ?? '';
-  if (err.response?.status === 401 && cfg && !cfg._retried && !/\/auth\/(login|refresh)$/.test(url)) {
-    cfg._retried = true;
-    const fresh = await refreshAccess();
-    if (fresh) {
-      cfg.headers.set('Authorization', `Bearer ${fresh}`);
-      return http(cfg);
+  // Any 401 (outside login / refresh) means the session is gone unless ONE refresh fixes it: try that once, and if it
+  // fails, or the retried request is still 401, end the session -> AuthProvider clears the cache and routes to /login,
+  // so no screen keeps rendering half-loaded data.
+  if (err.response?.status === 401 && cfg && !/\/auth\/(login|refresh)$/.test(url)) {
+    if (!cfg._retried) {
+      cfg._retried = true;
+      const fresh = await refreshAccess();
+      if (fresh) {
+        cfg.headers.set('Authorization', `Bearer ${fresh}`);
+        return http(cfg);
+      }
     }
-    window.dispatchEvent(new Event(SESSION_EXPIRED));
+    sessionExpired();
   }
   throw err;
 });

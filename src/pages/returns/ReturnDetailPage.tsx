@@ -13,7 +13,7 @@ import { IconCheck, IconFileOff, IconPlus, IconTruck } from '@tabler/icons-react
 import { apiStatus } from '../../api/http';
 import type { Role } from '../../api/types';
 import { useMe } from '../../auth/AuthProvider';
-import { formatDate, formatDateTime, formatPaise, formatQty } from '../../lib/format';
+import { formatDate, formatDateTime, formatPaise, formatQty, paiseOr0 } from '../../lib/format';
 import {
   Badge, Button, EmptyState, ErrorState, Ic, InlineAlert, PageContent, PageHeader, StateCard, StatusPill, errorBody,
 } from '../../ui/desktop';
@@ -313,7 +313,7 @@ function CaseView({ c, role }: { c: ReturnCase; role: Role }) {
 
 function RefundFor({ cnId, onClose }: { cnId: string | null; onClose: () => void }) {
   const cn = useCreditNote(cnId);
-  return <RefundDrawer open={!!cnId && !!cn.data} onClose={onClose} cn={cn.data ?? null} />;
+  return <RefundDrawer open={!!cnId} onClose={onClose} cn={cn.data ?? null} loading={cn.isPending && !cn.isError} />;
 }
 
 // ------------------------------------------------------------------ receipt block
@@ -381,7 +381,7 @@ function DispositionRow({ x, c, role, open }: { x: Disposition; c: ReturnCase; r
       <div className="flex w-full flex-wrap items-center gap-[8px]">
         <TText>Credit note</TText><TId>{cr.credit_note_number}</TId><TNum>{formatPaise(cr.credit_note_total_paise)}</TNum>
         <TText>· refunded {formatPaise(cr.refunded_paise)}</TText>
-        {finance && x.disposition === 'REFUND' && BigInt(cr.refunded_paise) < BigInt(cr.credit_note_total_paise ?? '0') && (
+        {finance && x.disposition === 'REFUND' && paiseOr0(cr.refunded_paise) < paiseOr0(cr.credit_note_total_paise) && (
           <Button kind="secondary" onClick={() => open({ k: 'refund', cnId: cr.br08_credit_note_id! })}>Post refund</Button>
         )}
       </div>

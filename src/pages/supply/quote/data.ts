@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useQueries, useQuery, keepPreviousData } from '@tanstack/react-query';
 import { http, apiErrorText } from '../../../api/http';
 import type { S } from '../../../api/types';
-import { enumLabel } from '../../../lib/format';
+import { enumLabel, paiseOr0 } from '../../../lib/format';
 import type { LookupSource } from '../../../ui/desktop';
 import { purchaseApi, useCustomerLookup, useCustomersByIds } from '../../purchase/api';
 import type { QuoteDetail, QuoteRevision } from '../api';
@@ -86,7 +86,7 @@ export const cellText = {
 // ------------------------------------------------------------------ quote helpers
 type Line = QuoteRevision['lines'][number];
 /** Pre-tax value of a revision = Σ line_total_paise (bigint string). */
-export const revisionValue = (lines: Line[]) => lines.reduce((s, l) => s + BigInt(l.line_total_paise ?? '0'), 0n).toString();
+export const revisionValue = (lines: Line[]) => lines.reduce((s, l) => s + paiseOr0(l.line_total_paise), 0n).toString();
 
 export const latestRevision = (q: QuoteDetail): QuoteRevision | undefined =>
   [...q.revisions].sort((a, b) => b.revision_no - a.revision_no)[0];

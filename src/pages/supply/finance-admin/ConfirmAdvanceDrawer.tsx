@@ -18,7 +18,7 @@
 // and is not shown; the BLOCKED copy states the real reason instead.
 import { useState } from 'react';
 import { IconCheck, IconRefresh } from '@tabler/icons-react';
-import { enumLabel, formatDate, formatPaise } from '../../../lib/format';
+import { enumLabel, formatDate, formatPaise, paiseOr0, paiseOrNull } from '../../../lib/format';
 import { Button, FormErrors, GapNote, GatedAction, Ic, InlineAlert, TextInput, cx, errorBody, useToast } from '../../../ui/desktop';
 import { supplyApi, useReceipts, useSupplyMutation, type OrderRow, type ReceiptRow } from '../api';
 import { advanceText } from './text';
@@ -29,14 +29,14 @@ const COLS = { receipt: 150, amount: 130 };
 
 /** Does this receipt still have enough un-backed amount for the advance? (UI hint; the server decides.) */
 function qualifies(r: ReceiptRow, required: bigint | null) {
-  const avail = BigInt(r.available_for_advance_paise);
+  const avail = paiseOr0(r.available_for_advance_paise);
   return required == null ? avail > 0n : avail >= required;
 }
 
 export function ConfirmAdvanceDrawer({ order, onClose }: { order: OrderRow; onClose: () => void }) {
   const toast = useToast();
   const so = order.sales_order_number ?? order.quote_number;
-  const required = order.advance_required_amount_paise != null ? BigInt(order.advance_required_amount_paise) : null;
+  const required = paiseOrNull(order.advance_required_amount_paise);
   const rq = useReceipts({ customer_id: order.customer_id, page: 1, page_size: RECEIPT_PAGE });
   const [picked, setPicked] = useState<string | null>(null);
   const [ref, setRef] = useState('');
@@ -109,7 +109,7 @@ export function ConfirmAdvanceDrawer({ order, onClose }: { order: OrderRow; onCl
             <p className="text-[12px] leading-[16px] text-fg-2">Showing the latest {receipts.length} of {rq.data?.total} receipts.</p>
           )}
           {chosen && (
-            BigInt(chosen.available_for_advance_paise) === required ? (
+            paiseOrNull(chosen.available_for_advance_paise) === required ? (
               <InlineAlert tone="success" title="Amount matches">
                 {`${formatPaise(chosen.available_for_advance_paise)} received = advance ${formatPaise(order.advance_required_amount_paise)}`}
               </InlineAlert>
@@ -154,7 +154,7 @@ function ReceiptTable({ receipts, required, picked, onPick }: {
       {receipts.map((r) => {
         const ok = qualifies(r, required);
         const on = r.id === picked;
-        const partlyBacked = BigInt(r.advance_backed_paise) > 0n;
+        const partlyBacked = paiseOr0(r.advance_backed_paise) > 0n;
         return (
           <button
             key={r.id}

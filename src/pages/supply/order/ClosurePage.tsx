@@ -12,7 +12,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { IconAlertTriangle, IconCheck, IconFileOff, IconX } from '@tabler/icons-react';
 import { apiStatus } from '../../../api/http';
-import { enumLabel, formatDateTime, formatPaise, formatQty } from '../../../lib/format';
+import { enumLabel, formatDateTime, formatPaise, formatQty, paiseOr0 } from '../../../lib/format';
 import type { Tone } from '../../../lib/tones';
 import {
   Button, EmptyState, ErrorState, FormErrors, Ic, InlineAlert, PageContent, PageHeader, StateCard, StatusPill, cx, errorBody,
@@ -78,8 +78,8 @@ function Closure({ order }: { order: OrderDetail }) {
   const uom = commonUom(lines);
   const q = (n: number) => formatQty(String(n), uom);
   const live = liveInvoices(order);
-  const total = live.reduce((t, i) => t + BigInt(i.total_paise), 0n);
-  const paid = live.reduce((t, i) => t + BigInt(i.amount_paid_paise), 0n);
+  const total = live.reduce((t, i) => t + paiseOr0(i.total_paise), 0n);
+  const paid = live.reduce((t, i) => t + paiseOr0(i.amount_paid_paise), 0n);
 
   const blockReason = !isOpenOrder(order) && !closed
     ? `A ${enumLabel(order.status)} order can't be closed`

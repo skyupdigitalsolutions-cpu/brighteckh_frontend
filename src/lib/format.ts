@@ -27,10 +27,21 @@ export function formatINR(value: string | null | undefined): string {
   return `${sign}₹${groupIndian(i)}.${f}`;
 }
 
+/** API paise (string / number / bigint) -> bigint, or null when missing or not an integer (a stale API, a half-loaded read,
+ *  a 401 that left the query empty). NEVER throws: use this, not a raw BigInt(), on any value read from the API. */
+export function paiseOrNull(v: unknown): bigint | null {
+  if (typeof v === 'bigint') return v;
+  if (typeof v === 'number') return Number.isFinite(v) ? BigInt(Math.trunc(v)) : null;
+  if (typeof v === 'string' && /^\s*-?\d+\s*$/.test(v)) return BigInt(v.trim());
+  return null;
+}
+/** Same, with 0n for a missing value: only for sums / comparisons where "nothing" really means zero. */
+export const paiseOr0 = (v: unknown): bigint => paiseOrNull(v) ?? 0n;
+
 /** THE money display formatter for paise. Integer paise (number, bigint or string) -> "₹1,24,500.00" (Indian grouping). */
 export function formatPaise(paise: string | number | bigint | null | undefined): string {
-  if (paise == null || paise === '') return '—';
-  const p = BigInt(typeof paise === 'number' ? Math.trunc(paise) : paise);
+  const p = paiseOrNull(paise);
+  if (p == null) return '—';
   const neg = p < 0n;
   const a = neg ? -p : p;
   return `${neg ? '-' : ''}₹${groupIndian((a / 100n).toString())}.${(a % 100n).toString().padStart(2, '0')}`;
@@ -38,8 +49,8 @@ export function formatPaise(paise: string | number | bigint | null | undefined):
 
 /** Integer paise -> "₹25,000" when whole rupees, else "₹25,000.50" (header lines drawn without paise, e.g. "Advance ₹25,000"). */
 export function formatPaiseShort(paise: string | number | bigint | null | undefined): string {
-  if (paise == null || paise === '') return '—';
-  const p = BigInt(typeof paise === 'number' ? Math.trunc(paise) : paise);
+  const p = paiseOrNull(paise);
+  if (p == null) return '—';
   const a = p < 0n ? -p : p;
   const f = a % 100n;
   return `${p < 0n ? '-' : ''}₹${groupIndian((a / 100n).toString())}${f === 0n ? '' : `.${f.toString().padStart(2, '0')}`}`;
@@ -59,8 +70,8 @@ export function rupeesToPaise(input: string): number | null {
 
 /** Integer paise -> plain rupee text for an input's value / prefill: 100050 -> "1000.50" (no ₹, no grouping). */
 export function paiseToRupeesInput(paise: string | number | bigint | null | undefined): string {
-  if (paise == null || paise === '') return '';
-  const p = BigInt(typeof paise === 'number' ? Math.trunc(paise) : paise);
+  const p = paiseOrNull(paise);
+  if (p == null) return '';
   const a = p < 0n ? -p : p;
   return `${p < 0n ? '-' : ''}${a / 100n}.${(a % 100n).toString().padStart(2, '0')}`;
 }

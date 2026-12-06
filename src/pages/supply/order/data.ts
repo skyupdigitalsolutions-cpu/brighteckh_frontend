@@ -8,7 +8,7 @@
 import { useQueries } from '@tanstack/react-query';
 import { http } from '../../../api/http';
 import type { S } from '../../../api/types';
-import { enumLabel, formatPaise, formatPaiseShort, formatQty } from '../../../lib/format';
+import { enumLabel, formatPaise, formatPaiseShort, formatQty, paiseOr0 } from '../../../lib/format';
 // Money helpers live in src/lib/format.ts (re-exported here for this folder's existing imports).
 export { formatPaiseShort, rupeesToPaise } from '../../../lib/format';
 import {
@@ -71,11 +71,12 @@ export function orderTotalPaise(lines: OrderLine[]): string {
 }
 /** round(qty x unit price) in paise, using string arithmetic on the decimal qty (no float on money). */
 export function lineTotalPaise(l: OrderLine): bigint {
-  const price = BigInt(l.unit_price_paise ?? '0');
+  const price = paiseOr0(l.unit_price_paise);
   const m = /^(\d+)(?:\.(\d+))?$/.exec((l.accepted_qty ?? '0').trim());
   if (!m) return 0n;
   const frac = m[2] ?? '';
-  const scale = 10n ** BigInt(frac.length);
+  const digits = frac.length;
+  const scale = 10n ** BigInt(digits);
   const q = BigInt(m[1]) * scale + BigInt(frac || '0');
   const raw = q * price;
   return (raw + scale / 2n) / scale;
@@ -139,8 +140,8 @@ export function closurePreview(o: OrderDetail, config: SalesConfig | undefined):
   } else if (!policy) {
     payment = { key: 'payment', title: 'Payment complete (policy: not required)', state: 'PASS', detail: 'Policy does not require full payment' };
   } else {
-    const total = live.reduce((t, i) => t + BigInt(i.total_paise), 0n);
-    const paid = live.reduce((t, i) => t + BigInt(i.amount_paid_paise), 0n);
+    const total = live.reduce((t, i) => t + paiseOr0(i.total_paise), 0n);
+    const paid = live.reduce((t, i) => t + paiseOr0(i.amount_paid_paise), 0n);
     payment = {
       key: 'payment', title: 'Payment complete (policy: required)',
       state: live.length > 0 && paid >= total ? 'PASS' : 'FAIL',

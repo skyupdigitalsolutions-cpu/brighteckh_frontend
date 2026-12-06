@@ -1,7 +1,7 @@
 // BR-13 action drawers (kit Drawer). Each posts to its BR-13 / BR-06 / BR-08 adapter endpoint; the server enforces every
 // rule (eligible qty, pack gate, ledger, ack caps, remedy caps, AP caps / idempotency) and its refusal text is shown as is.
 import { useEffect, useRef, useState } from 'react';
-import { formatPaise, formatQty } from '../../lib/format';
+import { formatPaise, formatQty, paiseOr0, paiseOrNull } from '../../lib/format';
 import { Button, ChoiceChips, DateField, Drawer, FormErrors, InlineAlert, SelectField, TextAreaField, TextInput } from '../../ui/desktop';
 import { useEvidence } from '../supply/order/evidence';
 import { CompactInput, EvidenceUpload } from '../supply/order/ui';
@@ -221,8 +221,8 @@ export function ApRequestDrawer({ open, onClose, c, remedy }: { open: boolean; o
   const [amount, setAmount] = useState('');
   const [touched, setTouched] = useState(false);
   const key = useRef(newKey());
-  const requested = (remedy?.ap_requests ?? []).reduce((a, r) => a + BigInt(r.amount_paise), 0n);
-  const remaining = remedy?.amount_paise != null ? BigInt(remedy.amount_paise) - requested : 0n;
+  const requested = (remedy?.ap_requests ?? []).reduce((a, r) => a + paiseOr0(r.amount_paise), 0n);
+  const remaining = paiseOrNull(remedy?.amount_paise) != null ? paiseOr0(remedy?.amount_paise) - requested : 0n;
   const m = useSrMutation(() => srApi.apRequest(remedy!.id, { supplier_invoice_ref_id: inv, amount_paise: rupeesToPaise(amount)! }, key.current));
   useOnOpen(open, () => { setInv(''); setAmount(remaining > 0n ? paiseToRupeesInput(remaining) : ''); setTouched(false); key.current = newKey(); m.reset(); });
   const p = rupeesToPaise(amount);

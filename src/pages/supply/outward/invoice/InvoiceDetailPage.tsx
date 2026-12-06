@@ -12,7 +12,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { IconFileOff, IconLock } from '@tabler/icons-react';
 import { apiStatus } from '../../../../api/http';
-import { enumLabel, formatDate, formatDateTime, formatPaise, formatQty } from '../../../../lib/format';
+import { enumLabel, formatDate, formatDateTime, formatPaise, formatQty, paiseOr0 } from '../../../../lib/format';
 import {
   Badge, EmptyState, ErrorState, GapNote, Ic, InlineAlert, PageContent, PageHeader, StateCard, StatusPill, errorBody,
 } from '../../../../ui/desktop';
@@ -66,7 +66,7 @@ function Detail({ inv }: { inv: InvoiceDetail }) {
     key: l.id, description: l.description, hsn: l.hsn_sac, qty: formatQty(l.quantity, l.uom), rate: l.unit_price_paise,
     taxable: l.taxable_paise, cgstRate: l.cgst_rate, sgstRate: l.sgst_rate, igstRate: l.igst_rate,
   }));
-  const paid = BigInt(inv.amount_paid_paise) > 0n;
+  const paid = paiseOr0(inv.amount_paid_paise) > 0n;
   const cash = inv.bill_kind === 'CASH_BILL';
 
   return (

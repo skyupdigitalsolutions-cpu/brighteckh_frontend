@@ -13,7 +13,7 @@ import { IconCheck, IconFileOff, IconPlus } from '@tabler/icons-react';
 import { apiStatus } from '../../api/http';
 import type { Role } from '../../api/types';
 import { useMe } from '../../auth/AuthProvider';
-import { formatDate, formatDateTime, formatINR, formatPaise, formatQty } from '../../lib/format';
+import { formatDate, formatDateTime, formatINR, formatPaise, formatQty, paiseOr0 } from '../../lib/format';
 import {
   Badge, Button, EmptyState, ErrorState, Ic, InlineAlert, PageContent, PageHeader, StateCard, StatusPill, errorBody,
 } from '../../ui/desktop';
@@ -400,8 +400,8 @@ function RemedyRow({ m, c, role, meId, isAp, setD, onSettle, settling, settleErr
 }) {
   const purchase = role === 'PURCHASE';
   const money = ['VENDOR_CREDIT', 'SUPPLIER_REFUND', 'PARTIAL_SETTLEMENT'].includes(m.remedy_kind);
-  const requested = m.ap_requests.reduce((a, r) => a + BigInt(r.amount_paise), 0n);
-  const amount = m.amount_paise != null ? BigInt(m.amount_paise) : 0n;
+  const requested = (m.ap_requests ?? []).reduce((a, r) => a + paiseOr0(r.amount_paise), 0n);
+  const amount = paiseOr0(m.amount_paise);
   const settlementPending = m.remedy_kind === 'PARTIAL_SETTLEMENT' && !m.settlement_approved_by_id;
   const writeoff = c.config.writeoff_authority_role;
   return (
