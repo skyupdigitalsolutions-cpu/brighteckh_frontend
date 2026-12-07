@@ -451,7 +451,7 @@ export function useCreateQuote(jobId: string) {
     onSuccess: (q) => inv(qc, pk.quotes(jobId), pk.quote(q.id), pk.quotesLists),
   });
 }
-/** POST /quotes/{id}/revise — BR-04 body (ReviseQuoteDto). >10 % below the original authorised price needs
+/** POST /quotes/{id}/revise — BR-04 body (ReviseQuoteDto). More than the company max discount (GET /company-config, 5 % for BLR) below the original authorised price needs
  *  higher_discount_approved_by_id + higher_discount_reason (open decision, DB-enforced). */
 export function useReviseQuote(quoteId: string, jobId?: string) {
   const qc = useQueryClient();

@@ -2,7 +2,7 @@
 // Figma (page 177:102060):
 //   D·P7 · Job · Quote builder (manual pricing) 177:103803 — draft revision, price inputs, Cost & margin + Totals
 //   J5 · Quote · line added 177:116923 — new row (brand-tinted, focused price input)
-//   J5 · Quote · discount above 10% (approval) 177:117093 — Totals gap 10, warning + Reason* + Approved by*
+//   J5 · Quote · discount above the company limit (approval; Figma draws 10%) 177:117093 — Totals gap 10, warning + Reason* + Approved by*
 //   J5 · Quote · draft saved 177:117251 — success alert above the columns
 //   J5 · Quote · released to Sales (locked) 177:117408 — progress alert, lock chips, "Create revision"
 //   Q1 · SENT 177:125120 / ACCEPTED 177:125280 / REJECTED 177:125440 / revision 2 draft 177:125600
@@ -26,8 +26,10 @@
 // - Release to Sales needs assigned_sales_id → LookupPicker over active SALES employees (GET /lookups/employees).
 //   GET /quotes/{id} does not return assigned_sales_id, so the released banner cannot name the Sales person
 //   (Figma "Anita (Sales)").
-// - The 10 % discount gate is enforced by the DB only; this screen never computes it — it shows the API error and
-//   collects the approver (LookupPicker over all active employees: the API validates no role) + reason, then resends.
+// - The discount gate (company max discount, GET /company-config `effective_max_discount_percent`: 5 % for BLR, client-
+//   confirmed) is enforced by the DB only; this screen never computes it. The help text reads the limit from the config
+//   (never a hardcoded number), shows the API error and collects the approver (LookupPicker over all active employees:
+//   the API validates no role) + reason, then resends.
 // - SENT banner: revisions have no sent_at / sender / recipient. The only send record is the BR04_QUOTE_SENT audit
 //   row, which job progress (GET /jobs/{id}/progress, QUOTE stage `at`) exposes as the job's FIRST send — shown as such.
 // - MANAGEMENT (MQ1, read-only): the Cost & margin card drawn on MQ1 (chip "Purchase & Management only") is NOT shown —
@@ -42,6 +44,7 @@ import {
   TextInput, cx, Ic, useToast,
 } from '../../../ui/desktop';
 import { apiErrorText } from '../../../api/http';
+import { useCompanyConfig } from '../../supplier-returns/api';
 import { enumLabel, formatDate, formatDateTime, formatINR, formatQty } from '../../../lib/format';
 import {
   LINE_TYPES, QUOTE_TYPES, useJobOfferLines,
@@ -70,6 +73,9 @@ const trimDec = (v: string | null | undefined) => {
   return m ? m[1] + (m[2] ? '.' + m[2] : '') : v;
 };
 const LOCKABLE_FOR_REVISION = new Set(['RELEASED_TO_SALES', 'SENT', 'REJECTED', 'EXPIRED']);
+/** The server's discount-gate refusal ("…more than 5% below the originally authorised price; needs explicit higher-discount
+ *  approval + reason"): matched on its wording, never on the number, which is company config. */
+const DISCOUNT_GATE = /higher.discount|below the original(ly)? authori[sz]ed price/i;
 
 // ------------------------------------------------------------------ small pieces
 function CardShell({ children, className }: { children: ReactNode; className?: string }) {
@@ -242,6 +248,7 @@ export function QuoteBuilder({ job, quote, responses, canWork, canSeeCost, start
   const reviseM = useReviseQuote(quote?.id ?? '', job.id);
   const releaseM = useReleaseToSales(quote?.id ?? '', job.id);
   const saveM = isCreate ? createM : reviseM;
+  const companyConfig = useCompanyConfig(); // GET /company-config (any role): the max-discount limit for the help text
   // RFQ reads (GET /jobs/{id}/rfqs, /rfqs/{id}) are PURCHASE-only: only Purchase (who also sees cost) loads them.
   const offers = useJobOfferLines(job.id, canSeeCost && canWork);
 
@@ -314,16 +321,20 @@ export function QuoteBuilder({ job, quote, responses, canWork, canSeeCost, start
       onSuccess: (q) => onFlash({ kind: wasRevise ? 'revised' : 'saved', quoteId: q.id, revNo: q.revision.revision_no, prevNo: latest?.revision_no, at: q.revision.created_at }),
       onError: (e) => {
         // The DB's discount gate answer (see Br04Service.reviseQuote). Show the approval fields; never decide it here.
-        if (/10\s?%|higher.discount/i.test(apiErrorText(e))) setShowApproval(true);
+        if (DISCOUNT_GATE.test(apiErrorText(e))) setShowApproval(true);
       },
     });
   }
 
   // ------------------------------------------------------------------ render
   const headTitle = quote ? `${quote.quote_number} · revision ${reviseMode ? `${latest!.revision_no + 1} (new)` : latest!.revision_no}` : 'New quote';
-  const discountGateText = 'Above 10 % needs an approver and a reason.';
+  // The limit is the company's configured max discount (the server's own answer, default included); never a literal here.
+  const maxDiscount = companyConfig.data?.effective_max_discount_percent;
+  const discountGateText = maxDiscount != null
+    ? `A discount of more than ${formatQty(maxDiscount)}% below the authorised price needs an approver and a reason.`
+    : 'A discount above the company limit needs an approver and a reason.';
   const saveError = saveM.error;
-  const approvalNeededByApi = showApproval && saveError && /10\s?%|higher.discount/i.test(apiErrorText(saveError));
+  const approvalNeededByApi = showApproval && saveError && DISCOUNT_GATE.test(apiErrorText(saveError));
 
   const banner = quote && latest ? <StateBanner quote={quote} latest={latest} flash={reviseMode ? undefined : flash} responses={responses} /> : null;
 
@@ -494,7 +505,10 @@ export function QuoteBuilder({ job, quote, responses, canWork, canSeeCost, start
               </div>
             )}
             {editable && !isCreate && (
-              <GapNote code="G-D-4">The 10 % threshold and the approver's role are unresolved client decisions (CLAUDE.md §6). The server enforces the threshold and accepts any active employee as approver; this screen only shows its answer.</GapNote>
+              <GapNote code="G-D-4">
+                The {maxDiscount != null ? `${formatQty(maxDiscount)}%` : 'discount'} limit comes from the company settings (Admin Settings → Policies) and
+                the server enforces it. Who may approve a larger discount is still an open client decision: any active employee is accepted.
+              </GapNote>
             )}
 
             {editable && !isCreate && showApproval && (
