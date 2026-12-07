@@ -17,6 +17,7 @@ lifecycle, asserting every handoff (role A acts → role B sees it in their own 
 | `08-unhappy-paths.spec.ts` | 8a Stores quality rejection (accepted / rejected / held split, quarantine, PO state) · 8b partial delivery (short POD, damaged, invoiceable qty) · 8c partial customer return (1 of 3, over-return refused) |
 | `09-replacement-outward.spec.ts` | BR-12 return with remedy REPLACE → replacement outward (ROUT-…) ships, delivers, links back to the RMA → case closed |
 | `10-management-admin.spec.ts` | Management walks every /mg screen: run data visible, read-only, NO supplier cost in the page OR in any API response · Admin changes a policy, it saves and persists, then is restored |
+| `11-password-reset.spec.ts` | Login "Forgot password?" (same answer for known / unknown login) → Admin › Users › Reset password (temporary password shown once) → the user's open session ends → temporary sign-in is forced to Set a new password (weak refused) → used temporary password dead · audit names the admin, never the password · non-admin refused |
 
 ## Isolated data — never the Neon tester dataset
 

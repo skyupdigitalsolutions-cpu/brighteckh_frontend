@@ -104,6 +104,8 @@ const NAV: Record<Role, NavItem[]> = {
     { to: '/a/sales-policy', label: 'Sales policy', built: true },
     // AST-D · System admin · Settings (293:59592; top nav 235:940): Company & tax · Authorisers · Policies · Calendar · Numbering.
     { to: '/a/settings', label: 'Settings', built: true },
+    // Users: logins of the admin's company + Reset password (migration 035; no Figma frame, kit build).
+    { to: '/a/users', label: 'Users', built: true },
   ],
   EXTERNAL_COORD: [],
 };

@@ -46,6 +46,8 @@ export const tokens = {
 
 /** Fired when the session can't be refreshed any more; AuthProvider listens and routes to /login. */
 export const SESSION_EXPIRED = 'bt:session-expired';
+/** The API answered 403 PASSWORD_CHANGE_REQUIRED (account reset by an admin): AuthProvider routes to /change-password. */
+export const PASSWORD_CHANGE_REQUIRED = 'bt:password-change-required';
 
 export const http = axios.create({ baseURL: `${API_ORIGIN}/api`, timeout: 30_000 });
 
@@ -94,6 +96,9 @@ http.interceptors.response.use(undefined, async (err: AxiosError) => {
       }
     }
     sessionExpired();
+  }
+  if (err.response?.status === 403 && (err.response.data as { error?: string } | undefined)?.error === 'PASSWORD_CHANGE_REQUIRED') {
+    window.dispatchEvent(new Event(PASSWORD_CHANGE_REQUIRED));
   }
   throw err;
 });

@@ -80,6 +80,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/forgot-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Forgot password (admin-driven reset)
+         * @description Email delivery is not configured, so passwords are reset by a System Admin. Always returns the same message, whether or not the login exists (no account enumeration). Audited (PASSWORD_RESET_REQUESTED). Rate-limited: 5 requests per login ID and 50 per client IP in 15 minutes, then 429 (same for any login).
+         */
+        post: operations["AuthController_forgotPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/change-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change my password (also the forced change after an admin reset)
+         * @description Needs the current password. The new one: 10-72 characters, 3 of lower / upper / digit / symbol, not containing the login ID, different from the current one. Ends EVERY existing session of the user (all refresh tokens revoked, older access tokens rejected) and returns a fresh token pair. 400 for a wrong current password (5 failures in 15 minutes = 429). Works while must_change_password is set.
+         */
+        post: operations["AuthController_changePassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/me": {
         parameters: {
             query?: never;
@@ -91,6 +131,43 @@ export interface paths {
         get: operations["AuthController_me"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Users with a login in the admin's company: role, active flags, must-change flag, last reset (who / when), last login. No password data. */
+        get: operations["AdminUsersController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/users/{employeeId}/reset-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset a user's password (temporary password, shown once)
+         * @description Sets a random temporary password, returned ONLY in this response (never stored in clear or logged). The user must change it at the next sign-in (every other route answers 403 PASSWORD_CHANGE_REQUIRED). Every existing session of the user ends at once. Own company only (another company = 404); not your own account (use change-password). Audited: auth_events PASSWORD_RESET_BY_ADMIN + activity_audit_log AUTH_PASSWORD_RESET_BY_ADMIN. 30 resets per hour per admin.
+         */
+        post: operations["AdminUsersController_reset"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5207,6 +5284,8 @@ export interface components {
              * @description From employees.company_id at token issue time
              */
             company_id: string;
+            /** @description true after an admin password reset: every route except change-password / me answers 403 PASSWORD_CHANGE_REQUIRED until it is changed */
+            must_change_password: boolean;
         };
         TokenPairResponse: {
             /** @enum {string} */
@@ -5232,6 +5311,60 @@ export interface components {
             /** @description true if an active refresh token was revoked; false if it was unknown/already revoked (same response either way, no information leak) */
             revoked: boolean;
         };
+        ForgotPasswordDto: {
+            /**
+             * @description Login ID as typed. The answer is the same whether or not it exists.
+             * @example DEMO-PUR
+             */
+            login_id: string;
+        };
+        ForgotPasswordResponse: {
+            /**
+             * @description Identical for every request
+             * @example Contact your System Admin to reset your password.
+             */
+            message: string;
+            /**
+             * @description ADMIN = no email delivery is configured; a System Admin resets passwords
+             * @enum {string}
+             */
+            reset_mode: "ADMIN";
+        };
+        ChangePasswordDto: {
+            /**
+             * Format: password
+             * @description Current password (the temporary one after an admin reset)
+             */
+            current_password: string;
+            /**
+             * Format: password
+             * @description 10-72 characters, at least 3 of lower / upper / digit / symbol, must not contain the login ID, must differ from the current password. Never logged or stored (bcrypt hash only).
+             */
+            new_password: string;
+            /**
+             * Format: password
+             * @description Must equal new_password
+             */
+            confirm_password: string;
+        };
+        ChangePasswordResponse: {
+            /** @enum {string} */
+            token_type: "Bearer";
+            /** @description JWT (HS256). Send as `Authorization: Bearer <access_token>` */
+            access_token: string;
+            /**
+             * @description Access token lifetime in seconds
+             * @example 900
+             */
+            expires_in: number;
+            /** @description Opaque, single-use. Exchange at /auth/refresh before refresh_expires_at; a new one is returned each time */
+            refresh_token: string;
+            /** Format: date-time */
+            refresh_expires_at: string;
+            user: components["schemas"]["AuthUserProfile"];
+            /** @description Refresh tokens revoked (every session that existed before the change) */
+            sessions_ended: number;
+        };
         MeResponse: {
             /**
              * Format: uuid
@@ -5252,6 +5385,8 @@ export interface components {
              * @description From employees.company_id at token issue time
              */
             company_id: string;
+            /** @description true after an admin password reset: every route except change-password / me answers 403 PASSWORD_CHANGE_REQUIRED until it is changed */
+            must_change_password: boolean;
             /** @example DEMO-PUR */
             login_id: string;
             /**
@@ -5259,6 +5394,48 @@ export interface components {
              * @description Access token expiry
              */
             token_expires_at: string;
+        };
+        AdminUserRow: {
+            /** Format: uuid */
+            employee_id: string;
+            employee_code: string;
+            full_name: string;
+            role_code: string;
+            employee_active: boolean;
+            login_id: string;
+            login_active: boolean;
+            /** @description true after an admin reset, until the user sets their own password */
+            must_change_password: boolean;
+            /** Format: date-time */
+            password_changed_at: string | null;
+            /** Format: date-time */
+            password_reset_at: string | null;
+            /** Format: uuid */
+            password_reset_by_id: string | null;
+            password_reset_by_name: string | null;
+            /** Format: date-time */
+            last_login_at: string | null;
+        };
+        AdminUserPage: {
+            rows: components["schemas"]["AdminUserRow"][];
+            total: number;
+            page: number;
+            page_size: number;
+        };
+        AdminPasswordResetResponse: {
+            /** Format: uuid */
+            employee_id: string;
+            employee_code: string;
+            full_name: string;
+            login_id: string;
+            /** @description Shown ONCE: it is not stored in clear and cannot be fetched again. Give it to the user privately. */
+            temporary_password: string;
+            /** @enum {number} */
+            must_change_password: true;
+            /** @description Refresh tokens revoked; access tokens stop working at once (session version) */
+            sessions_ended: number;
+            /** Format: date-time */
+            password_reset_at: string;
         };
         CreateItemDto: {
             item_code: string;
@@ -16214,6 +16391,88 @@ export interface operations {
             };
         };
     };
+    AuthController_forgotPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForgotPasswordDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForgotPasswordResponse"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    AuthController_changePassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePasswordDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangePasswordResponse"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     AuthController_me: {
         parameters: {
             query?: never;
@@ -16242,6 +16501,123 @@ export interface operations {
             };
             /** @description Missing/invalid/expired access token, or account inactive */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    AdminUsersController_list: {
+        parameters: {
+            query?: {
+                /** @description Name, employee code, login ID or role */
+                search?: string;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUserPage"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: SYSTEM_ADMIN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    AdminUsersController_reset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employeeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPasswordResetResponse"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: SYSTEM_ADMIN */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

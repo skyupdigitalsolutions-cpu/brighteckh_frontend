@@ -12,6 +12,7 @@ import { MyAccessPage } from './access/MyAccessPage';
 import { ApprovalsPage } from './approvals/ApprovalsPage';
 import { BindingsPage } from './admin/BindingsPage';
 import { GrantsPage } from './admin/GrantsPage';
+import { UsersPage } from './admin/UsersPage';
 
 export const ManagementRoutes = (
   <>
@@ -29,5 +30,6 @@ export const AdminRoutes = (
     <Route path="reports" element={<ReportCataloguePage />} />
     <Route path="reports/:code" element={<ReportViewPage />} />
     <Route path="access" element={<MyAccessPage />} />
+    <Route path="users" element={<UsersPage />} />
   </>
 );

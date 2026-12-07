@@ -5,7 +5,8 @@
 // "My profile" and "Help & shortcuts" are not rendered (no screen / content exists); the Theme entry toggles
 // light / dark (src/lib/theme.ts), the same as the nav toggle.
 import { useState } from 'react';
-import { IconLogout, IconMoon, IconSun, IconX } from '@tabler/icons-react';
+import { IconKey, IconLogout, IconMoon, IconSun, IconX } from '@tabler/icons-react';
+import { useNavigate } from 'react-router-dom';
 import { toggleTheme, useTheme } from '../lib/theme';
 import { useAuth, useMe } from '../auth/AuthProvider';
 import { ROLE_LABEL } from '../auth/access';
@@ -40,6 +41,7 @@ export function UserMenuDesktop({ showName = true }: { showName?: boolean }) {
   const me = useMe();
   const { logout, companyName, companyCode } = useAuth();
   const a = useAnchor<HTMLButtonElement>();
+  const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
 
   return (
@@ -76,6 +78,7 @@ export function UserMenuDesktop({ showName = true }: { showName?: boolean }) {
             sub={`Switch to ${theme === 'dark' ? 'light' : 'dark'}`}
             onClick={toggleTheme}
           />
+          <ActionItem icon={IconKey} label="Change password" onClick={() => { a.close(); navigate('/change-password'); }} />
           <ActionItem
             icon={IconX}
             label={busy ? 'Signing out…' : 'Sign out'}
@@ -93,6 +96,7 @@ export function UserMenuDesktop({ showName = true }: { showName?: boolean }) {
 export function UserMenuMobile() {
   const me = useMe();
   const { logout } = useAuth();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   return (
@@ -107,6 +111,9 @@ export function UserMenuMobile() {
       </button>
       <BottomSheet open={open} onClose={() => setOpen(false)} title="Account">
         <Identity />
+        <Button kind="secondary" block icon={<IconKey size={20} />} onClick={() => { setOpen(false); navigate('/change-password'); }}>
+          Change password
+        </Button>
         <Button kind="secondary" block busy={busy} icon={<IconLogout size={20} />} onClick={async () => { setBusy(true); await logout(); }}>
           Sign out
         </Button>

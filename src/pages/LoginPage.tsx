@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { IconEye, IconEyeOff, IconLogin2 } from '@tabler/icons-react';
 import { apiErrorMessages, apiStatus } from '../api/http';
+import { api } from '../api/endpoints';
 import { useAuth } from '../auth/AuthProvider';
 import { homeFor } from '../auth/access';
 import { Button, InlineAlert } from '../ui/primitives';
@@ -21,6 +22,7 @@ export function LoginPage() {
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string[] | null>(null);
+  const [forgot, setForgot] = useState<string | null>(null);
 
   if (!loading && me) return <Navigate to={state?.from ?? homeFor(me.role)} replace />;
 
@@ -31,13 +33,23 @@ export function LoginPage() {
     setError(null);
     try {
       const signedIn = await login(loginId.trim(), password);
-      navigate(state?.from ?? homeFor(signedIn.role), { replace: true });
+      if (signedIn.must_change_password) navigate('/change-password', { replace: true });
+      else navigate(state?.from ?? homeFor(signedIn.role), { replace: true });
     } catch (err) {
       // 401 = wrong ID/password or disabled login; the server doesn't say which, and neither do we.
       setError(apiStatus(err) === 401 ? ['Login ID or password is incorrect.'] : apiErrorMessages(err));
     } finally {
       setBusy(false);
     }
+  }
+
+  const FORGOT = 'Contact your System Admin to reset your password.';
+  async function forgotPassword() {
+    setError(null);
+    setForgot(FORGOT);
+    if (!loginId.trim()) return;
+    // Recorded for the admin's audit trail; the answer is the same for every login (and on a rate-limit refusal).
+    try { setForgot((await api.forgotPassword({ login_id: loginId.trim() })).message); } catch { /* same message */ }
   }
 
   return (
@@ -101,7 +113,20 @@ export function LoginPage() {
             </div>
           </div>
 
+          {forgot && (
+            <InlineAlert tone="neutral" title="Forgot your password?">
+              {forgot} They will give you a temporary password, which you change the next time you sign in.
+            </InlineAlert>
+          )}
+
           <Button type="submit" block busy={busy} icon={<IconLogin2 size={20} />}>Sign in</Button>
+          <button
+            type="button"
+            onClick={forgotPassword}
+            className="self-center rounded-md px-2 py-1 text-sm font-medium text-accent underline-offset-2 hover:underline"
+          >
+            Forgot password?
+          </button>
         </form>
       </div>
     </div>

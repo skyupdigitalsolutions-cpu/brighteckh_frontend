@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api/endpoints';
-import { SESSION_EXPIRED, tokens } from '../api/http';
+import { PASSWORD_CHANGE_REQUIRED, SESSION_EXPIRED, tokens } from '../api/http';
 import type { Me } from '../api/types';
 
 type AuthState = {
@@ -25,7 +25,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const companyQ = useQuery({
     queryKey: ['entity-profile', meQ.data?.company_id],
     queryFn: api.entityProfile,
-    enabled: !!meQ.data,
+    // While a password change is pending the API refuses everything but change-password / me.
+    enabled: !!meQ.data && !meQ.data.must_change_password,
     staleTime: Infinity,
     retry: false,
   });
@@ -51,6 +52,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener(SESSION_EXPIRED, onExpired);
   }, [clear, navigate]);
 
+  // An admin reset this account while it was signed in on another screen: re-read /auth/me (RequireAuth then sends
+  // the user to /change-password).
+  useEffect(() => {
+    const onMustChange = () => { void qc.invalidateQueries({ queryKey: ['me'] }); navigate('/change-password', { replace: true }); };
+    window.addEventListener(PASSWORD_CHANGE_REQUIRED, onMustChange);
+    return () => window.removeEventListener(PASSWORD_CHANGE_REQUIRED, onMustChange);
+  }, [qc, navigate]);
+
   // A stored token that /auth/me rejects even after refresh = no session.
   useEffect(() => { if (meQ.isError) clear(); }, [meQ.isError, clear]);
 
@@ -62,7 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async login(login_id, password) {
       await api.login({ login_id, password });
       setHasSession(true);
-      const me = await qc.fetchQuery({ queryKey: ['me'], queryFn: api.me });
+      const me = await qc.fetchQuery({ queryKey: ['me'], queryFn: api.me, staleTime: 0 });
       return me;
     },
     async logout() {
@@ -91,6 +100,8 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   const loc = useLocation();
   if (loading) return <FullScreenSpinner />;
   if (!me) return <Navigate to="/login" replace state={{ from: loc.pathname + loc.search }} />;
+  // After an admin reset the API refuses everything but change-password, so nothing else is rendered either.
+  if (me.must_change_password && loc.pathname !== '/change-password') return <Navigate to="/change-password" replace />;
   return <>{children}</>;
 }
 

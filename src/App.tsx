@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { apiStatus } from './api/http';
 import { AuthProvider, RequireAuth, useMe } from './auth/AuthProvider';
 import { homeFor } from './auth/access';
+import { ChangePasswordPage } from './pages/ChangePasswordPage';
 import { LoginPage } from './pages/LoginPage';
 import { DesktopShell, NotBuiltPage, RoleGate } from './layout/DesktopShell';
 import { ErrorBoundary } from './layout/ErrorBoundary';
@@ -74,6 +75,8 @@ export function App() {
         <AuthProvider>
           <Routes>
             <Route path="/login" element={<LoginPage />} />
+            {/* Any role: forced after an admin password reset (RequireAuth redirects here), or from the user menu. */}
+            <Route path="/change-password" element={<RequireAuth><ChangePasswordPage /></RequireAuth>} />
             <Route path="/" element={<RequireAuth><Home /></RequireAuth>} />
 
             {/* Engineer — mobile-first BR-03 + BR-07 flow */}

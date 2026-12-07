@@ -22,6 +22,18 @@ export const api = {
     }
   },
   me: () => get<S<'MeResponse'>>('/auth/me'),
+  /** Admin-driven reset (no email delivery): always the same generic message, whether or not the login exists. */
+  forgotPassword: (b: S<'ForgotPasswordDto'>) => post<S<'ForgotPasswordResponse'>>('/auth/forgot-password', b),
+  /** Ends every other session of the user; the response is a fresh token pair for this one. */
+  async changePassword(b: S<'ChangePasswordDto'>) {
+    const r = await post<S<'ChangePasswordResponse'>>('/auth/change-password', b);
+    tokens.set(r);
+    return r;
+  },
+  /** SYSTEM_ADMIN: logins of the admin's own company (no password data). */
+  adminUsers: (p: { search?: string; page?: number; page_size?: number }) => get<S<'AdminUserPage'>>('/admin/users', p),
+  /** SYSTEM_ADMIN: temporary password returned ONCE; the user must change it at next sign-in; their sessions end. */
+  adminResetPassword: (employeeId: string) => post<S<'AdminPasswordResetResponse'>>(`/admin/users/${employeeId}/reset-password`),
   /** Only used for the company code (entity_code = BLR / CHN) in the header. */
   entityProfile: () => get<S<'EntityProfileResponse'>>('/br08/entity-profile'),
 
