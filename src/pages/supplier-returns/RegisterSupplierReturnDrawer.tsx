@@ -139,13 +139,13 @@ export function RegisterSupplierReturnDrawer({ open, onClose }: { open: boolean;
                       const err = touched ? errOf(k) : null;
                       return (
                         <div key={s} className={cx('flex w-full flex-col gap-[8px] rounded-[12px] border border-line bg-surface px-[12px] py-[10px]', err && 'ring-inside-danger')}>
-                          <div className="flex w-full items-start gap-[10px]">
-                            <div className="flex w-[170px] shrink-0 flex-col pt-[6px]">
+                          <div className="flex w-full flex-wrap items-start gap-[10px]">
+                            <div className="flex w-[170px] min-w-0 max-w-full shrink flex-col pt-[6px]">
                               <span className="text-[14px] font-medium leading-[20px] text-fg">{SOURCE_LABEL[s]}</span>
                               <span className="text-[12px] leading-[16px] text-fg-2">up to {formatQty(guide[s])} (GRN)</span>
                             </div>
                             <CompactInput label="Qty" mono inputMode="decimal" className="w-[90px] shrink-0" value={e.qty} onChange={(ev) => set(k, { qty: ev.target.value })} />
-                            <CompactInput label="Narrative" className="min-w-px flex-1" value={e.narrative} onChange={(ev) => set(k, { narrative: ev.target.value })} />
+                            <CompactInput label="Narrative" className="min-w-[160px] flex-1" value={e.narrative} onChange={(ev) => set(k, { narrative: ev.target.value })} />
                           </div>
                           {s !== 'NOT_RECEIVED' && e.qty.trim() && (
                             <ChoiceChips label="Reason" value={(e.reason || null) as (typeof REASONS)[number] | null} onChange={(v) => set(k, { reason: v })}

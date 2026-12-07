@@ -28,10 +28,14 @@ const TIMELINE_DOT: Record<TimelineTone, { fill: string; ring: string }> = {
 };
 
 export function SectionCard({ children, className, pad = 20, fill }: { children: ReactNode; className?: string; pad?: 20 | 24; fill?: boolean }) {
+  // Full width unless the caller sizes it ("w-[380px] shrink-0"): cx() only joins classes, and w-full won the CSS-order
+  // fight, so the 380px Suppliers card took the whole RFQ Offers row and squeezed the offers card to 40px (layout crawler).
+  const sized = !!className && /(^|\s)w-/.test(className);
   return (
     <section
       className={cx(
-        'glass-strong flex w-full flex-col items-start overflow-clip rounded-[24px]',
+        'glass-strong flex flex-col items-start overflow-clip rounded-[24px]',
+        !sized && 'w-full',
         pad === 24 ? 'gap-[16px] p-[24px]' : 'gap-[14px] p-[20px]',
         fill && 'min-h-px flex-1',
         className,
@@ -44,8 +48,9 @@ export function SectionCard({ children, className, pad = 20, fill }: { children:
 
 export function CardHead({ title, right }: { title: ReactNode; right?: ReactNode }) {
   return (
-    <div className="flex w-full items-center gap-[10px] overflow-clip">
-      <h2 className="min-w-px flex-1 text-[18px] font-semibold leading-[24px] text-fg">{title}</h2>
+    // Wraps: when the actions on the right need the room, they move under the title instead of squeezing it to nothing.
+    <div className="flex w-full flex-wrap items-center gap-[10px]">
+      <h2 className="min-w-0 flex-[1_1_160px] break-words text-[18px] font-semibold leading-[24px] text-fg">{title}</h2>
       {right}
     </div>
   );

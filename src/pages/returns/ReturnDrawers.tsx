@@ -94,10 +94,10 @@ export function ReceiptDrawer({ open, onClose, c }: { open: boolean; onClose: ()
               <span className="min-w-px flex-1 truncate text-[14px] font-medium leading-[20px] text-fg">{l.line_no}. {l.item_code} · {l.description}</span>
               <TText>{formatQty(l.open_qty, l.uom)} expected</TText>
             </div>
-            <div className="flex w-full items-start gap-[10px]">
+            <div className="flex w-full flex-wrap items-start gap-[10px]">
               <CompactInput label="Received" mono inputMode="decimal" className="w-[110px] shrink-0" value={r.qty} onChange={(ev) => set(l.id, { qty: ev.target.value })} error={e} />
               <CompactInput label="Serial seen" className="w-[150px] shrink-0" value={r.serial} onChange={(ev) => set(l.id, { serial: ev.target.value })} />
-              <CompactInput label="Discrepancy" className="min-w-px flex-1" value={r.discrepancy} onChange={(ev) => set(l.id, { discrepancy: ev.target.value })} />
+              <CompactInput label="Discrepancy" className="min-w-[160px] flex-1" value={r.discrepancy} onChange={(ev) => set(l.id, { discrepancy: ev.target.value })} />
             </div>
             <ChoiceChips label="Condition" value={r.condition} options={opts(CONDITIONS)} onChange={(v) => set(l.id, { condition: v })} />
           </div>

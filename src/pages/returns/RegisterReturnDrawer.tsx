@@ -136,9 +136,9 @@ export function RegisterReturnDrawer({ open, onClose }: { open: boolean; onClose
                       <TNum>{formatQty(l.delivered_qty, l.uom)} delivered</TNum>
                       <TText>{formatPaise(l.unit_price_paise)}/{l.uom}</TText>
                     </div>
-                    <div className="flex w-full items-start gap-[10px]">
+                    <div className="flex w-full flex-wrap items-start gap-[10px]">
                       <CompactInput label="Return qty" mono inputMode="decimal" className="w-[110px] shrink-0" value={v.qty} onChange={(e) => set(lid(l), { qty: e.target.value })} />
-                      <CompactInput label="Reason" className="min-w-px flex-1" value={v.reason} onChange={(e) => set(lid(l), { reason: e.target.value })} placeholder="e.g. bulged can on arrival" />
+                      <CompactInput label="Reason" className="min-w-[160px] flex-1" value={v.reason} onChange={(e) => set(lid(l), { reason: e.target.value })} placeholder="e.g. bulged can on arrival" />
                       <CompactInput label="Serial (optional)" className="w-[150px] shrink-0" value={v.serial} onChange={(e) => set(lid(l), { serial: e.target.value })} />
                     </div>
                     {err && <p className="text-[12px] leading-[16px] text-st-blocked-fg">{err}</p>}

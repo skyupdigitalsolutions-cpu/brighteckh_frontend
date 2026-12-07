@@ -96,7 +96,7 @@ export function AvailabilityBody<T>({
               const tone = toneOf('locationRole', role);
               return (
                 <div key={role} className="flex w-full items-center gap-[16px]">
-                  <span className="w-[130px] shrink-0"><Badge tone={tone} label={enumLabel(role)} /></span>
+                  <span className="w-[150px] shrink-0"><Badge tone={tone} label={enumLabel(role)} /></span>
                   <div className="h-[6px] min-w-px flex-1 overflow-hidden rounded-full bg-subtle" aria-hidden>
                     <div className={`h-full rounded-full ${BAR[tone]}`} style={{ width: `${pending ? 0 : Math.max(q > 0 ? 2 : 0.6, (q / max) * 100)}%` }} />
                   </div>

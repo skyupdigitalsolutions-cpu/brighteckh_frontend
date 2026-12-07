@@ -22,7 +22,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { IconChecklist, IconLock } from '@tabler/icons-react';
 import { useAuth } from '../../auth/AuthProvider';
-import { formatINR } from '../../lib/format';
+import { formatINR, formatPaiseShort } from '../../lib/format';
 import { plural } from '../../lib/greeting';
 import {
   EmptyState, ErrorState, GapNote, GlassCard, Ic, PageContent, PageHeader, PriorityChip, StateCard, StatusPill, cx, errorBody,
@@ -53,9 +53,14 @@ type Bucket = ReturnType<typeof useQuoteBucket>;
 // ------------------------------------------------------------------ Row 1 · Today at a glance
 // Glance card (177:140131…): same gradient recipe as the Purchase task cards — 1px tone/.35 border, 136° tone/.34 → .10,
 // p-20 radius 22 gap 14; chip 11/14 SemiBold; big value 40/48 mono SemiBold; line 14/20; sub 12/16.
-function GlanceCard({ rgb, flag, value, line, sub, to }: {
+function GlanceCard({ rgb, flag, value, line, sub, to, title }: {
   rgb: string; flag: string; value: ReactNode; line: ReactNode; sub?: ReactNode; to?: string;
+  /** Exact value on hover when `value` is rounded for the card. */
+  title?: string;
 }) {
+  // The figure never wraps, so a long one (a rupee total) steps down in size to stay inside the card at laptop widths.
+  const len = typeof value === 'string' || typeof value === 'number' ? String(value).length : 0;
+  const valueSize = len > 9 ? 'text-[26px] leading-[48px]' : len > 6 ? 'text-[32px] leading-[48px]' : 'text-[40px] leading-[48px]';
   const cls = 'flex min-w-px flex-1 flex-col items-start gap-[12px] overflow-clip rounded-[22px] border p-[20px]';
   const style = {
     borderColor: `rgba(${rgb}, 0.35)`,
@@ -66,7 +71,7 @@ function GlanceCard({ rgb, flag, value, line, sub, to }: {
       <span className="flex shrink-0 items-start overflow-clip rounded-[12px] bg-dash-pill px-[10px] py-[4px]">
         <span className="whitespace-nowrap text-[11px] font-semibold leading-[14px] tracking-[0.44px] text-dash-text">{flag}</span>
       </span>
-      <p className="whitespace-nowrap font-mono text-[40px] font-semibold leading-[48px] text-dash-text">{value}</p>
+      <p className={cx('max-w-full whitespace-nowrap font-mono font-semibold text-dash-text', valueSize)} title={title}>{value}</p>
       <p className="text-[14px] leading-[20px] text-dash-text-2">{line}</p>
       {sub && <p className="text-[12px] leading-[16px] text-dash-text-2">{sub}</p>}
     </>
@@ -79,9 +84,12 @@ function TodayAtAGlance({ o, withSales, sent, accepted, rejected }: {
 }) {
   const open = o?.jobs_by_status.reduce((s, x) => s + x.count, 0);
   const pipeCount = withSales.count != null && sent.count != null ? withSales.count + sent.count : null;
-  const pipeValue = withSales.q.data && sent.q.data
-    ? formatINR(paiseToDec([...withSales.q.data.rows, ...sent.q.data.rows].reduce<bigint>((s, r) => s + (toPaise(r.latest_revised_pre_tax) ?? 0n), 0n)))
+  const pipePaise = withSales.q.data && sent.q.data
+    ? [...withSales.q.data.rows, ...sent.q.data.rows].reduce<bigint>((s, r) => s + (toPaise(r.latest_revised_pre_tax) ?? 0n), 0n)
     : null;
+  // Card figure in whole rupees (₹16,19,425); the exact amount is the hover title.
+  const pipeValue = pipePaise == null ? null : formatPaiseShort(((pipePaise + 50n) / 100n) * 100n);
+  const pipeExact = pipePaise == null ? undefined : formatINR(paiseToDec(pipePaise));
   const decided = accepted.count != null && rejected.count != null ? accepted.count + rejected.count : null;
   const winRate = decided ? `${Math.round(((accepted.count ?? 0) / decided) * 100)} %` : '—';
   return (
@@ -103,7 +111,7 @@ function TodayAtAGlance({ o, withSales, sent, accepted, rejected }: {
         />
         <GlanceCard
           rgb="123, 111, 214" flag="QUOTE PIPELINE" to="/mg/quotes"
-          value={pipeValue ?? <Skel w={160} h={36} dark />}
+          value={pipeValue ?? <Skel w={160} h={36} dark />} title={pipeExact}
           line={pipeCount != null ? `${plural(pipeCount, 'quote', 'quotes')} with customers or Sales · pre-tax` : <Skel w={200} dark />}
           sub={decided != null ? `Win rate ${winRate} · all time` : undefined}
         />

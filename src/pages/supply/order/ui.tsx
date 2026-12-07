@@ -187,7 +187,7 @@ export function CompactInput({ label, helper, error, className, mono, ...rest }:
   const sized = !!className && /(^|\s)w-/.test(className);
   return (
     <div className={cx('flex min-w-0 flex-col items-start gap-[6px]', !sized && 'w-full', className)}>
-      <label htmlFor={id} className="whitespace-nowrap text-[14px] font-medium leading-[20px] text-fg">{label}</label>
+      <label htmlFor={id} className="max-w-full whitespace-normal break-words text-[14px] font-medium leading-[20px] text-fg">{label}</label>
       <div className={cx('flex h-[36px] w-full items-center overflow-clip rounded-[12px] border border-line-strong bg-surface px-[12px] focus-within:ring-inside-brand', error && 'ring-inside-danger')}>
         <input
           id={id}
@@ -201,7 +201,8 @@ export function CompactInput({ label, helper, error, className, mono, ...rest }:
   );
 }
 export function Row2({ children }: { children: ReactNode }) {
-  return <div className="flex w-full items-start gap-[12px] overflow-clip [&>*]:min-w-px [&>*]:flex-1">{children}</div>;
+  // Wraps to one field per line when the drawer is too narrow for two (each wants >= 160px); never clips or overlaps.
+  return <div className="flex w-full flex-wrap items-start gap-[12px] [&>*]:min-w-0 [&>*]:flex-[1_1_160px]">{children}</div>;
 }
 
 const ACCEPT = 'image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf';

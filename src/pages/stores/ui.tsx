@@ -58,7 +58,7 @@ export function PricesNote({ indent, className }: { indent?: boolean; className?
 export function ItemCell({ code, name }: { code: string; name: string }) {
   return (
     <div className="flex min-w-0 flex-col items-start gap-[2px] overflow-clip whitespace-nowrap">
-      <p className="font-mono text-[13px] font-medium leading-[18px] text-fg-2">{code}</p>
+      <p className="truncate font-mono text-[13px] font-medium leading-[18px] text-fg-2">{code}</p>
       <p className="truncate text-[14px] font-medium leading-[20px] text-fg">{name}</p>
     </div>
   );

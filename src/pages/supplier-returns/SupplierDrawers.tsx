@@ -155,7 +155,7 @@ export function AckDrawer({ open, onClose, line, label }: { open: boolean; onClo
       onSubmit={() => { setTouched(true); if (ok) m.mutate(undefined, { onSuccess: onClose }); }}
       footer={<Footer onClose={onClose} busy={m.isPending} label="Record acknowledgement" />}>
       <InlineAlert tone="neutral" title="Partial acknowledgements are fine — the line is FULL only when everything handed over is acknowledged" />
-      <div className="flex w-full gap-[12px]">
+      <div className="grid w-full grid-cols-[repeat(auto-fit,minmax(110px,1fr))] gap-[12px]">
         <CompactInput label="Accepted" mono inputMode="decimal" value={acc} onChange={(e) => setAcc(e.target.value)} />
         <CompactInput label="Rejected" mono inputMode="decimal" value={rej} onChange={(e) => setRej(e.target.value)} />
         <CompactInput label="Disputed" mono inputMode="decimal" value={dis} onChange={(e) => setDis(e.target.value)} />

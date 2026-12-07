@@ -100,7 +100,7 @@ function TopNav() {
   const search = useAnchor<HTMLButtonElement>();
 
   return (
-    <div className={cx('glass flex min-h-[72px] w-full shrink-0 items-center gap-[16px] rounded-t-nav py-[12px] pl-[20px] pr-[12px]', roomy && 'min-[1440px]:gap-[20px]')}>
+    <div data-shell-nav className={cx('glass flex min-h-[72px] w-full shrink-0 items-center gap-[16px] rounded-t-nav py-[12px] pl-[20px] pr-[12px]', roomy && 'min-[1440px]:gap-[20px]')}>
       <Link to={homeFor(me.role)} className="flex shrink-0 items-center gap-[10px] overflow-clip" aria-label="Brightech JMS home">
         <LogoMark className="h-[35.5px] w-[36px] shrink-0" />
         <span className={cx('hidden flex-col items-start gap-[3px] overflow-clip', roomy && 'min-[1440px]:flex')}>
@@ -156,8 +156,10 @@ export function DesktopShell() {
   const { pathname } = useLocation();
   return (
     <ToastProvider>
-      <div className="bg-desktop-canvas min-h-full">
-        <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-[20px] px-[28px] pb-[28px] pt-[24px]">
+      {/* overflow-x-clip: the page never scrolls sideways into blank. Wide content scrolls inside its own region
+          (TableCard); the e2e crawler fails on anything that still overflows, so this is a backstop, not a hiding place. */}
+      <div className="bg-desktop-canvas min-h-full overflow-x-clip">
+        <div className="mx-auto flex w-full min-w-0 max-w-[1440px] flex-col gap-[20px] px-[28px] pb-[28px] pt-[24px] [&>*]:min-w-0">
           <TopNav />
           {/* a crashed page leaves the nav usable; navigating away clears the error */}
           <ErrorBoundary resetKey={pathname} variant="page"><Outlet /></ErrorBoundary>

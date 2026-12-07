@@ -2,6 +2,12 @@
 @tailwind components;
 @tailwind utilities;
 
+/* A truncated line never grows past its container (in an items-start column it otherwise sizes to its text, overflows the
+   card and never shows the ellipsis). Found by the e2e layout crawler (e2e/layout-check.ts). */
+@layer utilities {
+  .truncate { max-width: 100%; }
+}
+
 /* Figma 00 · Foundations — light theme tokens. Company accent: BLR violet / CHN teal (only on the company indicator). */
 :root {
   --color-bg-canvas: #eeeef0; --color-bg-surface: #ffffff; --color-bg-subtle: #f7f7f8;

@@ -22,7 +22,7 @@ export function Field({ label, helper, error, children, htmlFor, className }: {
 }) {
   return (
     <div className={cx('flex w-full min-w-0 flex-col items-start gap-[6px]', className)}>
-      <label htmlFor={htmlFor} className="whitespace-nowrap text-[14px] font-medium leading-[20px] text-fg">{label}</label>
+      <label htmlFor={htmlFor} className="max-w-full whitespace-normal break-words text-[14px] font-medium leading-[20px] text-fg">{label}</label>
       {children}
       {(error || helper) && (
         <p className={cx('text-[12px] leading-[16px]', error ? 'text-st-blocked-fg' : 'text-fg-2')}>{error || helper}</p>
@@ -32,7 +32,8 @@ export function Field({ label, helper, error, children, htmlFor, className }: {
 }
 
 export function FieldRow({ children, gap = 14 }: { children: ReactNode; gap?: 12 | 14 }) {
-  return <div className={cx('flex w-full items-start [&>*]:min-w-px [&>*]:flex-1', gap === 12 ? 'gap-[12px]' : 'gap-[14px]')}>{children}</div>;
+  // Wraps instead of overflowing: each field wants >= 160px; a row that can't fit them all moves the rest to the next line.
+  return <div className={cx('flex w-full flex-wrap items-start [&>*]:min-w-0 [&>*]:flex-[1_1_160px]', gap === 12 ? 'gap-[12px]' : 'gap-[14px]')}>{children}</div>;
 }
 
 const boxBase = 'flex h-[44px] w-full items-center gap-[8px] overflow-clip rounded-t-field border px-[14px]';
@@ -169,7 +170,7 @@ export function ChoiceChips<V extends string>({ label, value, options, onChange,
 }) {
   return (
     <div role="radiogroup" className={cx('flex w-full flex-col items-start gap-[6px]', className)}>
-      <span className="whitespace-nowrap text-[14px] font-medium leading-[20px] text-fg">{label}</span>
+      <span className="max-w-full whitespace-normal break-words text-[14px] font-medium leading-[20px] text-fg">{label}</span>
       <div className="flex flex-wrap items-start gap-[8px]">
         {options.map((o) => {
           const on = o.value === value;

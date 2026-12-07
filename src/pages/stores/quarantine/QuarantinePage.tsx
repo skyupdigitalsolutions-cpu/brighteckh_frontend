@@ -47,7 +47,7 @@ export function QuarantinePage() {
         <InlineAlert tone="neutral" title="Stores can't release quarantine stock">
           Purchase returns it to the supplier or decides to accept it. You&apos;ll see the result here.
         </InlineAlert>
-        <GlassCard strong radius="rounded-[24px]" className="flex min-h-[720px] w-full flex-1 flex-col items-stretch p-[16px]">
+        <GlassCard strong radius="rounded-[24px]" className="flex min-h-[720px] w-full min-w-0 flex-1 flex-col items-stretch overflow-x-auto p-[16px]">
           {q.isError ? (
             <div className="flex flex-1 items-center justify-center">
               <ErrorState title="Couldn't load quarantine" body={errorBody(q.error)} onRetry={() => q.refetch()} retrying={q.isFetching} />

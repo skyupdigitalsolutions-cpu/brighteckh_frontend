@@ -13,7 +13,8 @@ import { cx } from './Icon';
 
 export function TableCard({ children, className, fill }: { children: ReactNode; className?: string; fill?: boolean }) {
   return (
-    <div className={cx('glass-strong flex w-full flex-col items-stretch overflow-clip rounded-t-card p-[16px] shadow-glass', fill && 'min-h-[586px] flex-1', className)}>
+    // Wide tables scroll sideways INSIDE the card (rows are min-w-min), never the page, and never clip columns away.
+    <div className={cx('glass-strong flex w-full min-w-0 flex-col items-stretch overflow-x-auto overflow-y-hidden rounded-t-card p-[16px] shadow-glass', fill && 'min-h-[586px] flex-1', className)}>
       {children}
     </div>
   );
@@ -33,7 +34,7 @@ export function THead({ children, className, gap }: { children: ReactNode; class
   return (
     <div
       role="row"
-      className={cx('flex w-full shrink-0 items-start overflow-clip rounded-t-popover bg-subtle px-[16px] py-[12px]', className)}
+      className={cx('flex w-full min-w-min shrink-0 items-start overflow-clip rounded-t-popover bg-subtle px-[16px] py-[12px]', className)}
       style={gap ? { columnGap: gap } : undefined}
     >
       {children}
@@ -42,7 +43,9 @@ export function THead({ children, className, gap }: { children: ReactNode; class
 }
 
 type CellProps = { w?: number; grow?: boolean; children?: ReactNode; className?: string; align?: 'left' | 'right' };
-const cellBox = (grow?: boolean) => cx('flex min-w-0 items-center overflow-clip', grow ? 'min-w-px flex-1' : 'shrink-0');
+// The grow cell has inline-size containment so its text never sets the row's minimum width: a row's min-w-min is then
+// exactly the fixed columns, and a narrow table scrolls inside its card instead of clipping columns.
+const cellBox = (grow?: boolean) => cx('flex min-w-0 items-center overflow-clip', grow ? 'min-w-px flex-1 [contain:inline-size]' : 'shrink-0');
 
 export function TH({ w, grow, children, className, align }: CellProps) {
   return (
@@ -69,7 +72,7 @@ export function TD({ w, grow, children, className, align, kind = 'custom' }: Cel
   );
 }
 
-const rowCls = 'flex w-full shrink-0 items-center overflow-clip border-b border-line px-[16px] py-[14px] transition-colors hover:bg-surface';
+const rowCls = 'flex w-full min-w-min shrink-0 items-center overflow-clip border-b border-line px-[16px] py-[14px] transition-colors hover:bg-surface';
 
 /** A data row. Pass `to` for a navigable row (whole row is a link), or `onClick`. */
 export function TR({ children, to, onClick, selected, className, gap }: {
