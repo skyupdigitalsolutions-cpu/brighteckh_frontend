@@ -13,6 +13,7 @@ import { formatDateTime } from '../../lib/format';
 import { localMedia } from '../../lib/storage';
 import { storeFile, UPLOAD_IS_PLACEHOLDER } from '../../lib/upload';
 import { Button, Card, cx, ErrorState, FormError, GapNote, InlineAlert, SkeletonCard, StatusBadge, TextArea } from '../../ui/primitives';
+import { RequiredLabel, useRequired } from '../../ui/forms/required';
 import { GatedAction, PhotoCapture, type Capture } from '../../ui/mobile';
 import { useInspectionReport, useInvalidateJob } from './data';
 import { JobFrame, useJobAction } from './JobFrame';
@@ -119,6 +120,13 @@ function ReportForm({ job, report }: { job: JobDetail; report: InspectionReport 
     });
   });
 
+  // Mandatory (SubmitInspectionVersionDto + DB CHECKs): outcome, description; amendment reason on every later version.
+  const req = useRequired({
+    amendment: { label: 'What changed in this version?', value: amendment, when: isAmendment, message: 'Say what changed in this version' },
+    outcome: { label: 'Outcome', value: outcome, message: 'Choose an outcome' },
+    description: { label: 'What did you find?', value: description, message: 'Describe what you found' },
+  });
+
   const blocked = !photoGateMet ? 'Add at least one photo to submit'
     : !outcome ? 'Choose an outcome'
     : !description.trim() ? 'Describe what you found'
@@ -143,6 +151,7 @@ function ReportForm({ job, report }: { job: JobDetail; report: InspectionReport 
           label="What changed in this version?"
           value={amendment}
           onChange={(e) => setAmendment(e.target.value)}
+          {...req.bind('amendment')}
           helper="Required for every version after the first."
         />
       )}
@@ -168,8 +177,8 @@ function ReportForm({ job, report }: { job: JobDetail; report: InspectionReport 
         </button>
       </label>
 
-      <Card title="Outcome">
-        <div className="flex flex-col gap-3" role="radiogroup" aria-label="Outcome">
+      <Card title={<RequiredLabel required>Outcome</RequiredLabel>}>
+        <div className="flex flex-col gap-3" role="radiogroup" aria-label="Outcome" aria-required>
           {OUTCOMES.map((o) => {
             const on = outcome === o.value;
             return (
@@ -200,7 +209,8 @@ function ReportForm({ job, report }: { job: JobDetail; report: InspectionReport 
         value={description}
         onChange={(e) => setDescription(e.target.value)}
         rows={4}
-        helper="Required. Describe the fault, readings and evidence."
+        {...req.bind('description')}
+        helper="Describe the fault, readings and evidence."
       />
 
       <FormError messages={submit.errors} />

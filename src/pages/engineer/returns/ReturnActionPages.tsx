@@ -15,6 +15,7 @@ import { formatDateTime, formatQty } from '../../../lib/format';
 import { AuthedImage } from '../../../ui/desktop/AuthedImage';
 import { ActionBar, Button, Card, cx, EmptyState, ErrorState, FormError, InlineAlert, KV, LoadingList, TextArea } from '../../../ui/primitives';
 import { MobilePage } from '../../../ui/mobile';
+import { MissingFields, RequiredLabel, useRequired } from '../../../ui/forms/required';
 import { purchaseApi } from '../../purchase/api';
 import { useReturnCase } from '../../returns/api';
 import { useSupplierCase } from '../../supplier-returns/api';
@@ -38,12 +39,12 @@ const OPINIONS: { value: Opinion; help: string }[] = [
   { value: 'INCONCLUSIVE', help: 'Needs further testing' },
 ];
 
-function Choice<V extends string>({ label, options, value, onChange, error }: {
-  label: string; options: { value: V; help: string }[]; value: V | null; onChange: (v: V) => void; error?: string | null;
+function Choice<V extends string>({ label, options, value, onChange, error, required }: {
+  label: string; options: { value: V; help: string }[]; value: V | null; onChange: (v: V) => void; error?: string | null; required?: boolean;
 }) {
   return (
-    <fieldset className="flex flex-col gap-2">
-      <legend className="mb-1 text-base font-medium leading-6">{label}</legend>
+    <fieldset className="flex flex-col gap-2" aria-required={required || undefined}>
+      <legend className="mb-1 text-base font-medium leading-6"><RequiredLabel required={required}>{label}</RequiredLabel></legend>
       {options.map((o) => {
         const on = o.value === value;
         return (
@@ -136,9 +137,13 @@ export function InspectReturnPage() {
   const q = useReturnCase(caseId);
   const [outcome, setOutcome] = useState<InspectionOutcome | null>(null);
   const [fault, setFault] = useState('');
-  const [touched, setTouched] = useState(false);
   const photo = useOneUpload();
   const m = useEngineerMutation(() => engReturnsApi.inspect(lineId, { outcome: outcome!, observed_fault: fault.trim(), ...(photo.uri ? { evidence_uri: photo.uri } : {}) }));
+  // Mandatory (API + DB): outcome + observed fault. The photo stays optional.
+  const req = useRequired({
+    outcome: { label: 'Outcome', value: outcome, message: 'Pick an outcome' },
+    fault: { label: 'Observed fault', value: fault },
+  });
 
   if (q.isPending) return <MobilePage title="Inspect return" back={BACK}><LoadingList count={3} /></MobilePage>;
   if (q.isError) return <LoadFailed title="Inspect return" error={q.error} retry={() => void q.refetch()} />;
@@ -149,8 +154,7 @@ export function InspectReturnPage() {
   const line = c.lines.find((l) => l.id === rl.return_line_id);
   const photos = rl.evidence.filter((e) => e.evidence_kind === 'RECEIPT_PHOTO');
   const submit = () => {
-    setTouched(true);
-    if (!outcome || !fault.trim() || photo.busy) return;
+    if (!req.ok || photo.busy) { req.showAll(); return; }
     m.mutate(undefined, { onSuccess: () => nav(BACK, { replace: true }) });
   };
 
@@ -159,7 +163,8 @@ export function InspectReturnPage() {
       actions={!rl.inspection && rl.status === 'QUARANTINED' ? (
         <ActionBar>
           <FormError messages={m.error ? apiErrorMessages(m.error) : null} />
-          <Button block busy={m.isPending} disabled={photo.busy} onClick={submit}>Record inspection</Button>
+          <MissingFields missing={req.missing} />
+          <Button block busy={m.isPending} disabled={photo.busy || !req.ok} onClick={submit}>Record inspection</Button>
         </ActionBar>
       ) : undefined}>
       <Card title="Returned goods">
@@ -184,8 +189,9 @@ export function InspectReturnPage() {
       ) : (
         <>
           <InlineAlert tone="neutral" title="One inspection per line">Purchase decides the disposition (restock, credit, replace …) from your result.</InlineAlert>
-          <Choice label="Outcome" options={OUTCOMES} value={outcome} onChange={setOutcome} error={touched && !outcome ? 'Pick an outcome' : null} />
-          <TextArea label="Observed fault" rows={4} value={fault} onChange={(e) => setFault(e.target.value)} error={touched && !fault.trim() ? 'Required' : undefined}
+          <Choice label="Outcome" options={OUTCOMES} value={outcome} onChange={setOutcome} required error={req.error('outcome')} />
+          <TextArea label="Observed fault" rows={4} value={fault} onChange={(e) => setFault(e.target.value)} required error={req.error('fault') ?? undefined}
+            onBlur={() => req.touch('fault')}
             helper="What you found — write 'none' if it works" />
           <OptionalUpload label="Inspection photo" accept="image/*" up={photo} />
         </>
@@ -201,8 +207,12 @@ export function SupplierOpinionPage() {
   const q = useSupplierCase(caseId);
   const [opinion, setOpinion] = useState<Opinion | null>(null);
   const [notes, setNotes] = useState('');
-  const [touched, setTouched] = useState(false);
   const report = useOneUpload();
+  // Mandatory (API + DB): opinion + notes. The test report stays optional.
+  const req = useRequired({
+    opinion: { label: 'Opinion', value: opinion, message: 'Pick an opinion' },
+    notes: { label: 'Notes', value: notes },
+  });
   const m = useEngineerMutation(async () => {
     const r = await engReturnsApi.opinion(lineId, { opinion: opinion!, notes: notes.trim() });
     if (report.uri) await engReturnsApi.testReport(caseId, lineId, report.uri, report.s?.name ?? 'test-report');
@@ -218,8 +228,7 @@ export function SupplierOpinionPage() {
   const last = l.engineer_opinions[l.engineer_opinions.length - 1];
   const open = ['REGISTERED', 'ON_HOLD', 'AUTHORISED'].includes(c.status);
   const submit = () => {
-    setTouched(true);
-    if (!opinion || !notes.trim() || report.busy) return;
+    if (!req.ok || report.busy) { req.showAll(); return; }
     m.mutate(undefined, { onSuccess: () => nav(BACK, { replace: true }) });
   };
 
@@ -228,7 +237,8 @@ export function SupplierOpinionPage() {
       actions={open && !last ? (
         <ActionBar>
           <FormError messages={m.error ? apiErrorMessages(m.error) : null} />
-          <Button block busy={m.isPending} disabled={report.busy} onClick={submit}>Record opinion</Button>
+          <MissingFields missing={req.missing} />
+          <Button block busy={m.isPending} disabled={report.busy || !req.ok} onClick={submit}>Record opinion</Button>
         </ActionBar>
       ) : undefined}>
       <Card title="Supplier return line">
@@ -252,8 +262,9 @@ export function SupplierOpinionPage() {
       ) : (
         <>
           <InlineAlert tone="neutral" title="Needed before Purchase can authorise this warranty-defect return" />
-          <Choice label="Opinion" options={OPINIONS} value={opinion} onChange={setOpinion} error={touched && !opinion ? 'Pick an opinion' : null} />
-          <TextArea label="Notes" rows={4} value={notes} onChange={(e) => setNotes(e.target.value)} error={touched && !notes.trim() ? 'Required' : undefined}
+          <Choice label="Opinion" options={OPINIONS} value={opinion} onChange={setOpinion} required error={req.error('opinion')} />
+          <TextArea label="Notes" rows={4} value={notes} onChange={(e) => setNotes(e.target.value)} required error={req.error('notes') ?? undefined}
+            onBlur={() => req.touch('notes')}
             helper="What you tested and what you found" />
           <OptionalUpload label="Test report" accept="image/*,application/pdf" up={report} />
         </>

@@ -16,6 +16,9 @@
 // - MarkInvalidDrawer — "S1 · RFQ · Mark invalid (drawer)" 177:122603: Summary strip (bg-subtle, radius 14, px-16
 //   py-12, gap 16: Unit price · Landed · Delivery, 12/16 label over Data/ID) + Reason * (helper "Required. Saved with
 //   the offer line and shown in comparisons."). POST /offer-lines/{id}/mark-validity {valid:false, reason}.
+// Mandatory fields use src/ui/forms/required.tsx: submit stays disabled until they are filled. Supplier name, offer
+// supplier + unit price per line are required by the API too; the invalid-offer reason is required by this design only
+// (the API accepts it empty — flagged in MANDATORY_FIELDS.md).
 import { useEffect, useState } from 'react';
 import { IconCheck, IconSend, IconX } from '@tabler/icons-react';
 import { Drawer } from '../../../ui/desktop/Drawer';
@@ -23,6 +26,7 @@ import { Button } from '../../../ui/desktop/Button';
 import { Ic } from '../../../ui/desktop/Icon';
 import { ChoiceChips, DateField, FieldRow, NumberInput, SelectField, TextInput } from '../../../ui/desktop/Fields';
 import { FormErrors, InlineAlert } from '../../../ui/desktop/Feedback';
+import { useRequired, type RequiredSpec } from '../../../ui/forms/required';
 import { formatINR, formatQty } from '../../../lib/format';
 import {
   useAddSupplierInvite, useMarkOfferValidity, useRecordOffer,
@@ -37,8 +41,8 @@ export function InviteSupplierDrawer({ open, onClose, rfq, subtitle, jobId, onDo
   const m = useAddSupplierInvite(rfq.id, jobId);
   const [name, setName] = useState('');
   const [contact, setContact] = useState('');
-  const [tried, setTried] = useState(false);
-  useEffect(() => { if (open) { setName(''); setContact(''); setTried(false); m.reset(); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [open]);
+  const req = useRequired({ name: { label: 'Supplier name', value: name, message: 'Enter the supplier name.' } });
+  useEffect(() => { if (open) { setName(''); setContact(''); req.reset(); m.reset(); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [open]);
 
   const first = rfq.lines[0];
   return (
@@ -49,9 +53,9 @@ export function InviteSupplierDrawer({ open, onClose, rfq, subtitle, jobId, onDo
       bodyGap={16}
       title="Invite supplier"
       subtitle={subtitle}
+      missing={req.missing}
       onSubmit={() => {
-        setTried(true);
-        if (!name.trim()) return;
+        if (!req.ok) { req.showAll(); return; }
         m.mutate(
           { supplier_name_snapshot: name.trim(), ...(contact.trim() ? { supplier_contact_snapshot: contact.trim() } : {}) },
           { onSuccess: onDone },
@@ -60,16 +64,16 @@ export function InviteSupplierDrawer({ open, onClose, rfq, subtitle, jobId, onDo
       footer={(
         <>
           <Button kind="secondary" onClick={onClose} disabled={m.isPending}>Cancel</Button>
-          <Button kind="primary" type="submit" busy={m.isPending} icon={<Ic icon={IconSend} size={18} />}>Send invite</Button>
+          <Button kind="primary" type="submit" busy={m.isPending} disabled={!req.ok || m.isPending} icon={<Ic icon={IconSend} size={18} />}>Send invite</Button>
         </>
       )}
     >
       <TextInput
-        label="Supplier name *"
+        label="Supplier name"
         value={name}
         onChange={(e) => setName(e.target.value)}
         helper="Saved on the RFQ as a snapshot"
-        error={tried && !name.trim() ? 'Enter the supplier name.' : null}
+        {...req.bind('name')}
         autoFocus
       />
       <TextInput label="Contact (email / phone)" value={contact} onChange={(e) => setContact(e.target.value)} />
@@ -113,6 +117,7 @@ export function RecordOfferDrawer({ open, onClose, rfq, jobId, preselectInvite, 
     setValidUntil('');
     setLines({});
     setTried(false);
+    req.reset();
     m.reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -124,10 +129,21 @@ export function RecordOfferDrawer({ open, onClose, rfq, jobId, preselectInvite, 
     ? `${rfq.rfq_number ?? `RFQ #${rfq.rfq_seq}`} · line 1 · ${formatQty(rfq.lines[0].quantity, rfq.lines[0].uom)}`
     : `${rfq.rfq_number ?? `RFQ #${rfq.rfq_seq}`} · ${rfq.lines.length} lines`;
 
+  const spec: RequiredSpec = {
+    invite: {
+      label: 'Supplier', value: invite,
+      message: rfq.invites.length ? 'Choose the supplier who quoted.' : 'Invite the supplier on the Suppliers tab first.',
+    },
+  };
+  rfq.lines.forEach((rl) => {
+    spec[`price:${rl.id}`] = { label: one ? 'Unit price' : `Line ${rl.line_no}: Unit price`, value: get(rl.id).price, message: 'Enter the unit price.' };
+  });
+  const req = useRequired(spec);
+
   const lineErrors = (id: string, qty: number) => {
     const l = get(id);
     return {
-      price: l.price.trim() === '' ? 'Enter the unit price.' : !valid(l.price) ? 'Enter a number, 0 or more.' : null,
+      price: l.price.trim() === '' ? null : !valid(l.price) ? 'Enter a number, 0 or more.' : null,
       disc: valid(l.disc) ? null : 'Enter an amount, 0 or more.',
       freight: valid(l.freight) ? null : 'Enter an amount, 0 or more.',
       nrtax: valid(l.nrtax) ? null : 'Enter an amount, 0 or more.',
@@ -136,10 +152,10 @@ export function RecordOfferDrawer({ open, onClose, rfq, jobId, preselectInvite, 
     };
   };
 
+  const bad = rfq.lines.some((rl) => Object.values(lineErrors(rl.id, Number(rl.quantity))).some(Boolean));
   const submit = () => {
     setTried(true);
-    if (!invite) return;
-    const bad = rfq.lines.some((rl) => Object.values(lineErrors(rl.id, Number(rl.quantity))).some(Boolean));
+    if (!req.ok) { req.showAll(); return; }
     if (bad) return;
     const body: OfferLineBody[] = rfq.lines.map((rl) => {
       const l = get(rl.id);
@@ -172,19 +188,20 @@ export function RecordOfferDrawer({ open, onClose, rfq, jobId, preselectInvite, 
       title="Record supplier offer"
       subtitle={sub}
       onSubmit={submit}
+      missing={req.missing}
       footer={(
         <>
           <Button kind="secondary" onClick={onClose} disabled={m.isPending}>Cancel</Button>
-          <Button kind="primary" type="submit" busy={m.isPending} icon={<Ic icon={IconCheck} size={18} />}>Save offer</Button>
+          <Button kind="primary" type="submit" busy={m.isPending} disabled={!req.ok || m.isPending} icon={<Ic icon={IconCheck} size={18} />}>Save offer</Button>
         </>
       )}
     >
       <SelectField
-        label="Supplier *"
+        label="Supplier"
         placeholder={rfq.invites.length ? 'Choose an invited supplier' : 'Invite a supplier first'}
         value={invite}
         onChange={(e) => setInvite(e.target.value)}
-        error={tried && !invite ? (rfq.invites.length ? 'Choose the supplier who quoted.' : 'Invite the supplier on the Suppliers tab first.') : null}
+        {...req.bind('invite')}
       >
         {rfq.invites.map((i) => <option key={i.id} value={i.id}>{i.supplier_name_snapshot}</option>)}
       </SelectField>
@@ -206,13 +223,14 @@ export function RecordOfferDrawer({ open, onClose, rfq, jobId, preselectInvite, 
               <TextInput label="Part number" value={l.part} onChange={(e) => set(rl.id, { part: e.target.value })} />
             </FieldRow>
             <ChoiceChips<Cond>
-              label="Condition *"
+              label="Condition"
+              required
               value={l.cond}
               options={[{ value: 'NEW', label: 'NEW' }, { value: 'REFURBISHED', label: 'REFURBISHED' }, { value: 'OTHER', label: 'OTHER' }]}
               onChange={(v) => set(rl.id, { cond: v })}
             />
             <FieldRow gap={12}>
-              <NumberInput mono="number" label="Unit price (₹) *" value={l.price} onChange={(e) => set(rl.id, { price: e.target.value })} error={er?.price} />
+              <NumberInput mono="number" label="Unit price (₹)" value={l.price} onChange={(e) => set(rl.id, { price: e.target.value })} {...req.bind(`price:${rl.id}`)} error={req.error(`price:${rl.id}`) ?? er?.price} />
               <NumberInput mono="number" label="Discount (₹)" value={l.disc} placeholder="0" onChange={(e) => set(rl.id, { disc: e.target.value })} error={er?.disc} />
             </FieldRow>
             <FieldRow gap={12}>
@@ -246,8 +264,8 @@ export function MarkInvalidDrawer({ open, onClose, rfqId, jobId, line, title, on
 }) {
   const m = useMarkOfferValidity(rfqId, jobId);
   const [reason, setReason] = useState('');
-  const [tried, setTried] = useState(false);
-  useEffect(() => { if (open) { setReason(''); setTried(false); m.reset(); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [open]);
+  const req = useRequired({ reason: { label: 'Reason', value: reason, message: 'Required. Saved with the offer line and shown in comparisons.' } });
+  useEffect(() => { if (open) { setReason(''); req.reset(); m.reset(); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [open]);
   if (!line) return null;
 
   const Fact = ({ label, value }: { label: string; value: string }) => (
@@ -265,15 +283,15 @@ export function MarkInvalidDrawer({ open, onClose, rfqId, jobId, line, title, on
       bodyGap={16}
       title="Mark offer line invalid"
       subtitle={title}
+      missing={req.missing}
       onSubmit={() => {
-        setTried(true);
-        if (!reason.trim()) return;
+        if (!req.ok) { req.showAll(); return; }
         m.mutate({ offerLineId: line.id, body: { valid: false, reason: reason.trim() } }, { onSuccess: (l) => onDone(l, reason.trim()) });
       }}
       footer={(
         <>
           <Button kind="secondary" onClick={onClose} disabled={m.isPending}>Cancel</Button>
-          <Button kind="danger" type="submit" busy={m.isPending} icon={<Ic icon={IconX} size={18} />}>Mark invalid</Button>
+          <Button kind="danger" type="submit" busy={m.isPending} disabled={!req.ok || m.isPending} icon={<Ic icon={IconX} size={18} />}>Mark invalid</Button>
         </>
       )}
     >
@@ -283,11 +301,11 @@ export function MarkInvalidDrawer({ open, onClose, rfqId, jobId, line, title, on
         <Fact label="Delivery" value={line.delivery_days == null ? '—' : `${line.delivery_days} days`} />
       </div>
       <TextInput
-        label="Reason *"
+        label="Reason"
         value={reason}
         onChange={(e) => setReason(e.target.value)}
         helper="Required. Saved with the offer line and shown in comparisons."
-        error={tried && !reason.trim() ? 'Required. Saved with the offer line and shown in comparisons.' : null}
+        {...req.bind('reason')}
         autoFocus
       />
       <FormErrors error={m.error} />

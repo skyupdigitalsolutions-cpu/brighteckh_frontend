@@ -19,6 +19,9 @@
 //   6 Reserve material = GET/POST /jobs/{id}/reservations {stock_recheck_line_id, reserved_quantity}
 // Gaps: D·P8b "Attach PO copy" has no API field (CustomerAuthorityDto has no evidence uri) → GapNote. "SHORT · ON PO"
 // needs a PO ↔ recheck-line link the API doesn't expose → the badge says SHORT only.
+// Mandatory (same as CustomerAuthorityDto + the br05_customer_orders CHECKs): PO / Job Order need the reference; Email needs
+// the sender AND the received-at time (the DB refuses an email authority without it — the field used to say "Optional").
+// Allocation needs an amount above 0. Buttons stay disabled until filled (src/ui/forms/required.tsx).
 import { useState, type ReactNode } from 'react';
 import { IconCheck, IconFilePlus, IconReceipt, IconRefresh, IconSend, IconShieldCheck, IconStack2 } from '@tabler/icons-react';
 import { useMe } from '../../../auth/AuthProvider';
@@ -30,6 +33,7 @@ import { Button, ButtonLink } from '../../../ui/desktop/Button';
 import { Drawer } from '../../../ui/desktop/Drawer';
 import { EmptyState, ErrorState, StateCard, errorBody } from '../../../ui/desktop/States';
 import { FormErrors, GapNote, InlineAlert } from '../../../ui/desktop/Feedback';
+import { MissingFields, RequiredLabel, useRequired } from '../../../ui/forms/required';
 import { useToast } from '../../../ui/desktop/Toast';
 import { Ic, cx, type TablerIcon } from '../../../ui/desktop/Icon';
 import type { Tone } from '../../../lib/tones';
@@ -267,11 +271,17 @@ function RecordAuthorityDrawer({ open, onClose, suggestedPreTax, suggestedTax }:
   const busy = rec.isPending || verify.isPending;
   const isEmail = type === 'EMAIL_AUTHORISATION';
   const bad = (v: string) => v.trim() !== '' && !(Number.isFinite(Number(v)) && Number(v) >= 0);
-  const missing = isEmail ? !sender.trim() : !ref.trim();
+  const refLabel = type === 'CUSTOMER_PO' ? 'Customer PO number' : 'Job order ref';
+  const req = useRequired({
+    ref: { label: refLabel, value: ref, when: !isEmail, message: 'Enter the reference.' },
+    sender: { label: 'Sender email', value: sender, when: isEmail, message: 'Enter who sent the approval.' },
+    receivedAt: { label: 'Received at', value: receivedAt, when: isEmail, message: 'Enter when the approval email arrived.' },
+  });
 
   const save = async (andVerify: boolean) => {
     setTried(true);
-    if (missing || bad(pre) || bad(tax)) return;
+    if (!req.ok) { req.showAll(); return; }
+    if (bad(pre) || bad(tax)) return;
     const a = await rec.mutateAsync({
       authority_type: type,
       ...(isEmail ? { customer_email_sender: sender.trim(), ...(receivedAt ? { customer_email_received_at: new Date(receivedAt).toISOString() } : {}) } : { customer_order_ref: ref.trim() }),
@@ -293,10 +303,11 @@ function RecordAuthorityDrawer({ open, onClose, suggestedPreTax, suggestedTax }:
       title="Record customer authority"
       subtitle="Any one of these authorises the work — they carry equal weight."
       onSubmit={() => { void save(true).catch(() => undefined); }}
+      missing={req.missing}
       footer={(
         <>
-          <Button kind="secondary" disabled={busy} onClick={() => { void save(false).catch(() => undefined); }}>Save as received</Button>
-          <Button kind="primary" type="submit" busy={busy} icon={<Ic icon={IconShieldCheck} size={18} />}>Save &amp; verify</Button>
+          <Button kind="secondary" disabled={busy || !req.ok} onClick={() => { void save(false).catch(() => undefined); }}>Save as received</Button>
+          <Button kind="primary" type="submit" busy={busy} disabled={busy || !req.ok} icon={<Ic icon={IconShieldCheck} size={18} />}>Save &amp; verify</Button>
         </>
       )}
     >
@@ -321,11 +332,11 @@ function RecordAuthorityDrawer({ open, onClose, suggestedPreTax, suggestedTax }:
       </div>
       {isEmail ? (
         <>
-          <CompactField label="Sender email" value={sender} onChange={(e) => setSender(e.target.value)} error={tried && !sender.trim() ? 'Enter who sent the approval.' : null} />
-          <CompactField label="Received at" type="datetime-local" value={receivedAt} onChange={(e) => setReceivedAt(e.target.value)} helper="Optional" />
+          <CompactField label={<RequiredLabel required>Sender email</RequiredLabel>} aria-required value={sender} onChange={(e) => setSender(e.target.value)} onBlur={() => req.touch('sender')} error={req.error('sender')} />
+          <CompactField label={<RequiredLabel required>Received at</RequiredLabel>} aria-required type="datetime-local" value={receivedAt} onChange={(e) => setReceivedAt(e.target.value)} onBlur={() => req.touch('receivedAt')} error={req.error('receivedAt')} />
         </>
       ) : (
-        <CompactField label={type === 'CUSTOMER_PO' ? 'Customer PO number' : 'Job order ref'} value={ref} onChange={(e) => setRef(e.target.value)} error={tried && !ref.trim() ? 'Enter the reference.' : null} />
+        <CompactField label={<RequiredLabel required>{refLabel}</RequiredLabel>} aria-required value={ref} onChange={(e) => setRef(e.target.value)} onBlur={() => req.touch('ref')} error={req.error('ref')} />
       )}
       <CompactField label="Pre-tax total" inputMode="decimal" value={pre} onChange={(e) => setPre(e.target.value)} helper="Must match the accepted quote revision" error={tried && bad(pre) ? 'Enter an amount, 0 or more.' : null} />
       <CompactField label="Tax total" inputMode="decimal" value={tax} onChange={(e) => setTax(e.target.value)} error={tried && bad(tax) ? 'Enter an amount, 0 or more.' : null} />
@@ -345,7 +356,9 @@ function AllocationPanel({ verified, proposed, revisionId, revLabel, suggested }
   const verify = useVerifyOrderAllocation(job.id);
   const [order, setOrder] = useState(verified[0]?.id ?? '');
   const [amount, setAmount] = useState(suggested ?? '');
-  const [tried, setTried] = useState(false);
+  const req = useRequired({
+    amount: { label: 'Allocated pre-tax', value: Number.isFinite(Number(amount)) && Number(amount) > 0 ? amount.trim() : null, message: 'Enter the amount above 0.' },
+  });
   if (proposed) {
     return (
       <Panel title="Verify the order allocation">
@@ -355,7 +368,6 @@ function AllocationPanel({ verified, proposed, revisionId, revLabel, suggested }
       </Panel>
     );
   }
-  const badAmount = !(amount.trim() !== '' && Number.isFinite(Number(amount)) && Number(amount) > 0);
   return (
     <Panel title="Allocate the order to this job">
       {!revisionId ? (
@@ -372,10 +384,11 @@ function AllocationPanel({ verified, proposed, revisionId, revLabel, suggested }
               ))}
             </div>
           </div>
-          <CompactField label="Allocated pre-tax (₹)" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} helper={`Against ${revLabel}`} error={tried && badAmount ? 'Enter the amount above 0.' : null} />
+          <CompactField label={<RequiredLabel required>Allocated pre-tax (₹)</RequiredLabel>} aria-required inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} onBlur={() => req.touch('amount')} helper={`Against ${revLabel}`} error={req.error('amount')} />
           <FormErrors error={create.error} title="The allocation wasn't saved" />
-          <div className="flex">
-            <Button kind="primary" busy={create.isPending} onClick={() => { setTried(true); if (!badAmount && order) create.mutate({ order_id: order, quote_revision_ref_id: revisionId, allocated_pre_tax: Number(amount) }); }}>Allocate to job</Button>
+          <div className="flex items-center gap-[10px]">
+            <Button kind="primary" busy={create.isPending} disabled={!req.ok || !order || create.isPending} onClick={() => { if (!req.ok) { req.showAll(); return; } if (order) create.mutate({ order_id: order, quote_revision_ref_id: revisionId, allocated_pre_tax: Number(amount) }); }}>Allocate to job</Button>
+            <MissingFields missing={req.missing} />
           </div>
         </>
       )}

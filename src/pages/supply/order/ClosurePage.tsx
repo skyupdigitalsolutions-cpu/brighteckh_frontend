@@ -15,7 +15,7 @@ import { apiStatus } from '../../../api/http';
 import { enumLabel, formatDateTime, formatPaise, formatQty, paiseOr0 } from '../../../lib/format';
 import type { Tone } from '../../../lib/tones';
 import {
-  Button, EmptyState, ErrorState, FormErrors, Ic, InlineAlert, PageContent, PageHeader, StateCard, StatusPill, cx, errorBody,
+  Button, EmptyState, ErrorState, FormErrors, Ic, InlineAlert, PageContent, PageHeader, StateCard, StatusPill, cx, errorBody, MissingFields, useRequired,
 } from '../../../ui/desktop';
 import { supplyApi, useOrder, useSalesConfig, useSupplyMutation, type OrderDetail } from '../api';
 import { SupplyTabs } from '../ui';
@@ -63,7 +63,6 @@ function Closure({ order }: { order: OrderDetail }) {
   const ctx = useOrderContext(order);
   const config = useSalesConfig();
   const [reason, setReason] = useState('');
-  const [tried, setTried] = useState(false);
   const [closedNow, setClosedNow] = useState(false);
   const close = useSupplyMutation((r: string) => supplyApi.closeOrder(order.id, r));
 
@@ -87,10 +86,12 @@ function Closure({ order }: { order: OrderDetail }) {
       : policyBlocked ? 'Closure blocked — payment-before-closure not set (Admin › Settings › Policies)'
         : failed > 0 ? `${failed} ${failed === 1 ? 'check' : 'checks'} failed — fix them, then review again` : null;
 
+  // Mandatory (CloseOrderDto + DB): the closure reason.
+  const req = useRequired({ reason: { label: 'Closure reason', value: reason, when: ready, message: 'Give the closure reason.' } });
   const submit = () => {
-    setTried(true);
-    if (!reason.trim() || !ready) return;
-    close.mutate(reason.trim(), { onSuccess: () => { setClosedNow(true); setReason(''); setTried(false); } });
+    if (!req.ok) { req.showAll(); return; }
+    if (!ready) return;
+    close.mutate(reason.trim(), { onSuccess: () => { setClosedNow(true); setReason(''); req.reset(); } });
   };
 
   return (
@@ -133,10 +134,11 @@ function Closure({ order }: { order: OrderDetail }) {
               <LockedNote>Closed orders are read-only.</LockedNote>
             ) : (
               <>
-                {ready && <CompactInput label="Closure reason *" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Delivered, invoiced and paid in full" error={tried && !reason.trim() ? 'Give the closure reason.' : null} />}
+                {ready && <CompactInput label="Closure reason" required value={reason} onChange={(e) => setReason(e.target.value)} onBlur={() => req.touch('reason')} placeholder="e.g. Delivered, invoiced and paid in full" error={req.error('reason')} />}
                 <FormErrors error={close.error} title="The server refused to close the order" />
                 {blockReason ? <ReasonStrip>{blockReason}</ReasonStrip> : <ReasonStrip tone="success">All checks passed (preview)</ReasonStrip>}
-                <Button kind="primary" block disabled={!ready} busy={close.isPending} onClick={submit}>Close order</Button>
+                {ready && <MissingFields missing={req.missing} />}
+                <Button kind="primary" block disabled={!ready || !req.ok} busy={close.isPending} onClick={submit}>Close order</Button>
               </>
             )}
           </Card>

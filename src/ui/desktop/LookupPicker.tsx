@@ -62,7 +62,7 @@ export type LookupSource<T> = {
 // ---------------------------------------------------------------- LookupPicker (combobox)
 export function LookupPicker<T>({
   label, helper, error, placeholder = 'Select…', value, onChange, source, disabled, clearable, className,
-  emptyText, id, autoFocus,
+  emptyText, id, autoFocus, required, onBlur,
 }: {
   label: ReactNode;
   helper?: ReactNode;
@@ -81,6 +81,10 @@ export function LookupPicker<T>({
   emptyText?: ReactNode;
   id?: string;
   autoFocus?: boolean;
+  /** Mandatory: asterisk on the label + aria-required (src/ui/forms/required.tsx). */
+  required?: boolean;
+  /** Called when focus leaves the search box (useRequired's bind() marks the field touched). */
+  onBlur?: () => void;
 }) {
   const auto = useId();
   const fid = id ?? auto;
@@ -178,7 +182,7 @@ export function LookupPicker<T>({
   const noun = source.noun ?? 'results';
 
   return (
-    <Field label={label} helper={helper} error={error} htmlFor={fid} className={className}>
+    <Field label={label} helper={helper} error={error} htmlFor={fid} className={className} required={required}>
       <div
         ref={boxRef}
         className={cx(boxState(!!error, disabled), open && 'ring-inside-brand', !disabled && 'cursor-text')}
@@ -198,6 +202,7 @@ export function LookupPicker<T>({
           aria-autocomplete="list"
           aria-activedescendant={activeId}
           aria-invalid={!!error || undefined}
+          aria-required={required || (typeof label === 'string' && /\s\*$/.test(label)) || undefined}
           autoComplete="off"
           autoFocus={autoFocus}
           disabled={disabled}
@@ -214,6 +219,7 @@ export function LookupPicker<T>({
             setActive(0);
           }}
           onKeyDown={onKey}
+          onBlur={() => onBlur?.()}
           className={cx(
             'min-w-0 flex-1 bg-transparent text-[14px] leading-[20px] text-fg placeholder:text-fg-muted focus:outline-none disabled:text-fg-disabled',
             !open && !selectedRow && value && 'text-fg-muted',
@@ -239,7 +245,7 @@ export function LookupPicker<T>({
           <div
             role="listbox"
             id={listId}
-            aria-label={typeof label === 'string' ? label : undefined}
+            aria-label={typeof label === 'string' ? label.replace(/\s*\*$/, '') : undefined}
             className="glass-strong flex max-h-[296px] flex-col items-stretch gap-[2px] overflow-y-auto rounded-t-chip p-[8px] shadow-menu"
           >
             {!canSearch ? (

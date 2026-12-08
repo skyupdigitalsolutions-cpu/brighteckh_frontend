@@ -25,14 +25,14 @@ import { useRef, useState, type ReactNode } from 'react';
 import { IconCheck, IconShieldCheck, IconShoppingCart, IconStack2, IconX } from '@tabler/icons-react';
 import { apiStatus } from '../../../api/http';
 import { formatDate, formatDateTime, formatPaise, formatQty } from '../../../lib/format';
-import { Button, Drawer, FormErrors, GapNote, Ic, InlineAlert, LookupPicker } from '../../../ui/desktop';
+import { Button, Drawer, FormErrors, GapNote, Ic, InlineAlert, LookupPicker, useRequired } from '../../../ui/desktop';
 import { employeeSource } from '../../purchase/api';
 import {
   ADVANCE_KINDS, newIdempotencyKey, supplyApi, useSalesConfig, useSupplyMutation,
   type AdvanceKind, type Authorisation, type ChangeRequest, type OrderDetail, type OrderLine, type Reservation, type SourcingBody,
 } from '../api';
 import { lineLabel, num, rupeesToPaise, type Item } from './data';
-import { Chips, CompactInput, EvidenceUpload, KVBox, OpenQuestion, ReasonStrip, Row2 } from './ui';
+import { Chips, CompactInput, EvidenceUpload, KVBox, OpenQuestion, Row2 } from './ui';
 import { useEvidence } from './evidence';
 
 type Done = (title: string, body: string) => void;
@@ -90,7 +90,8 @@ export function VerifyDrawer({ open, onClose, order, subtitle, customer, revisio
       <CheckRow>PO prices match the issued revision{revisionNo != null ? ` (r${revisionNo})` : ''}</CheckRow>
       {pending.length > 1 ? (
         <Chips
-          label="Evidence to verify *"
+          label="Evidence to verify"
+          required
           options={pending.map((a) => a.id)}
           value={chosen?.id ?? null}
           onChange={setPick}
@@ -115,25 +116,25 @@ export function PaymentTermsDrawer({ open, onClose, order, subtitle, onDone }: {
   const [kind, setKind] = useState<AdvanceKind | null>(null);
   const [amount, setAmount] = useState('');
   const [pct, setPct] = useState('');
-  const [tried, setTried] = useState(false);
   const ev = useEvidence();
   const m = useSupplyMutation((b: Parameters<typeof supplyApi.recordPaymentTerms>[1]) => supplyApi.recordPaymentTerms(order.id, b));
-  const reset = () => { setKind(null); setAmount(''); setPct(''); setTried(false); ev.clear(); m.reset(); };
-  const close = () => { reset(); onClose(); };
 
   const needsAmount = kind !== null && kind !== 'NOT_REQUIRED';
   const paise = rupeesToPaise(amount);
   const p = Number(pct);
-  const errs = {
-    kind: !kind ? 'Choose the advance the customer accepted.' : null,
-    amount: needsAmount && (paise === null || paise < 1) ? 'Enter the advance in rupees, e.g. 25000 or 25000.50.' : null,
-    pct: kind === 'PERCENTAGE' && (!pct.trim() || !(p > 0 && p <= 100)) ? 'Enter a % between 0 and 100.' : null,
-    ev: !ev.uri ? (ev.busy ? 'Wait for the upload to finish.' : 'Attach the accepted terms (quote acceptance / PO terms).') : null,
-  };
+  // Mandatory (PaymentTermsDto + DB CHECKs): advance kind + accepted-terms evidence; the amount unless NOT REQUIRED; the %
+  // for PERCENTAGE.
+  const req = useRequired({
+    kind: { label: 'Advance', value: kind, message: 'Choose the advance the customer accepted.' },
+    amount: { label: 'Advance amount', value: paise !== null && paise >= 1 ? paise : null, when: needsAmount, message: 'Enter the advance in rupees, e.g. 25000 or 25000.50.' },
+    pct: { label: 'Percent of order', value: pct.trim() && p > 0 && p <= 100 ? p : null, when: kind === 'PERCENTAGE', message: 'Enter a % between 0 and 100.' },
+    ev: { label: 'Accepted terms evidence', value: ev.uri, message: ev.busy ? 'Wait for the upload to finish.' : 'Attach the accepted terms (quote acceptance / PO terms).' },
+  });
+  const reset = () => { setKind(null); setAmount(''); setPct(''); req.reset(); ev.clear(); m.reset(); };
+  const close = () => { reset(); onClose(); };
 
   const submit = () => {
-    setTried(true);
-    if (errs.kind || errs.amount || errs.pct || errs.ev) return;
+    if (!req.ok) { req.showAll(); return; }
     m.mutate({
       advance_kind: kind!,
       accepted_terms_evidence_uri: ev.uri!,
@@ -159,23 +160,24 @@ export function PaymentTermsDrawer({ open, onClose, order, subtitle, onDone }: {
       title="Payment terms"
       subtitle={subtitle}
       onSubmit={submit}
+      missing={req.missing}
       footer={(
         <>
           <Button kind="secondary" onClick={close} disabled={m.isPending}>Cancel</Button>
-          <Button kind="primary" type="submit" busy={m.isPending} disabled={ev.busy} icon={<Ic icon={IconCheck} size={18} />}>Save terms</Button>
+          <Button kind="primary" type="submit" busy={m.isPending} disabled={!req.ok || ev.busy} icon={<Ic icon={IconCheck} size={18} />}>Save terms</Button>
         </>
       )}
     >
-      <Chips label="Advance *" options={ADVANCE_KINDS} value={kind} onChange={setKind} error={tried ? errs.kind : null} />
+      <Chips label="Advance" required options={ADVANCE_KINDS} value={kind} onChange={setKind} error={req.error('kind')} />
       {needsAmount && (
         <Row2>
-          <CompactInput label="Advance amount (₹) *" inputMode="decimal" mono value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="25,000" error={tried ? errs.amount : null} />
+          <CompactInput label="Advance amount (₹)" required inputMode="decimal" mono value={amount} onChange={(e) => setAmount(e.target.value)} onBlur={() => req.touch('amount')} placeholder="25,000" error={req.error('amount')} />
           {kind === 'PERCENTAGE'
-            ? <CompactInput label="Percent of order *" inputMode="decimal" mono value={pct} onChange={(e) => setPct(e.target.value)} placeholder="30" error={tried ? errs.pct : null} helper="Recorded as stated in the terms; not used to compute." />
+            ? <CompactInput label="Percent of order" required inputMode="decimal" mono value={pct} onChange={(e) => setPct(e.target.value)} onBlur={() => req.touch('pct')} placeholder="30" error={req.error('pct')} helper="Recorded as stated in the terms; not used to compute." />
             : <div />}
         </Row2>
       )}
-      <EvidenceUpload label="Accepted terms evidence *" prompt="Attach the accepted terms (image or PDF)" evidence={ev} error={tried ? errs.ev : null} />
+      <EvidenceUpload label="Accepted terms evidence" required prompt="Attach the accepted terms (image or PDF)" evidence={ev} error={req.error('ev')} />
       <GapNote code="API">Balance terms (e.g. “30 days from invoice”) have no field in the payment-terms API. The order keeps the quote’s payment terms snapshot.</GapNote>
       <InlineAlert tone="neutral" title="If an advance is required">Finance confirms it against a customer payment receipt.</InlineAlert>
       <AdvancePolicyNote />
@@ -207,23 +209,24 @@ export function ReserveDrawer({ open, onClose, order, line, items, onDone, onSou
 }) {
   const pending = num(line?.reservation_pending_qty);
   const [qty, setQty] = useState('');
-  const [tried, setTried] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   // One Idempotency-Key per user click: a re-click after a network failure (no server answer) reuses it, so the server can't
   // reserve twice; any server answer (success or refusal) ends that attempt.
   const attempt = useRef<{ key: string; qty: number } | null>(null);
   const m = useSupplyMutation((v: { qty: number; key: string }) => supplyApi.reserve(line!.sales_order_line_id!, v.qty, v.key));
-  const reset = () => { setQty(''); setTried(false); setFailed(null); attempt.current = null; m.reset(); };
+  const q = Number(qty || String(pending));
+  // Mandatory (ReserveDto): qty > 0 (empty = the line's reservation pending, shown as the placeholder).
+  const req = useRequired({ qty: { label: 'Reserve qty', value: q > 0 ? q : null, message: 'Enter a quantity above 0.' } });
+  const reset = () => { setQty(''); req.reset(); setFailed(null); attempt.current = null; m.reset(); };
   const close = () => { reset(); onClose(); };
   if (!line) return null;
 
   const uom = line.uom;
-  const q = Number(qty || String(pending));
-  const err = !(q > 0) ? 'Enter a quantity above 0.' : q > pending ? `Max ${formatQty(String(pending), uom)} — the line’s reservation pending.` : null;
+  const err = req.error('qty') ?? (q > pending ? `Max ${formatQty(String(pending), uom)} — the line’s reservation pending.` : null);
   const label = lineLabel(line, items);
 
   const submit = () => {
-    setTried(true);
+    if (!req.ok) { req.showAll(); return; }
     if (err) return;
     if (!attempt.current || attempt.current.qty !== q) attempt.current = { key: newIdempotencyKey(), qty: q };
     const key = attempt.current.key;
@@ -251,10 +254,11 @@ export function ReserveDrawer({ open, onClose, order, line, items, onDone, onSou
       title="Reserve stock"
       subtitle={`${order.sales_order_number ?? 'Draft'} · ${label}`}
       onSubmit={submit}
+      missing={req.missing}
       footer={(
         <>
           <Button kind="secondary" onClick={close} disabled={m.isPending}>Cancel</Button>
-          <Button kind="primary" type="submit" busy={m.isPending} icon={<Ic icon={IconStack2} size={18} />}>
+          <Button kind="primary" type="submit" busy={m.isPending} disabled={!req.ok || q > pending} icon={<Ic icon={IconStack2} size={18} />}>
             Reserve {q > 0 ? formatQty(String(q), uom) : ''}
           </Button>
         </>
@@ -268,13 +272,15 @@ export function ReserveDrawer({ open, onClose, order, line, items, onDone, onSou
       ]} />
       <GapNote code="API">MAIN STORE allocatable stock has no read endpoint here. The server checks the live ledger when you reserve and refuses a shortfall.</GapNote>
       <CompactInput
-        label="Reserve qty *"
+        label="Reserve qty"
+        required
         inputMode="decimal"
         mono
         value={qty}
         placeholder={formatQty(String(pending))}
         onChange={(e) => { setQty(e.target.value.replace(/[^\d.]/g, '')); setFailed(null); }}
-        error={tried ? err : refused ? 'The ledger has less allocatable in MAIN STORE' : null}
+        onBlur={() => req.touch('qty')}
+        error={err ?? (refused ? 'The ledger has less allocatable in MAIN STORE' : null)}
         helper={`Max ${formatQty(String(pending), uom)} — MAIN STORE only. Other locations are never used.`}
       />
       {!refused && !err && shortfall > 0 && (
@@ -330,7 +336,8 @@ export function ReleaseDrawer({ open, onClose, order, line, items, reservations,
     >
       {reservations.length > 1 && (
         <Chips
-          label="Reservation *"
+          label="Reservation"
+          required
           options={reservations.map((r) => r.id)}
           value={chosen?.id ?? null}
           onChange={setPick}
@@ -358,7 +365,6 @@ export function SourcingDrawer({ open, onClose, order, line, items, initialQty, 
   const [qty, setQty] = useState('');
   const [md, setMd] = useState<string | null>(null);
   const [mdAt, setMdAt] = useState(todayIso());
-  const [tried, setTried] = useState(false);
   const offerEv = useEvidence();
   const compEv = useEvidence();
   const mdEv = useEvidence();
@@ -371,8 +377,24 @@ export function SourcingDrawer({ open, onClose, order, line, items, initialQty, 
       return { auth, po: null, poError: e };
     }
   });
+  const q = Number(qty || String(initialQty));
+  const nonL1 = rank !== '1';
+  const unit = Number(price.replace(/,/g, ''));
+  const priceOk = !!price.trim() && unit >= 0 && /^\d+(\.\d+)?$/.test(price.replace(/,/g, '').trim());
+  // Mandatory (CreateSalesSourcingDto + DB CHECKs): supplier, unit price, rank, qty, supplier offer + comparison evidence;
+  // a non-L1 rank also needs the MD approver, date and approval evidence.
+  const req = useRequired({
+    supplier: { label: 'Supplier', value: supplier, message: 'Enter the supplier.' },
+    price: { label: 'Unit price', value: priceOk ? unit : null, message: 'Enter the supplier unit price in ₹.' },
+    qty: { label: 'Qty to source', value: q >= 1 ? q : null, message: 'Enter at least 1.' },
+    offer: { label: 'Supplier offer', value: offerEv.uri, message: 'Attach the supplier offer.' },
+    comp: { label: 'Comparison evidence', value: compEv.uri, message: 'Attach the comparison (L1 / L2 / L3).' },
+    md: { label: 'MD approved by', value: md, when: nonL1, message: 'Choose who gave the MD approval.' },
+    mdAt: { label: 'MD approved on', value: mdAt, when: nonL1, message: 'Enter the MD approval date.' },
+    mdEv: { label: 'MD approval evidence', value: mdEv.uri, when: nonL1, message: 'Attach the MD’s approval.' },
+  });
   const reset = () => {
-    setSupplier(''); setPrice(''); setRank('1'); setQty(''); setMd(null); setMdAt(todayIso()); setTried(false);
+    setSupplier(''); setPrice(''); setRank('1'); setQty(''); setMd(null); setMdAt(todayIso()); req.reset();
     offerEv.clear(); compEv.clear(); mdEv.clear(); m.reset();
   };
   const close = () => { reset(); onClose(); };
@@ -380,22 +402,11 @@ export function SourcingDrawer({ open, onClose, order, line, items, initialQty, 
 
   const uom = line.uom;
   const label = lineLabel(line, items);
-  const q = Number(qty || String(initialQty));
-  const nonL1 = rank !== '1';
-  const unit = Number(price.replace(/,/g, ''));
-  const mdMissing = nonL1 && (!md || !mdAt || !mdEv.uri);
-  const errs = {
-    supplier: !supplier.trim() ? 'Enter the supplier.' : null,
-    price: !price.trim() || !(unit >= 0) || !/^\d+(\.\d+)?$/.test(price.replace(/,/g, '').trim()) ? 'Enter the supplier unit price in ₹.' : null,
-    qty: !(q >= 1) ? 'Enter at least 1.' : null,
-    offer: !offerEv.uri ? 'Attach the supplier offer.' : null,
-    comp: !compEv.uri ? 'Attach the comparison (L1 / L2 / L3).' : null,
-  };
   const uploading = offerEv.busy || compEv.busy || mdEv.busy;
 
   const submit = () => {
-    setTried(true);
-    if (Object.values(errs).some(Boolean) || mdMissing || uploading) return;
+    if (!req.ok) { req.showAll(); return; }
+    if (uploading) return;
     m.mutate({
       quantity: q,
       supplier_name: supplier.trim(),
@@ -445,36 +456,32 @@ export function SourcingDrawer({ open, onClose, order, line, items, initialQty, 
       title="Authorise sourcing"
       subtitle={`${order.sales_order_number ?? ''} · ${label} · shortfall ${formatQty(String(initialQty), uom)}`}
       onSubmit={submit}
-      footer={mdMissing ? (
-        <div className="flex w-full flex-col gap-[12px]">
-          <ReasonStrip>MD evidence required for a non-L1 offer</ReasonStrip>
-          <Button kind="primary" block disabled>Authorise &amp; raise PO</Button>
-        </div>
-      ) : (
+      missing={req.missing}
+      footer={(
         <>
           <Button kind="secondary" onClick={close} disabled={m.isPending}>Cancel</Button>
-          <Button kind="primary" type="submit" busy={m.isPending} disabled={uploading} icon={<Ic icon={IconShoppingCart} size={18} />}>Authorise &amp; raise PO</Button>
+          <Button kind="primary" type="submit" busy={m.isPending} disabled={!req.ok || uploading} icon={<Ic icon={IconShoppingCart} size={18} />}>Authorise &amp; raise PO</Button>
         </>
       )}
     >
       <p className="w-full text-[14px] font-medium leading-[20px] text-fg">Supplier offer (Purchase only)</p>
       <GapNote code="API">No offer-comparison read exists for a sales line: enter the chosen offer and attach the supplier offer and the comparison.</GapNote>
       <Row2>
-        <CompactInput label="Supplier *" value={supplier} maxLength={200} onChange={(e) => setSupplier(e.target.value)} placeholder="Supplier name" error={tried ? errs.supplier : null} />
-        <CompactInput label="Unit price (₹) *" inputMode="decimal" mono value={price} onChange={(e) => setPrice(e.target.value)} placeholder="17,064.00" error={tried ? errs.price : null} />
+        <CompactInput label="Supplier" required value={supplier} maxLength={200} onChange={(e) => setSupplier(e.target.value)} onBlur={() => req.touch('supplier')} placeholder="Supplier name" error={req.error('supplier')} />
+        <CompactInput label="Unit price (₹)" required inputMode="decimal" mono value={price} onChange={(e) => setPrice(e.target.value)} onBlur={() => req.touch('price')} placeholder="17,064.00" error={req.error('price')} />
       </Row2>
       <Row2>
-        <Chips label="Rank selected *" options={RANKS} value={rank} onChange={setRank} format={(v) => `L${v}`} />
-        <CompactInput label="Qty to source *" inputMode="decimal" mono value={qty} placeholder={formatQty(String(initialQty))} onChange={(e) => setQty(e.target.value.replace(/[^\d.]/g, ''))} error={tried ? errs.qty : null} helper={uom ? `In ${uom}` : undefined} />
+        <Chips label="Rank selected" required options={RANKS} value={rank} onChange={setRank} format={(v) => `L${v}`} />
+        <CompactInput label="Qty to source" required inputMode="decimal" mono value={qty} placeholder={formatQty(String(initialQty))} onChange={(e) => setQty(e.target.value.replace(/[^\d.]/g, ''))} onBlur={() => req.touch('qty')} error={req.error('qty')} helper={uom ? `In ${uom}` : undefined} />
       </Row2>
-      <EvidenceUpload label="Supplier offer *" prompt="Attach the supplier’s offer" evidence={offerEv} error={tried ? errs.offer : null} />
-      <EvidenceUpload label="Comparison evidence *" prompt="Attach the offer comparison (L1 / L2 / L3)" evidence={compEv} error={tried ? errs.comp : null} />
+      <EvidenceUpload label="Supplier offer" required prompt="Attach the supplier’s offer" evidence={offerEv} error={req.error('offer')} />
+      <EvidenceUpload label="Comparison evidence" required prompt="Attach the offer comparison (L1 / L2 / L3)" evidence={compEv} error={req.error('comp')} />
       {nonL1 ? (
         <>
           <InlineAlert tone="blocked" title="Not the L1 offer">Choosing L{rank} needs MD approval evidence.</InlineAlert>
-          <LookupPicker label="MD approved by *" placeholder="Select the approver" value={md} onChange={(id) => setMd(id)} source={employeeSource()} />
-          <CompactInput label="MD approved on *" type="date" value={mdAt} max={todayIso()} onChange={(e) => setMdAt(e.target.value)} />
-          <EvidenceUpload label="MD approval evidence *" prompt="Attach the MD’s approval (email / signed note)" evidence={mdEv} />
+          <LookupPicker label="MD approved by" placeholder="Select the approver" value={md} onChange={(id) => setMd(id)} source={employeeSource()} {...req.bind('md')} />
+          <CompactInput label="MD approved on" required type="date" value={mdAt} max={todayIso()} onChange={(e) => setMdAt(e.target.value)} onBlur={() => req.touch('mdAt')} error={req.error('mdAt')} />
+          <EvidenceUpload label="MD approval evidence" required prompt="Attach the MD’s approval (email / signed note)" evidence={mdEv} error={req.error('mdEv')} />
           <OpenQuestion>G23 · CLIENT-UNCONFIRMED — how MD evidence for a non-L1 offer is captured (document upload vs MD approval in the app) is not decided. The API takes an approver, a date and an evidence file.</OpenQuestion>
         </>
       ) : (
@@ -491,18 +498,18 @@ export function DecideChangeDrawer({ open, onClose, order, request, items, onDon
 }) {
   const [decision, setDecision] = useState<'APPROVED' | 'REJECTED' | null>(null);
   const [note, setNote] = useState('');
-  const [tried, setTried] = useState(false);
   const m = useSupplyMutation((v: { id: string; decision: 'APPROVED' | 'REJECTED'; note: string }) =>
     supplyApi.decideChangeRequest(v.id, { decision: v.decision, ...(v.note ? { decision_note: v.note } : {}) }));
-  const reset = () => { setDecision(null); setNote(''); setTried(false); m.reset(); };
+  // Mandatory (DecideChangeRequestDto): the decision. The note stays optional.
+  const req = useRequired({ decision: { label: 'Decision', value: decision, message: 'Choose a decision.' } });
+  const reset = () => { setDecision(null); setNote(''); req.reset(); m.reset(); };
   const close = () => { reset(); onClose(); };
   if (!request) return null;
   const line = order.lines.find((l) => l.sales_order_line_id === request.sales_order_line_id);
   const lineText = line ? lineLabel(line, items) : 'Whole order';
 
   const submit = () => {
-    setTried(true);
-    if (!decision) return;
+    if (!req.ok || !decision) { req.showAll(); return; }
     m.mutate({ id: request.id, decision, note: note.trim() }, {
       onSuccess: (r) => {
         reset();
@@ -527,10 +534,11 @@ export function DecideChangeDrawer({ open, onClose, order, request, items, onDon
       title="Decide change request"
       subtitle={`${order.sales_order_number ?? ''} · ${request.change_kind.replace(/_/g, ' ')} · ${lineText}`}
       onSubmit={submit}
+      missing={req.missing}
       footer={(
         <>
           <Button kind="secondary" onClick={close} disabled={m.isPending}>Cancel</Button>
-          <Button kind="primary" type="submit" busy={m.isPending} icon={<Ic icon={IconCheck} size={18} />}>Save decision</Button>
+          <Button kind="primary" type="submit" busy={m.isPending} disabled={!req.ok} icon={<Ic icon={IconCheck} size={18} />}>Save decision</Button>
         </>
       )}
     >
@@ -539,7 +547,7 @@ export function DecideChangeDrawer({ open, onClose, order, request, items, onDon
         { label: 'Reason', value: request.reason },
         ...(request.financial_impact_description ? [{ label: 'Financial impact', value: request.financial_impact_description }] : []),
       ]} />
-      <Chips label="Decision *" options={['APPROVED', 'REJECTED'] as const} value={decision} onChange={setDecision} error={tried && !decision ? 'Choose a decision.' : null} />
+      <Chips label="Decision" required options={['APPROVED', 'REJECTED'] as const} value={decision} onChange={setDecision} error={req.error('decision')} />
       <CompactInput label="Note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Why — recorded with the decision" />
       <InlineAlert tone="neutral" title="What a decision does">
         Only an APPROVED CANCELLATION changes data (the line / order is cancelled if nothing is shipped, invoiced, reserved or on a PO). Other kinds record the decision; make the agreed change through the normal flow.

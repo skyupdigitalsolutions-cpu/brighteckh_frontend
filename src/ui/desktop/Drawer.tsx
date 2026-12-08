@@ -15,8 +15,9 @@ import { createPortal } from 'react-dom';
 import { IconX } from '@tabler/icons-react';
 import { cx, Ic } from './Icon';
 import { Scrim, useDismiss } from './Popover';
+import { MissingFields } from '../forms/required';
 
-export function Drawer({ open, onClose, title, subtitle, children, footer, onSubmit, width, busy, variant = 'default', bodyGap = 18 }: {
+export function Drawer({ open, onClose, title, subtitle, children, footer, onSubmit, width, busy, variant = 'default', bodyGap = 18, missing }: {
   open: boolean;
   onClose: () => void;
   title: ReactNode;
@@ -24,6 +25,8 @@ export function Drawer({ open, onClose, title, subtitle, children, footer, onSub
   children: ReactNode;
   /** Footer buttons. When `onSubmit` is set the drawer is a <form>; give the primary button type="submit". */
   footer?: ReactNode;
+  /** Mandatory fields still empty (useRequired().missing): shown as "Still needed: …" above the footer buttons. */
+  missing?: string[];
   onSubmit?: () => void;
   width?: number;
   /** While true, Escape / scrim clicks don't close (a mutation is in flight). */
@@ -69,12 +72,17 @@ export function Drawer({ open, onClose, title, subtitle, children, footer, onSub
       >
         {children}
       </div>
+      {footer && missing && missing.length > 0 && (
+        <div className={cx('w-full shrink-0 border-t border-line pt-[12px]', side ? 'px-[24px]' : 'px-[28px]')}>
+          <MissingFields missing={missing} />
+        </div>
+      )}
       {footer && (side ? (
-        <div className="flex w-full shrink-0 flex-col items-start gap-[12px] overflow-clip border-t border-line px-[24px] pb-[24px] pt-[16px]">
+        <div className={cx('flex w-full shrink-0 flex-col items-start gap-[12px] overflow-clip px-[24px] pb-[24px]', missing?.length ? 'pt-[10px]' : 'border-t border-line pt-[16px]')}>
           {footer}
         </div>
       ) : (
-        <div className="flex w-full shrink-0 items-start gap-[12px] overflow-clip border-t border-line px-[28px] pb-[28px] pt-[20px] [&>*]:min-w-px [&>*]:flex-1">
+        <div className={cx('flex w-full shrink-0 items-start gap-[12px] overflow-clip px-[28px] pb-[28px] [&>*]:min-w-px [&>*]:flex-1', missing?.length ? 'pt-[10px]' : 'border-t border-line pt-[20px]')}>
           {footer}
         </div>
       ))}

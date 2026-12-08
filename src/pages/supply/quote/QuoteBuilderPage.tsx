@@ -175,7 +175,7 @@ function TermsCard({ rev }: { rev: QuoteRevision }) {
     <DetailCard className="w-full shrink-0">
       <CardHead title="Revision terms">{locked && <Ic icon={IconLock} size={18} className="text-fg-2" />}</CardHead>
       <div className="flex w-full items-start gap-[12px] [&>*]:min-w-px [&>*]:flex-1">
-        <ReadOnlyField label="Valid until *" value={formatDate(rev.validity_until)} />
+        <ReadOnlyField label="Valid until" value={formatDate(rev.validity_until)} />
         <ReadOnlyField label="Payment terms" value={rev.payment_terms_snapshot ?? ''} />
         <ReadOnlyField label="Delivery terms" value={rev.delivery_terms_snapshot ?? ''} />
         <ReadOnlyField label="Warranty" value={rev.warranty_terms_snapshot ?? ''} />

@@ -50,12 +50,12 @@ test('2 · Sales order: quote → order → receive → product invoice', {
     await go(sales, '/s/enquiries');
     await S.getByRole('button', { name: 'New enquiry' }).click();
     const d = drawer(S, 'New enquiry');
-    await pickOption(d, S, 'Customer *', cust.customer_name, cust.customer_name);
+    await pickOption(d, S, 'Customer', cust.customer_name, cust.customer_name);
     await d.getByRole('radio', { name: 'EMAIL' }).click();
-    await d.getByLabel('Enquiry details *').fill(`Need ${QTY} drive capacitors · ${RUN}`);
+    await d.getByLabel('Enquiry details', { exact: true }).fill(`Need ${QTY} drive capacitors · ${RUN}`);
     await d.getByRole('button', { name: 'Add line' }).click();
     await pickOption(d, S, 'Catalogue item', item.standard_name, item.item_code);
-    await d.getByLabel('Qty *').fill(String(QTY));
+    await d.getByLabel('Qty', { exact: true }).fill(String(QTY));
     await d.getByRole('radio', { name: 'NEW' }).click();
     await d.getByRole('button', { name: 'Add line' }).click();
     await expect(d.getByText(item.item_code)).toBeVisible();
@@ -70,8 +70,8 @@ test('2 · Sales order: quote → order → receive → product invoice', {
     await P.getByRole('button', { name: 'Start quote' }).click();
     const d = drawer(P, 'Start quote');
     // handoff: the enquiry Sales just registered is in Purchase's "RECEIVED enquiries" list
-    await pickOption(d, P, 'Enquiry *', enquiryNo, enquiryNo);
-    await d.getByLabel('Valid until *').fill(plusDaysIst(30));
+    await pickOption(d, P, 'Enquiry', enquiryNo, enquiryNo);
+    await d.getByLabel('Valid until', { exact: true }).fill(plusDaysIst(30));
     await d.getByLabel('Payment terms').fill('30 days from invoice');
     await d.getByLabel('Tax terms').fill('GST extra as applicable');
     await d.getByRole('button', { name: 'Start quote' }).click();
@@ -84,11 +84,11 @@ test('2 · Sales order: quote → order → receive → product invoice', {
   await step(pur, `prices the line (${QTY} × ${rupees(UNIT_PAISE)}) and issues revision 0`, async () => {
     await P.getByRole('button', { name: 'Add line' }).click();
     const d = drawer(P, 'Add quote line');
-    await pickOption(d, P, 'Item (catalogue) *', item.standard_name, item.item_code);
+    await pickOption(d, P, 'Item (catalogue)', item.standard_name, item.item_code);
     await d.getByLabel('Manufacturer').fill('Flow Mfr');
     await d.getByRole('radio', { name: 'NEW' }).click();
-    await d.getByLabel('Qty *').fill(String(QTY));
-    await d.getByLabel('Unit price (₹) *').fill('12,450.00');
+    await d.getByLabel('Qty', { exact: true }).fill(String(QTY));
+    await d.getByLabel('Unit price (₹)', { exact: true }).fill('12,450.00');
     await d.getByRole('button', { name: 'Add line' }).click();
     await expect(d).toHaveCount(0);
     await expect(P.getByText(rupees(TAXABLE)).first()).toBeVisible();
@@ -111,7 +111,7 @@ test('2 · Sales order: quote → order → receive → product invoice', {
     await S.getByRole('button', { name: 'Send to customer' }).click();
     let d = drawer(S, 'Send quote');
     await d.getByRole('radio', { name: 'EMAIL' }).click();
-    await d.getByLabel('Recipient *').fill('buyer@flow-customer.example');
+    await d.getByLabel('Recipient', { exact: true }).fill('buyer@flow-customer.example');
     await d.getByRole('button', { name: 'Send & log' }).click();
     await expect(d).toHaveCount(0);
     await S.getByRole('button', { name: 'Record response' }).click();
@@ -133,7 +133,7 @@ test('2 · Sales order: quote → order → receive → product invoice', {
     orderId = S.url().split('/').pop()!;
     await S.getByRole('button', { name: 'Attach', exact: true }).click();
     const a = drawer(S, 'Attach authorisation');
-    await a.getByLabel('Reference *').fill(custRef);
+    await a.getByLabel('Reference', { exact: true }).fill(custRef);
     await attachPng(S, a.locator('input[type=file]'), 'customer-po.png');
     await a.getByRole('button', { name: 'Attach', exact: true }).click();
     await expect(a).toHaveCount(0);
@@ -285,9 +285,9 @@ test('2 · Sales order: quote → order → receive → product invoice', {
     const d = drawer(P, 'New outward');
     await expect(d.getByRole('checkbox').filter({ hasText: String(QTY) })).toHaveAttribute('aria-checked', 'true');
     await d.getByRole('radio', { name: 'COURIER' }).click();
-    await d.getByLabel('Recipient *').fill('Stores, Flow Customer');
-    await d.getByLabel('Carrier *').fill('Flow Courier');
-    await d.getByLabel('Destination address *').fill('Flow customer site, Peenya, Bengaluru');
+    await d.getByLabel('Recipient', { exact: true }).fill('Stores, Flow Customer');
+    await d.getByLabel('Carrier', { exact: true }).fill('Flow Courier');
+    await d.getByLabel('Destination address', { exact: true }).fill('Flow customer site, Peenya, Bengaluru');
     await d.getByRole('button', { name: 'Create draft outward' }).click();
     await expect(P).toHaveURL(/\/p\/supply\/outwards\/[0-9a-f-]{36}$/);
     outwardId = P.url().split('/').pop()!;

@@ -9,7 +9,7 @@ import { useMe } from '../../../auth/AuthProvider';
 import { formatDateTime } from '../../../lib/format';
 import {
   Button, Drawer, EmptyState, ErrorState, FormErrors, Ic, InlineAlert, PageContent, PageHeader, SelectField, SkeletonRows,
-  StateCard, TD, TH, THead, TR, TableCard, TextAreaField, errorBody, useToast,
+  StateCard, TD, TH, THead, TR, TableCard, TextAreaField, errorBody, useRequired, useToast,
 } from '../../../ui/desktop';
 import {
   useActivateBinding, useBindings, useCatalogue, useCreateBinding, useEmployees, useRevokeBinding,
@@ -114,11 +114,16 @@ function CreateBindingDrawer({ open, onClose }: { open: boolean; onClose: () => 
   const options = useMemo(() => (emps.data ?? []).filter((e) => e.id !== me.id && e.bindable_role_codes.length > 0), [emps.data, me.id]);
   const emp = options.find((e) => e.id === employeeId);
   const roles = emp?.bindable_role_codes ?? [];
-  const close = () => { setEmployeeId(''); setRole(''); setNote(''); create.reset(); onClose(); };
-  const submit = () => create.mutate(
+  // Employee + MIS role are mandatory (CreateBindingDto); the note stays optional.
+  const req = useRequired({
+    employee: { label: 'Employee', value: employeeId, message: 'Choose the employee' },
+    role: { label: 'MIS role', value: role, message: 'Choose the MIS role' },
+  });
+  const close = () => { setEmployeeId(''); setRole(''); setNote(''); create.reset(); req.reset(); onClose(); };
+  const submit = () => (!req.ok ? req.showAll() : create.mutate(
     { employee_id: employeeId, role_code: role as BrRoleCode, ...(note.trim() ? { note: note.trim() } : {}) },
     { onSuccess: () => { toast({ tone: 'success', title: 'Binding created · INACTIVE', body: 'Activate it from the list when ready.' }); close(); } },
-  );
+  ));
   return (
     <Drawer
       open={open}
@@ -127,17 +132,18 @@ function CreateBindingDrawer({ open, onClose }: { open: boolean; onClose: () => 
       title="New role binding"
       subtitle="Starts INACTIVE · activate it separately"
       onSubmit={submit}
+      missing={req.missing}
       footer={<>
         <Button kind="secondary" onClick={close} disabled={create.isPending}>Cancel</Button>
-        <Button type="submit" disabled={!employeeId || !role} busy={create.isPending}>Create binding</Button>
+        <Button type="submit" disabled={!req.ok} busy={create.isPending}>Create binding</Button>
       </>}
     >
       {emps.isError ? <FormErrors error={emps.error} title="Couldn't load employees" /> : (
-        <SelectField label="Employee" value={employeeId} placeholder={emps.isPending ? 'Loading…' : 'Choose an employee'} onChange={(e) => { setEmployeeId(e.target.value); setRole(''); }}>
+        <SelectField label="Employee" value={employeeId} placeholder={emps.isPending ? 'Loading…' : 'Choose an employee'} onChange={(e) => { setEmployeeId(e.target.value); setRole(''); }} {...req.bind('employee')}>
           {options.map((e) => <option key={e.id} value={e.id}>{e.full_name} · {e.employee_code} · {e.role_code}</option>)}
         </SelectField>
       )}
-      <SelectField label="MIS role" value={role} disabled={!emp} placeholder={emp ? 'Choose a role' : 'Choose an employee first'} onChange={(e) => setRole(e.target.value)}
+      <SelectField label="MIS role" value={role} disabled={!emp} placeholder={emp ? 'Choose a role' : 'Choose an employee first'} onChange={(e) => setRole(e.target.value)} {...req.bind('role')}
         helper={emp ? `Only roles that map to ${emp.role_code} are allowed — BR-10 never creates a second role system.` : undefined}>
         {roles.map((r) => {
           const rc = cat.data?.roles.find((x) => x.role_code === r);

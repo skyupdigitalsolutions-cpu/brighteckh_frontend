@@ -11,7 +11,7 @@
 import { useId, type InputHTMLAttributes, type ReactNode } from 'react';
 import { IconBuilding, IconCheck, IconInfoCircle, IconLock } from '@tabler/icons-react';
 import { formatDateTime } from '../../lib/format';
-import { Button, GlassCard, Ic, InlineAlert, cx } from '../../ui/desktop';
+import { Button, GlassCard, Ic, InlineAlert, RequiredLabel, cx } from '../../ui/desktop';
 import type { AdminCompany, CompanySettings, SettingsTab } from './api';
 
 export function SettingsToolbar({ companies, companyId, onCompany, saved, savedJustNow, left, dirty, canSave, busy, onDiscard, onSave }: {
@@ -87,19 +87,22 @@ const box = (error?: boolean, locked?: boolean) => cx(
 );
 
 /** AST text field (h-36). `locked` = read-only value set elsewhere / by the system (lock icon, no edit affordance). */
-export function SField({ label, helper, error, locked, trailing, className, mono, ...rest }: {
+export function SField({ label, helper, error, locked, trailing, className, mono, required, ...rest }: {
   label: ReactNode; helper?: ReactNode; error?: string | null; locked?: boolean; trailing?: ReactNode; className?: string; mono?: boolean;
+  /** Mandatory when shown: red asterisk (aria-hidden) + aria-required; the accessible name stays the plain label. */
+  required?: boolean;
 } & InputHTMLAttributes<HTMLInputElement>) {
   const id = useId();
   return (
     <div className={cx('flex w-full min-w-px flex-1 flex-col items-start gap-[6px]', className)}>
-      <label htmlFor={id} className="whitespace-nowrap text-[14px] font-medium leading-[20px] text-fg">{label}</label>
+      <label htmlFor={id} className="whitespace-nowrap text-[14px] font-medium leading-[20px] text-fg"><RequiredLabel required={required}>{label}</RequiredLabel></label>
       <div className={box(!!error, locked)}>
         {locked && <Ic icon={IconLock} size={16} className="shrink-0 text-fg-2" />}
         <input
           id={id}
           readOnly={locked}
           aria-invalid={!!error || undefined}
+          aria-required={required || undefined}
           {...rest}
           className={cx('min-w-0 flex-1 bg-transparent text-[14px] leading-[20px] text-fg placeholder:text-fg-muted focus:outline-none', mono && 'font-mono')}
         />

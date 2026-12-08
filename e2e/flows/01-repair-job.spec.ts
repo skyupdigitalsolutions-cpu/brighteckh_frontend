@@ -125,15 +125,7 @@ test('1 · Repair job: intake → inspect → authorise → PO → receive → r
     });
 
     // ================================================================== BR-03 custody → inspection → report
-    await step(eng, 'opens the assigned job from the link Purchase shared and sees it in My jobs', async () => {
-      gap('Engineer "My jobs" does not list newly assigned jobs: it is built from material requests + jobs opened on this device '
-        + '(G1, src/pages/engineer/MyJobsPage.tsx:1-6, :41-46), although the API now has GET /api/my-jobs (brightech-jms '
-        + 'src/modules/br02/br02.controller.ts:72). The engineer has to paste the job link/ID first.');
-      await go(eng, '/jobs');
-      await expect(E.getByText(s.jobNumber)).toHaveCount(0);
-      await E.getByLabel('Open a job').fill(s.job);
-      await E.getByRole('button', { name: 'Open', exact: true }).click();
-      await expect(E.getByRole('heading', { level: 1 })).toHaveText(s.jobNumber);
+    await step(eng, 'sees the newly assigned job in My jobs (GET /my-jobs) before opening it', async () => {
       await go(eng, '/jobs');
       await expect(E.getByText(s.jobNumber)).toBeVisible();
       dropBenign(eng, NO_REPORT_YET);

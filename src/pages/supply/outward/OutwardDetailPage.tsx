@@ -25,7 +25,7 @@ import { apiStatus } from '../../../api/http';
 import { enumLabel, formatDateTime, formatQty } from '../../../lib/format';
 import {
   Badge, Button, DateField, Drawer, EmptyState, ErrorState, FormErrors, GapNote, GatedAction, Ic, InlineAlert, PageContent,
-  PageHeader, PhotoPicker, StateCard, StatusPill, TextAreaField, TextInput, cx, errorBody, type PickedFile,
+  PageHeader, PhotoPicker, StateCard, StatusPill, TextAreaField, TextInput, cx, errorBody, useRequired, type PickedFile,
 } from '../../../ui/desktop';
 import { purchaseApi } from '../../purchase/api';
 import {
@@ -335,7 +335,7 @@ function PackingPanel({ line, index, ready, reason, readyNote, onDispatch, onCan
   return (
     <>
       <PanelHead>Packing evidence · line {index}</PanelHead>
-      <OptionChips label="Evidence kind *" value={kind} options={PACKING_EVIDENCE_KINDS} onChange={setKind} />
+      <OptionChips label="Evidence kind" required value={kind} options={PACKING_EVIDENCE_KINDS} onChange={setKind} />
       <PhotoPicker title={kind === 'PHOTO' ? 'Packing photo' : 'Packing evidence'} required files={shown} onFiles={addFiles} onRetry={retry} accept={ACCEPT[kind]} hint={HINT[kind]} />
       <input
         ref={camera}
@@ -470,11 +470,14 @@ function TrackingEventDrawer({ o, onClose }: { o: OutwardDetail; onClose: () => 
   const [note, setNote] = useState('');
   const [at, setAt] = useState(nowLocal);
   const [ref, setRef] = useState('');
-  const [tried, setTried] = useState(false);
   const m = useSupplyMutation((b: TrackingEventBody) => supplyApi.addTrackingEvent(o.id, b));
+  // Mandatory (TrackingEventDto + DB): status note + when. The carrier event reference stays optional.
+  const req = useRequired({
+    note: { label: 'Status', value: note, message: 'Enter the tracking status.' },
+    at: { label: 'When', value: at, message: 'Enter when it happened.' },
+  });
   const submit = () => {
-    setTried(true);
-    if (!note.trim() || !at) return;
+    if (!req.ok) { req.showAll(); return; }
     m.mutate({ status_note: note.trim(), occurred_at: new Date(at).toISOString(), provider_event_ref: ref.trim() || undefined }, { onSuccess: onClose });
   };
   return (
@@ -485,15 +488,16 @@ function TrackingEventDrawer({ o, onClose }: { o: OutwardDetail; onClose: () => 
       title="Add tracking event"
       subtitle={[o.outward_number, o.carrier_name, o.tracking_reference].filter(Boolean).join(' · ')}
       onSubmit={submit}
+      missing={req.missing}
       footer={(
         <>
           <Button kind="secondary" onClick={onClose} disabled={m.isPending}>Cancel</Button>
-          <Button type="submit" busy={m.isPending} icon={<Ic icon={IconPlus} size={18} />}>Add event</Button>
+          <Button type="submit" busy={m.isPending} disabled={!req.ok} icon={<Ic icon={IconPlus} size={18} />}>Add event</Button>
         </>
       )}
     >
-      <TextInput label="Status *" value={note} onChange={(e) => setNote(e.target.value)} placeholder="In transit · Hosur hub" error={tried && !note.trim() ? 'Required' : null} />
-      <DateField label="When *" withTime value={at} onChange={(e) => setAt(e.target.value)} error={tried && !at ? 'Required' : null} />
+      <TextInput label="Status" value={note} onChange={(e) => setNote(e.target.value)} placeholder="In transit · Hosur hub" {...req.bind('note')} />
+      <DateField label="When" withTime value={at} onChange={(e) => setAt(e.target.value)} {...req.bind('at')} />
       <TextInput label="Carrier event reference" value={ref} onChange={(e) => setRef(e.target.value)} mono />
       <FormErrors error={m.error} title="The event wasn't added" />
     </Drawer>

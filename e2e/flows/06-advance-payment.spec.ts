@@ -57,8 +57,8 @@ test('6 · Advance payment: order needs an advance → blocked → advance confi
     const d = drawer(P, 'Payment terms');
     await expect(d.getByText('Company advance policy: NONE')).toBeVisible();
     await d.getByRole('radio', { name: 'PERCENTAGE' }).click();
-    await d.getByLabel('Advance amount (₹) *').fill('6,000');
-    await d.getByLabel('Percent of order *').fill(String(ADV_PCT));
+    await d.getByLabel('Advance amount (₹)', { exact: true }).fill('6,000');
+    await d.getByLabel('Percent of order', { exact: true }).fill(String(ADV_PCT));
     await attachPng(P, d.locator('input[type=file]'), 'accepted-terms.png');
     await d.getByRole('button', { name: 'Save terms' }).click();
     await expect(d).toHaveCount(0);
@@ -152,7 +152,7 @@ test('6 · Advance payment: order needs an advance → blocked → advance confi
     await rcpt.click();
     await expect(d.getByText('Amount matches')).toBeVisible();
     await expect(d.getByText(`${rupees(ADVANCE)} received = advance ${rupees(ADVANCE)}`)).toBeVisible();
-    await d.getByLabel('Finance confirmation reference *').fill(`Bank stmt ${utr}`);
+    await d.getByLabel('Finance confirmation reference', { exact: true }).fill(`Bank stmt ${utr}`);
     await d.getByRole('button', { name: 'Confirm advance' }).click();
     await expect(d).toHaveCount(0);
     await expect(F.getByText(`${order.soNo} · ${rupees(ADVANCE)} against ${utr}`)).toBeVisible(); // toast

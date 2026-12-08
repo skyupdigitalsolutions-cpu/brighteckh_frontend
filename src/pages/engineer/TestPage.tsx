@@ -10,6 +10,7 @@ import { useMe } from '../../auth/AuthProvider';
 import { formatDateTime, formatTime } from '../../lib/format';
 import { Button, Card, cx, EmptyState, ErrorState, FormError, InlineAlert, SkeletonCard, StatusBadge, TextArea } from '../../ui/primitives';
 import { GatedAction } from '../../ui/mobile';
+import { useRequired } from '../../ui/forms/required';
 import { useRepairStatus } from './data';
 import { JobFrame, useJobAction } from './JobFrame';
 import { canWork } from './RepairMaterialPage';
@@ -155,16 +156,18 @@ function OpenCycle({ job, run, canAct }: { job: JobDetail; run: TestRun; canAct:
 
 function StartCycle({ job, nextCycle, blocked }: { job: JobDetail; nextCycle: number; blocked: string | null }) {
   const [procedure, setProcedure] = useState('');
-  const start = useJobAction(job.id, () => api.startTestRun(job.id, { test_procedure: procedure.trim() }), () => setProcedure(''));
+  // The procedure is mandatory (StartTestRunDto + DB CHECK on br07_test_runs).
+  const req = useRequired({ procedure: { label: 'Procedure', value: procedure, message: 'Describe the test procedure.' } });
+  const start = useJobAction(job.id, () => api.startTestRun(job.id, { test_procedure: procedure.trim() }), () => { setProcedure(''); req.reset(); });
   return (
     <div className="flex flex-col gap-3">
       {!blocked && (
         <TextArea label={`Cycle ${nextCycle} procedure`} value={procedure} onChange={(e) => setProcedure(e.target.value)}
-          placeholder="e.g. Full-load run 30 min @ 100 %, check trip log" helper="Required" />
+          placeholder="e.g. Full-load run 30 min @ 100 %, check trip log" {...req.bind('procedure')} />
       )}
       <FormError messages={start.errors} />
       <GatedAction
-        blockedReason={blocked ?? (!procedure.trim() ? 'Describe the test procedure' : null)}
+        blockedReason={blocked ?? (!req.ok ? 'Describe the test procedure' : null)}
         primaryLabel={`Start cycle ${nextCycle}`}
         primaryIcon={<IconPlayerPlay size={20} />}
         busy={start.busy}

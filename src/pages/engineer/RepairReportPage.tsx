@@ -13,6 +13,7 @@ import { useMe } from '../../auth/AuthProvider';
 import { formatDateTime } from '../../lib/format';
 import { Button, Card, ErrorState, FormError, InlineAlert, SkeletonCard, StatusBadge, TextArea } from '../../ui/primitives';
 import { GatedAction } from '../../ui/mobile';
+import { useRequired } from '../../ui/forms/required';
 import { qk, useRepairStatus } from './data';
 import { JobFrame, useJobAction } from './JobFrame';
 import { canWork } from './RepairMaterialPage';
@@ -84,6 +85,8 @@ function ReportForm({ job, prefill, onDone, slaTarget, priority }: {
   const [work, setWork] = useState(prefill?.work_performed ?? '');
   const [cause, setCause] = useState(prefill?.root_cause ?? '');
   const [parts, setParts] = useState(prefill?.parts_replaced_summary ?? '');
+  // Work performed is mandatory (SubmitRepairReportDto + DB CHECK); the gate below names it while it is empty.
+  const req = useRequired({ work: { label: 'Work performed', value: work, message: 'Describe the work performed.' } });
   const submit = useJobAction(job.id, () => api.submitRepairReport(job.id, {
     work_performed: work.trim(),
     ...(cause.trim() ? { root_cause: cause.trim() } : {}),
@@ -94,12 +97,12 @@ function ReportForm({ job, prefill, onDone, slaTarget, priority }: {
   const blocked = sessions.some((s) => s.status === 'ACTIVE' || s.status === 'PAUSED') ? 'Stop the repair timer before submitting'
     : !sessions.some((s) => s.status === 'COMPLETED' && s.engineer_id === me.id) ? 'Complete at least one repair session first'
     : rs.data?.tests.runs.some((r) => r.result == null) ? 'Record the open test cycle result first'
-    : !work.trim() ? 'Describe the work performed'
+    : !req.ok ? 'Describe the work performed'
     : null;
 
   return (
     <>
-      <TextArea label="Work performed" value={work} onChange={(e) => setWork(e.target.value)} rows={3} helper="Required" />
+      <TextArea label="Work performed" value={work} onChange={(e) => setWork(e.target.value)} rows={3} {...req.bind('work')} />
       <TextArea label="Root cause" value={cause} onChange={(e) => setCause(e.target.value)} />
       <TextArea label="Parts replaced" value={parts} onChange={(e) => setParts(e.target.value)} />
       <div className="flex items-start gap-2 rounded-lg border border-warn-border bg-warn-bg px-3 py-2.5 text-sm leading-5 text-warn-fg">

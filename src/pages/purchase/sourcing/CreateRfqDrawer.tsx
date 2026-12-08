@@ -4,12 +4,15 @@
 // desired_delivery_by) + RFQ notes. Item, quantity and UOM are taken by the server from the shortage — the drawer
 // shows them read-only. One RFQ = one job (CLAUDE.md: separate enquiry per job, no cross-job grouping) — the drawer
 // only ever lists this job's shortages. POST /jobs/{id}/rfqs.
+// Mandatory (same as the API + DB): at least one shortage, a technical specification per line, and a preference reason
+// when a preferred make / part is given (DB CHECK on br04_rfq_lines). Submit stays disabled until they are filled.
 import { useEffect, useState } from 'react';
 import { IconSquare, IconSquareCheck } from '@tabler/icons-react';
 import { Drawer } from '../../../ui/desktop/Drawer';
 import { Button } from '../../../ui/desktop/Button';
 import { DateField, TextAreaField, TextInput, FieldRow } from '../../../ui/desktop/Fields';
 import { FormErrors, InlineAlert } from '../../../ui/desktop/Feedback';
+import { useRequired, type RequiredSpec } from '../../../ui/forms/required';
 import { cx, Ic } from '../../../ui/desktop/Icon';
 import { formatQty } from '../../../lib/format';
 import { useCreateRfq, type RfqCreated, type RfqLineBody } from '../api';
@@ -31,14 +34,13 @@ export function CreateRfqDrawer({ open, onClose, jobId, jobNumber, shortages, pr
   const [sel, setSel] = useState<string[]>([]);
   const [lines, setLines] = useState<Record<string, LineDraft>>({});
   const [notes, setNotes] = useState('');
-  const [tried, setTried] = useState(false);
 
   useEffect(() => {
     if (!open) return;
     setSel(preselected);
     setLines({});
     setNotes('');
-    setTried(false);
+    req.reset();
     create.reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -46,11 +48,16 @@ export function CreateRfqDrawer({ open, onClose, jobId, jobNumber, shortages, pr
   const draft = (id: string) => lines[id] ?? blank;
   const patch = (id: string, p: Partial<LineDraft>) => setLines((s) => ({ ...s, [id]: { ...draft(id), ...p } }));
   const chosen = shortages.filter((s) => sel.includes(s.id));
-  const missingSpec = chosen.some((s) => !draft(s.id).spec.trim());
+  const spec: RequiredSpec = { shortages: { label: 'Shortages', value: chosen.map((s) => s.id), message: 'Pick at least one shortage.' } };
+  chosen.forEach((s, i) => {
+    const d = draft(s.id);
+    spec[`spec:${s.id}`] = { label: `Line ${i + 1}: Technical specification`, value: d.spec, message: 'Required — this is what the supplier quotes against.' };
+    spec[`reason:${s.id}`] = { label: `Line ${i + 1}: Preference reason`, value: d.reason, when: !!d.make.trim(), message: 'Say why this make / part is preferred.' };
+  });
+  const req = useRequired(spec);
 
   const submit = () => {
-    setTried(true);
-    if (chosen.length === 0 || missingSpec) return;
+    if (!req.ok) { req.showAll(); return; }
     const body: RfqLineBody[] = chosen.map((s) => {
       const d = draft(s.id);
       return {
@@ -72,17 +79,18 @@ export function CreateRfqDrawer({ open, onClose, jobId, jobNumber, shortages, pr
       title="Create RFQ"
       subtitle={`${jobNumber} · one enquiry for this job only`}
       onSubmit={submit}
+      missing={req.missing}
       footer={(
         <>
           <Button kind="secondary" onClick={onClose} disabled={create.isPending}>Cancel</Button>
-          <Button kind="primary" type="submit" busy={create.isPending}>
+          <Button kind="primary" type="submit" busy={create.isPending} disabled={!req.ok || create.isPending}>
             {chosen.length === 1 ? 'Create RFQ for 1 shortage' : `Create RFQ for ${chosen.length} shortages`}
           </Button>
         </>
       )}
     >
       <div className="flex w-full flex-col gap-[8px]">
-        <span className="text-[14px] font-medium leading-[20px] text-fg">Shortages *</span>
+        <span className="text-[14px] font-medium leading-[20px] text-fg">Shortages<span aria-hidden className="text-st-blocked-fg"> *</span></span>
         {shortages.map((s) => {
           const on = sel.includes(s.id);
           return (
@@ -106,7 +114,7 @@ export function CreateRfqDrawer({ open, onClose, jobId, jobNumber, shortages, pr
             </button>
           );
         })}
-        {tried && chosen.length === 0 && <p className="text-[12px] leading-[16px] text-st-blocked-fg">Pick at least one shortage.</p>}
+        {req.error('shortages') && <p className="text-[12px] leading-[16px] text-st-blocked-fg">{req.error('shortages')}</p>}
       </div>
 
       {chosen.map((s, i) => {
@@ -115,17 +123,17 @@ export function CreateRfqDrawer({ open, onClose, jobId, jobNumber, shortages, pr
           <div key={s.id} className="flex w-full flex-col gap-[14px]">
             <p className="text-[14px] font-semibold leading-[20px] text-fg">Line {i + 1} · {s.name}</p>
             <TextAreaField
-              label="Technical specification *"
+              label="Technical specification"
               rows={3}
               value={d.spec}
               onChange={(e) => patch(s.id, { spec: e.target.value })}
-              error={tried && !d.spec.trim() ? 'Required — this is what the supplier quotes against.' : null}
+              {...req.bind(`spec:${s.id}`)}
             />
             <FieldRow>
               <TextInput label="Preferred make / part" value={d.make} onChange={(e) => patch(s.id, { make: e.target.value })} />
               <DateField label="Needed by" value={d.by} onChange={(e) => patch(s.id, { by: e.target.value })} />
             </FieldRow>
-            <TextInput label="Preference reason" value={d.reason} onChange={(e) => patch(s.id, { reason: e.target.value })} />
+            <TextInput label="Preference reason" value={d.reason} onChange={(e) => patch(s.id, { reason: e.target.value })} {...req.bind(`reason:${s.id}`)} />
           </div>
         );
       })}

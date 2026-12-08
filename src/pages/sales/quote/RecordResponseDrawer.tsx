@@ -10,9 +10,11 @@
 // Deviations: + EXPIRED chip (the enum has it and it is the only way an EXPIRED outcome exists — no auto-expiry);
 // AWAITING_RESPONSE is not offered (it is the implicit state). PARTIAL ACCEPTANCE stores no lines (GapNote).
 // Upload takes images or PDF only (no .eml/.msg). Subtitle shows the revision instead of a total (no API total).
+// Mandatory: the response type only (RepairQuoteResponseDto). Channel / contact are optional in the API + DB (flagged in
+// MANDATORY_FIELDS.md). Save stays disabled until a response is chosen (src/ui/forms/required.tsx).
 import { useRef, useState } from 'react';
 import { IconCheck, IconFileText, IconRefresh, IconUpload, IconX } from '@tabler/icons-react';
-import { Button, Drawer, FormErrors, GapNote, Ic, TextInput, cx } from '../../../ui/desktop';
+import { Button, Drawer, FormErrors, GapNote, Ic, RequiredLabel, TextInput, cx, useRequired } from '../../../ui/desktop';
 import { apiErrorText } from '../../../api/http';
 import { enumLabel } from '../../../lib/format';
 import { purchaseApi } from '../../purchase/api';
@@ -23,12 +25,12 @@ import {
 
 const ACCEPT = 'image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf';
 
-function Chips<V extends string>({ label, options, value, onChange, error }: {
-  label: string; options: V[]; value: V | null; onChange: (v: V | null) => void; error?: string | null;
+function Chips<V extends string>({ label, options, value, onChange, error, required }: {
+  label: string; options: V[]; value: V | null; onChange: (v: V | null) => void; error?: string | null; required?: boolean;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex w-full flex-col items-start gap-[8px] overflow-clip">
-      <p className="whitespace-nowrap text-[14px] font-medium leading-[20px] text-fg">{label}</p>
+    <div role="radiogroup" aria-label={label} aria-required={required || undefined} className="flex w-full flex-col items-start gap-[8px] overflow-clip">
+      <p className="whitespace-nowrap text-[14px] font-medium leading-[20px] text-fg"><RequiredLabel required={required}>{label}</RequiredLabel></p>
       <div className="flex w-full flex-wrap items-start gap-[8px]">
         {options.map((o) => {
           const on = o === value;
@@ -38,7 +40,7 @@ function Chips<V extends string>({ label, options, value, onChange, error }: {
               type="button"
               role="radio"
               aria-checked={on}
-              onClick={() => onChange(on && !label.endsWith('*') ? null : o)}
+              onClick={() => onChange(on && !required ? null : o)}
               className={cx(
                 'flex shrink-0 items-start overflow-clip rounded-[16px] border px-[12px] py-[8px] text-[11px] font-semibold leading-[14px] tracking-[0.44px] whitespace-nowrap',
                 on ? 'border-brand-border bg-brand-subtle text-fg' : 'border-line bg-subtle text-fg-2 hover:bg-surface',
@@ -72,12 +74,13 @@ export function RecordResponseDrawer({ open, onClose, onRecorded, jobId, quoteId
   const [notes, setNotes] = useState('');
   const [evidence, setEvidence] = useState<Evidence | null>(null);
   const [tried, setTried] = useState(false);
+  const req = useRequired({ type: { label: 'Response', value: type, message: 'Choose the customer’s response.' } });
   const input = useRef<HTMLInputElement>(null);
   const m = useRecordResponse(jobId, quoteId);
   const uploading = evidence?.state === 'uploading';
 
   function reset() {
-    setType(null); setChannel(null); setContact(''); setNotes(''); setEvidence(null); setTried(false); m.reset();
+    setType(null); setChannel(null); setContact(''); setNotes(''); setEvidence(null); setTried(false); req.reset(); m.reset();
   }
   function close() { reset(); onClose(); }
 
@@ -90,7 +93,8 @@ export function RecordResponseDrawer({ open, onClose, onRecorded, jobId, quoteId
 
   function submit() {
     setTried(true);
-    if (!type || uploading || evidence?.state === 'failed') return;
+    if (!req.ok || !type) { req.showAll(); return; }
+    if (uploading || evidence?.state === 'failed') return;
     m.mutate({
       br04_quote_revision_id: revision.id,
       response_type: type,
@@ -112,14 +116,15 @@ export function RecordResponseDrawer({ open, onClose, onRecorded, jobId, quoteId
       title="Record customer response"
       subtitle={subtitle}
       onSubmit={submit}
+      missing={req.missing}
       footer={(
         <>
           <Button kind="secondary" onClick={close} disabled={m.isPending}>Cancel</Button>
-          <Button kind="primary" type="submit" busy={m.isPending} disabled={uploading} icon={<Ic icon={IconCheck} size={18} />}>Save response</Button>
+          <Button kind="primary" type="submit" busy={m.isPending} disabled={uploading || !req.ok || m.isPending} icon={<Ic icon={IconCheck} size={18} />}>Save response</Button>
         </>
       )}
     >
-      <Chips label="Response *" options={RESPONSE_TYPES} value={type} onChange={setType} error={tried && !type ? 'Choose the customer’s response.' : null} />
+      <Chips label="Response" required options={RESPONSE_TYPES} value={type} onChange={setType} error={req.error('type')} />
       {type === 'PARTIAL_ACCEPTANCE' && (
         <GapNote code="G-S8">Accepted lines aren’t captured: the API has no partial-acceptance lines. Put the accepted lines and quantities in Notes.</GapNote>
       )}

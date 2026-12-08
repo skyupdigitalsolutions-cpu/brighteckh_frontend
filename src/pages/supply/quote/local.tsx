@@ -17,7 +17,7 @@ import { useRef, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { IconFileText, IconLock, IconRefresh, IconUpload, IconX } from '@tabler/icons-react';
 import { enumLabel } from '../../../lib/format';
-import { Badge, Button, GlassCard, Ic, InlineAlert, cx, errorBody } from '../../../ui/desktop';
+import { Badge, Button, GlassCard, Ic, InlineAlert, RequiredLabel, cx, errorBody } from '../../../ui/desktop';
 import type { useEvidence } from './data';
 
 // ------------------------------------------------------------------ layout pieces
@@ -119,12 +119,19 @@ export function TableError({ title, error, onRetry, retrying }: { title: string;
   );
 }
 
-export function Chips<V extends string>({ label, options, value, onChange, error }: {
-  label: string; options: readonly V[]; value: V | null; onChange: (v: V) => void; error?: string | null;
+export function Chips<V extends string>({ label, options, value, onChange, error, required }: {
+  label: string; options: readonly V[]; value: V | null; onChange: (v: V) => void; error?: string | null; required?: boolean;
 }) {
+  const req = required || /\s\*$/.test(label);
   return (
-    <div role="radiogroup" aria-label={label} className="flex w-full flex-col items-start gap-[8px] overflow-clip">
-      <p className="whitespace-nowrap text-[14px] font-medium leading-[20px] text-fg">{label}</p>
+    <div
+      role="radiogroup"
+      aria-label={label.replace(/\s*\*$/, '')}
+      aria-required={req || undefined}
+      data-required={req || undefined}
+      className="flex w-full flex-col items-start gap-[8px] overflow-clip"
+    >
+      <p className="whitespace-nowrap text-[14px] font-medium leading-[20px] text-fg"><RequiredLabel required={required}>{label}</RequiredLabel></p>
       <div className="flex w-full flex-wrap items-start gap-[8px]">
         {options.map((o) => {
           const on = o === value;

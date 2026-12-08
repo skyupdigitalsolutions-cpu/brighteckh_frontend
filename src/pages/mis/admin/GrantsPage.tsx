@@ -12,7 +12,7 @@ import { useMe } from '../../../auth/AuthProvider';
 import { formatDateTime } from '../../../lib/format';
 import {
   Button, ChoiceChips, Drawer, EmptyState, ErrorState, FormErrors, Ic, InlineAlert, PageContent, PageHeader, SelectField,
-  SkeletonRows, StateCard, TD, TH, THead, TR, TableCard, TextAreaField, errorBody, useToast,
+  SkeletonRows, StateCard, TD, TH, THead, TR, TableCard, TextAreaField, errorBody, useRequired, useToast,
 } from '../../../ui/desktop';
 import {
   FINANCIAL_CLASSES, useAuthorities, useCatalogue, useCompanies, useCreateGrant, useEmployees, useGrants, usePendingMyApproval,
@@ -141,8 +141,16 @@ function CreateGrantDrawer({ open, onClose }: { open: boolean; onClose: () => vo
   const needs = [financial && 'FINANCIAL', cross && 'CROSS_COMPANY'].filter(Boolean) as string[];
   const finAuth = auth.data?.find((a) => a.authority_kind === 'FINANCIAL_GRANT');
 
-  const close = () => { setEmployeeId(''); setReport(''); setAction('VIEW'); setTarget(''); setNote(''); create.reset(); onClose(); };
-  const submit = () => create.mutate({
+  // Employee, report, action and data-owner company are mandatory (CreateGrantDto; the company defaults to yours and the
+  // action to VIEW). The note stays optional.
+  const req = useRequired({
+    employee: { label: 'Employee', value: employeeId, message: 'Choose the employee' },
+    report: { label: 'Report', value: report, message: 'Choose the report' },
+    action: { label: 'Action', value: action },
+    target: { label: 'Data-owner company', value: targetId },
+  });
+  const close = () => { setEmployeeId(''); setReport(''); setAction('VIEW'); setTarget(''); setNote(''); create.reset(); req.reset(); onClose(); };
+  const submit = () => (!req.ok ? req.showAll() : create.mutate({
     employee_id: employeeId, report_code: report as ReportCode, action,
     ...(cross ? { target_company_id: targetId } : {}), ...(note.trim() ? { note: note.trim() } : {}),
   }, {
@@ -150,7 +158,7 @@ function CreateGrantDrawer({ open, onClose }: { open: boolean; onClose: () => vo
       toast({ tone: 'success', title: 'Grant created · INACTIVE', body: `Needs ${g.required_approvals.join(' + ')} before it works.` });
       close();
     },
-  });
+  }));
 
   return (
     <Drawer
@@ -160,22 +168,23 @@ function CreateGrantDrawer({ open, onClose }: { open: boolean; onClose: () => vo
       title="New report grant"
       subtitle="Starts INACTIVE · the database derives the approvals it needs"
       onSubmit={submit}
+      missing={req.missing}
       footer={<>
         <Button kind="secondary" onClick={close} disabled={create.isPending}>Cancel</Button>
-        <Button type="submit" disabled={!employeeId || !report} busy={create.isPending}>Create grant</Button>
+        <Button type="submit" disabled={!req.ok} busy={create.isPending}>Create grant</Button>
       </>}
     >
-      <SelectField label="Employee" value={employeeId} placeholder={emps.isPending ? 'Loading…' : 'Choose an employee'} onChange={(e) => setEmployeeId(e.target.value)}>
+      <SelectField label="Employee" value={employeeId} placeholder={emps.isPending ? 'Loading…' : 'Choose an employee'} onChange={(e) => setEmployeeId(e.target.value)} {...req.bind('employee')}>
         {options.map((e) => <option key={e.id} value={e.id}>{e.full_name} · {e.employee_code} · {e.role_code}</option>)}
       </SelectField>
-      <SelectField label="Report" value={report} placeholder="Choose a report" onChange={(e) => setReport(e.target.value)}
+      <SelectField label="Report" value={report} placeholder="Choose a report" onChange={(e) => setReport(e.target.value)} {...req.bind('report')}
         helper={entry ? `${entry.data_class.replace(/_/g, ' ')}${entry.data_class === 'PII_CUSTOMER' ? ' · unmasks customer name / GSTIN in other reports' : ''}` : undefined}>
         {(cat.data?.reports ?? []).map((r) => <option key={r.report_code} value={r.report_code}>{r.title} · {r.report_code}</option>)}
       </SelectField>
-      <ChoiceChips<GrantAction> label="Action" value={action} onChange={setAction}
+      <ChoiceChips<GrantAction> label="Action" value={action} onChange={setAction} required error={req.error('action')}
         options={[{ value: 'VIEW', label: 'VIEW' }, { value: 'EXPORT', label: 'EXPORT' }]}
         helper="VIEW and EXPORT are separate grants." />
-      <SelectField label="Data-owner company" value={targetId} onChange={(e) => setTarget(e.target.value)}
+      <SelectField label="Data-owner company" value={targetId} onChange={(e) => setTarget(e.target.value)} {...req.bind('target')}
         helper={cross ? 'Another company: needs a CROSS_COMPANY approval from that company\'s authoriser, and a role with GRANTED_COMPANIES scope.' : undefined}>
         {(cos.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.entity_code} · {c.name}{c.id === me.company_id ? ' (yours)' : ''}</option>)}
       </SelectField>

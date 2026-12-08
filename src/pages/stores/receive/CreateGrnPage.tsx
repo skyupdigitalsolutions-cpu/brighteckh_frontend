@@ -9,15 +9,16 @@
 //     asterisk would be a rule the API doesn't have).
 //   - "Received at" can't be set: the server stamps received_at when the GRN is created. Shown read-only.
 // Received now: 0 … outstanding (ordered − already received on earlier GRNs); 0 leaves the line out of this GRN, and
-// the API needs at least one line with received_quantity >= 1.
+// the API needs at least one line with received_quantity >= 1. That is the only mandatory input here
+// (src/ui/forms/required.tsx: Create GRN stays disabled and "Still needed" names it).
 import { useState, type InputHTMLAttributes, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { IconCheck, IconFileOff, IconLock } from '@tabler/icons-react';
 import { apiStatus } from '../../../api/http';
 import { formatQty } from '../../../lib/format';
 import {
-  Button, EmptyState, ErrorState, FormErrors, GapNote, GlassCard, Ic, InlineAlert, PageContent, PageHeader, SkeletonRows,
-  StateCard, TD, TH, THead, TR, cx, errorBody,
+  Button, EmptyState, ErrorState, FormErrors, GapNote, GlassCard, Ic, InlineAlert, MissingFields, PageContent, PageHeader,
+  RequiredLabel, SkeletonRows, StateCard, TD, TH, THead, TR, cx, errorBody, useRequired,
 } from '../../../ui/desktop';
 import { num, useCreateGrn, useStoresPo, type StoresPoDetail, type StoresPoLine } from '../api';
 import { ItemCell } from '../ui';
@@ -75,7 +76,8 @@ function CreateGrnForm({ po }: { po: StoresPoDetail }) {
 
   const lines = po.lines.filter((l) => (qty[l.po_line_id] ?? 0) > 0);
   const notes = [dn.trim() && `DN ${dn.trim()}`, vehicle.trim() && `Vehicle/AWB ${vehicle.trim()}`].filter(Boolean).join(' · ');
-  const canSubmit = po.can_receive && lines.length > 0;
+  const req = useRequired({ lines: { label: 'Received quantity on at least one line', value: lines } });
+  const canSubmit = po.can_receive && req.ok;
 
   const submit = () => create.mutate(
     { lines: lines.map((l) => ({ po_line_id: l.po_line_id, received_quantity: qty[l.po_line_id] })), ...(notes ? { notes } : {}) },
@@ -107,7 +109,7 @@ function CreateGrnForm({ po }: { po: StoresPoDetail }) {
             <THead gap={GAP}>
               <TH grow>Item</TH>
               <TH w={COLS.ordered}>Ordered</TH>
-              <TH w={COLS.received}>Received now *</TH>
+              <TH w={COLS.received}><RequiredLabel required>Received now</RequiredLabel></TH>
             </THead>
             {po.lines.map((l) => (
               <LineRow key={l.po_line_id} l={l} value={qty[l.po_line_id] ?? 0} onChange={(v) => setQty((s) => ({ ...s, [l.po_line_id]: v }))} />
@@ -134,7 +136,8 @@ function CreateGrnForm({ po }: { po: StoresPoDetail }) {
           <FormErrors error={create.error} title="The GRN wasn't created" />
 
           <div className="min-h-px w-px flex-1" />
-          <div className="flex w-full items-start justify-end gap-[12px] overflow-clip">
+          <div className="flex w-full items-center justify-end gap-[12px] overflow-clip">
+            {po.can_receive && <MissingFields missing={req.missing} className="text-right" />}
             <Button kind="secondary" onClick={() => nav('/st/receive')}>Cancel</Button>
             {po.can_receive && (
               <Button icon={<Ic icon={IconCheck} size={18} />} disabled={!canSubmit} busy={create.isPending} onClick={submit}>Create GRN</Button>

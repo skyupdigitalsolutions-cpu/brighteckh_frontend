@@ -10,7 +10,8 @@ import { IconFileSearch } from '@tabler/icons-react';
 import { formatPaise, formatQty } from '../../lib/format';
 import { useDebouncedValue } from '../../lib/useDebouncedValue';
 import {
-  Button, ChoiceChips, Drawer, EmptyState, FormErrors, InlineAlert, SearchField, SkeletonRows, TextAreaField, cx,
+  Button, ChoiceChips, Drawer, EmptyState, FormErrors, InlineAlert, RequiredLabel, SearchField, SkeletonRows, TextAreaField, cx,
+  useRequired,
 } from '../../ui/desktop';
 import { useEvidence } from '../supply/order/evidence';
 import { CompactInput, EvidenceUpload, MiniHead, MiniRow, Td, Th, TId, TNum, TStrong, TText } from '../supply/order/ui';
@@ -35,7 +36,6 @@ export function RegisterReturnDrawer({ open, onClose }: { open: boolean; onClose
   const [caseType, setCaseType] = useState<(typeof CASE_TYPES)[number] | null>(null);
   const [channel, setChannel] = useState<(typeof CHANNELS)[number] | null>(null);
   const [summary, setSummary] = useState('');
-  const [touched, setTouched] = useState(false);
   const evidence = useEvidence();
   const orders = useOrderSearch(term, open && !orderId);
   const order = useSalesOrder(orderId);
@@ -43,27 +43,36 @@ export function RegisterReturnDrawer({ open, onClose }: { open: boolean; onClose
 
   useEffect(() => {
     if (!open) return;
-    setSearch(''); setOrderId(null); setLines({}); setCaseType(null); setChannel(null); setSummary(''); setTouched(false);
+    setSearch(''); setOrderId(null); setLines({}); setCaseType(null); setChannel(null); setSummary(''); req.reset();
     evidence.clear(); m.reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   const returnable = useMemo(() => (order.data?.lines ?? []).filter((l) => lid(l) !== '' && num(l.delivered_qty) > 0), [order.data]);
-  const picked = returnable.filter((l) => (lines[lid(l)]?.qty ?? '').trim() !== '');
-  const lineErrors = Object.fromEntries(picked.map((l) => {
-    const v = lines[lid(l)];
-    const q = parseQty(v.qty);
-    const err = q == null ? 'Enter a quantity > 0' : q > num(l.delivered_qty) ? `Max ${formatQty(l.delivered_qty)} delivered` : !v.reason.trim() ? 'Reason required' : null;
-    return [lid(l), err];
-  }));
-  const valid = !!order.data && picked.length > 0 && Object.values(lineErrors).every((e) => !e) && caseType && channel && summary.trim()
-    && evidence.ev?.state !== 'uploading' && evidence.ev?.state !== 'failed';
+  // A line is "picked" once a quantity or a reason is typed on it; each picked line needs qty > 0 (<= delivered) AND a
+  // reason (both mandatory in the API + DB, "return: reason" is a basic mandatory field).
+  const picked = returnable.filter((l) => (lines[lid(l)]?.qty ?? '').trim() !== '' || (lines[lid(l)]?.reason ?? '').trim() !== '');
+  const qtyErr = (l: (typeof returnable)[number]) => {
+    const q = parseQty(lines[lid(l)]?.qty ?? '');
+    return q == null ? 'Enter a quantity > 0' : q > num(l.delivered_qty) ? `Max ${formatQty(l.delivered_qty)} delivered` : null;
+  };
+  const reasonErr = (l: (typeof returnable)[number]) => (!(lines[lid(l)]?.reason ?? '').trim() ? 'Reason is required' : null);
+  const linesOk = picked.every((l) => !qtyErr(l) && !reasonErr(l));
+  const req = useRequired({
+    order: { label: 'Original sales order', value: orderId, message: 'Choose the original sales order' },
+    lines: { label: 'Lines to return', value: picked.length ? picked : null, when: !!orderId, message: 'Enter a quantity and reason on at least one line' },
+    lineDetails: { label: 'Line quantity + reason', value: linesOk ? 'ok' : null, when: picked.length > 0 },
+    caseType: { label: 'Return type', value: caseType, message: 'Pick one' },
+    channel: { label: 'Received via', value: channel, message: 'Pick one' },
+    summary: { label: 'Complaint summary', value: summary },
+  });
+  const uploadOk = evidence.ev?.state !== 'uploading' && evidence.ev?.state !== 'failed';
+  const valid = !!order.data && req.ok && uploadOk;
 
   const set = (id: string, patch: Partial<LineInput>) => setLines((s) => ({ ...s, [id]: { ...EMPTY, ...s[id], ...patch } }));
 
   const submit = () => {
-    setTouched(true);
-    if (!valid || !order.data || !caseType || !channel) return;
+    if (!valid || !order.data || !caseType || !channel) { req.showAll(); return; }
     m.mutate({
       customer_id: order.data.customer_id,
       sales_order_id: order.data.id,
@@ -81,17 +90,17 @@ export function RegisterReturnDrawer({ open, onClose }: { open: boolean; onClose
   const chosen = orders.data?.rows.find((o) => o.id === orderId);
   return (
     <Drawer
-      open={open} onClose={onClose} width={640} busy={m.isPending} onSubmit={submit}
+      open={open} onClose={onClose} width={640} busy={m.isPending} onSubmit={submit} missing={req.missing}
       title="Register customer return"
       subtitle={order.data ? `${order.data.sales_order_number ?? 'Sales order'} · ${chosen?.customer_name ?? ''}` : 'Against the original BR-11 sales order'}
       footer={<>
         <Button kind="secondary" onClick={onClose} disabled={m.isPending}>Cancel</Button>
-        <Button type="submit" busy={m.isPending}>Register return</Button>
+        <Button type="submit" busy={m.isPending} disabled={!valid}>Register return</Button>
       </>}
     >
       {!orderId ? (
         <div className="flex w-full flex-col gap-[10px]">
-          <p className="text-[14px] font-medium leading-[20px] text-fg">Original sales order</p>
+          <p className="text-[14px] font-medium leading-[20px] text-fg"><RequiredLabel required>Original sales order</RequiredLabel></p>
           <SearchField value={search} onChange={setSearch} width="full" placeholder="Search SO number, customer" autoFocus />
           {orders.isPending ? <SkeletonRows rows={4} widths={[110, 200, 80]} /> : orders.isError ? (
             <FormErrors error={orders.error} title="Couldn't load sales orders" />
@@ -124,11 +133,15 @@ export function RegisterReturnDrawer({ open, onClose }: { open: boolean; onClose
             <InlineAlert tone="blocked" title="Nothing delivered on this order">Only quantity with a proof of delivery can be returned.</InlineAlert>
           ) : (
             <div className="flex w-full flex-col gap-[8px]">
-              <p className="text-[14px] font-medium leading-[20px] text-fg">Lines to return</p>
-              <p className="text-[12px] leading-[16px] text-fg-2">Leave the quantity empty for lines that are not coming back.</p>
+              <p className="text-[14px] font-medium leading-[20px] text-fg"><RequiredLabel required>Lines to return</RequiredLabel></p>
+              <p className="text-[12px] leading-[16px] text-fg-2">Leave the quantity and reason empty for lines that are not coming back.</p>
               {returnable.map((l) => {
                 const v = lines[lid(l)] ?? EMPTY;
-                const err = touched ? lineErrors[lid(l)] : null;
+                const isPicked = picked.includes(l);
+                const shown = req.error('lineDetails') !== null || req.error('lines') !== null;
+                const qe = isPicked && shown ? qtyErr(l) : null;
+                const re = isPicked && shown ? reasonErr(l) : null;
+                const err = qe || re;
                 return (
                   <div key={lid(l)} className={cx('flex w-full flex-col gap-[8px] rounded-[16px] bg-subtle px-[16px] py-[12px]', err && 'ring-inside-danger')}>
                     <div className="flex w-full items-center gap-[10px]">
@@ -137,20 +150,19 @@ export function RegisterReturnDrawer({ open, onClose }: { open: boolean; onClose
                       <TText>{formatPaise(l.unit_price_paise)}/{l.uom}</TText>
                     </div>
                     <div className="flex w-full flex-wrap items-start gap-[10px]">
-                      <CompactInput label="Return qty" mono inputMode="decimal" className="w-[110px] shrink-0" value={v.qty} onChange={(e) => set(lid(l), { qty: e.target.value })} />
-                      <CompactInput label="Reason" className="min-w-[160px] flex-1" value={v.reason} onChange={(e) => set(lid(l), { reason: e.target.value })} placeholder="e.g. bulged can on arrival" />
+                      <CompactInput label={<RequiredLabel required>Return qty</RequiredLabel>} aria-required mono inputMode="decimal" className="w-[110px] shrink-0" value={v.qty} onChange={(e) => set(lid(l), { qty: e.target.value })} onBlur={() => req.touch('lineDetails')} error={qe} />
+                      <CompactInput label={<RequiredLabel required>Reason</RequiredLabel>} aria-required className="min-w-[160px] flex-1" value={v.reason} onChange={(e) => set(lid(l), { reason: e.target.value })} onBlur={() => req.touch('lineDetails')} placeholder="e.g. bulged can on arrival" error={re} />
                       <CompactInput label="Serial (optional)" className="w-[150px] shrink-0" value={v.serial} onChange={(e) => set(lid(l), { serial: e.target.value })} />
                     </div>
-                    {err && <p className="text-[12px] leading-[16px] text-st-blocked-fg">{err}</p>}
                   </div>
                 );
               })}
-              {touched && picked.length === 0 && <p className="text-[12px] leading-[16px] text-st-blocked-fg">Enter a quantity on at least one line.</p>}
+              {req.error('lines') && <p className="text-[12px] leading-[16px] text-st-blocked-fg">{req.error('lines')}</p>}
             </div>
           )}
-          <ChoiceChips label="Return type" value={caseType} onChange={setCaseType} options={CASE_TYPES.map((v) => ({ value: v, label: label(v) }))} error={touched && !caseType ? 'Pick one' : null} />
-          <ChoiceChips label="Received via" value={channel} onChange={setChannel} options={CHANNELS.map((v) => ({ value: v, label: label(v) }))} error={touched && !channel ? 'Pick one' : null} />
-          <TextAreaField label="Complaint summary" rows={3} value={summary} onChange={(e) => setSummary(e.target.value)} error={touched && !summary.trim() ? 'Required' : null} />
+          <ChoiceChips label="Return type" value={caseType} onChange={setCaseType} options={CASE_TYPES.map((v) => ({ value: v, label: label(v) }))} required error={req.error('caseType')} />
+          <ChoiceChips label="Received via" value={channel} onChange={setChannel} options={CHANNELS.map((v) => ({ value: v, label: label(v) }))} required error={req.error('channel')} />
+          <TextAreaField label="Complaint summary" rows={3} value={summary} onChange={(e) => setSummary(e.target.value)} {...req.bind('summary')} />
           <EvidenceUpload label="Request evidence (optional)" prompt="Attach the customer's email / chat export" evidence={evidence} />
         </>
       )}

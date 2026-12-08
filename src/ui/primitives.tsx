@@ -5,6 +5,7 @@ import { IconAlertTriangle, IconCheck, IconInfoCircle, IconLock, IconRefresh } f
 import type { Priority } from '../api/types';
 import { enumLabel } from '../lib/format';
 import { toneOf, type Tone, type ToneDomain } from '../lib/tones';
+import { RequiredLabel, isRequiredLabel } from './forms/required';
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 export { cx };
@@ -121,8 +122,12 @@ export function GapNote({ code, children }: { code: string; children: ReactNode 
 }
 
 // ---------------------------------------------------------------- Text area (Figma "Text field", mobile)
-type TextAreaProps = TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string; helper?: string; error?: string; readOnlyLocked?: boolean };
-export function TextArea({ label, helper, error, readOnlyLocked, id, className, ...rest }: TextAreaProps) {
+type TextAreaProps = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'required'> & {
+  label: string; helper?: string; error?: string | null; readOnlyLocked?: boolean;
+  /** Mandatory: asterisk on the label + aria-required (src/ui/forms/required.tsx). */
+  required?: boolean;
+};
+export function TextArea({ label, helper, error, readOnlyLocked, id, className, required, ...rest }: TextAreaProps) {
   const fid = id ?? `f-${label.replace(/\W+/g, '-').toLowerCase()}`;
   if (readOnlyLocked) {
     return (
@@ -136,12 +141,13 @@ export function TextArea({ label, helper, error, readOnlyLocked, id, className, 
     );
   }
   return (
-    <div className={cx('flex flex-col gap-1.5', className)}>
-      <label htmlFor={fid} className="text-base font-medium leading-6">{label}</label>
+    <div data-required={isRequiredLabel(label, required) || undefined} className={cx('flex flex-col gap-1.5', className)}>
+      <label htmlFor={fid} className="text-base font-medium leading-6"><RequiredLabel required={required}>{label}</RequiredLabel></label>
       <textarea
         id={fid}
         rows={3}
         aria-invalid={!!error || undefined}
+        aria-required={isRequiredLabel(label, required) || undefined}
         aria-describedby={helper || error ? `${fid}-h` : undefined}
         {...rest}
         className={cx(
@@ -150,7 +156,7 @@ export function TextArea({ label, helper, error, readOnlyLocked, id, className, 
         )}
       />
       {(error || helper) && (
-        <p id={`${fid}-h`} className={cx('text-sm leading-5', error ? 'text-st-blocked-fg' : 'text-fg-2')}>{error ?? helper}</p>
+        <p id={`${fid}-h`} className={cx('text-sm leading-5', error ? 'text-st-blocked-fg' : 'text-fg-2')}>{error || helper}</p>
       )}
     </div>
   );

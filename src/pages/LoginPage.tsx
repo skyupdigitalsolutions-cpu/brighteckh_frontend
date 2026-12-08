@@ -8,6 +8,7 @@ import { api } from '../api/endpoints';
 import { useAuth } from '../auth/AuthProvider';
 import { homeFor } from '../auth/access';
 import { Button, InlineAlert } from '../ui/primitives';
+import { MissingFields, RequiredLabel, useRequired } from '../ui/forms/required';
 import { LogoMark } from '../ui/LogoMark';
 
 type LocState = { from?: string; expired?: boolean } | null;
@@ -23,12 +24,17 @@ export function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string[] | null>(null);
   const [forgot, setForgot] = useState<string | null>(null);
+  // Both are mandatory here and in the API (LoginDto: "Login ID is required." / "Password is required.").
+  const req = useRequired({
+    loginId: { label: 'Login ID', value: loginId, message: 'Enter your login ID' },
+    password: { label: 'Password', value: password, message: 'Enter your password' },
+  });
 
   if (!loading && me) return <Navigate to={state?.from ?? homeFor(me.role)} replace />;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!loginId.trim() || !password) { setError(['Enter your login ID and password.']); return; }
+    if (!req.ok) { req.showAll(); return; }
     setBusy(true);
     setError(null);
     try {
@@ -76,7 +82,7 @@ export function LoginPage() {
           )}
 
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="login-id" className="text-base font-medium leading-6">Login ID</label>
+            <label htmlFor="login-id" className="text-base font-medium leading-6"><RequiredLabel required>Login ID</RequiredLabel></label>
             <input
               id="login-id"
               autoComplete="username"
@@ -84,14 +90,20 @@ export function LoginPage() {
               spellCheck={false}
               value={loginId}
               onChange={(e) => setLoginId(e.target.value)}
+              onBlur={() => req.touch('loginId')}
               maxLength={120}
+              aria-required
+              aria-invalid={!!req.error('loginId') || undefined}
+              aria-describedby={req.error('loginId') ? 'login-id-error' : undefined}
               className="h-[52px] rounded-xl border border-line-strong bg-surface px-3 text-base focus:border-line-focus focus:outline-none"
             />
-            <p className="text-sm leading-5 text-fg-2">Your employee code</p>
+            {req.error('loginId')
+              ? <p id="login-id-error" className="text-sm leading-5 text-st-blocked-fg">{req.error('loginId')}</p>
+              : <p className="text-sm leading-5 text-fg-2">Your employee code</p>}
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="password" className="text-base font-medium leading-6">Password</label>
+            <label htmlFor="password" className="text-base font-medium leading-6"><RequiredLabel required>Password</RequiredLabel></label>
             <div className="relative">
               <input
                 id="password"
@@ -99,7 +111,11 @@ export function LoginPage() {
                 autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                onBlur={() => req.touch('password')}
                 maxLength={200}
+                aria-required
+                aria-invalid={!!req.error('password') || undefined}
+                aria-describedby={req.error('password') ? 'password-error' : undefined}
                 className="h-[52px] w-full rounded-xl border border-line-strong bg-surface pl-3 pr-12 text-base focus:border-line-focus focus:outline-none"
               />
               <button
@@ -111,6 +127,7 @@ export function LoginPage() {
                 {show ? <IconEyeOff size={20} /> : <IconEye size={20} />}
               </button>
             </div>
+            {req.error('password') && <p id="password-error" className="text-sm leading-5 text-st-blocked-fg">{req.error('password')}</p>}
           </div>
 
           {forgot && (
@@ -119,7 +136,8 @@ export function LoginPage() {
             </InlineAlert>
           )}
 
-          <Button type="submit" block busy={busy} icon={<IconLogin2 size={20} />}>Sign in</Button>
+          <MissingFields missing={req.missing} />
+          <Button type="submit" block busy={busy} disabled={!req.ok} icon={<IconLogin2 size={20} />}>Sign in</Button>
           <button
             type="button"
             onClick={forgotPassword}

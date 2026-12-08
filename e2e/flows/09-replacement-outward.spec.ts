@@ -85,7 +85,7 @@ test('9 · Replacement outward: return remedy REPLACE → replacement ships → 
     await d.getByRole('radio', { name: 'Courier' }).click();
     await d.getByLabel('Recipient').fill('Flow customer stores');
     await d.getByLabel('Destination address').fill('Flow customer site, Peenya, Bengaluru');
-    await d.getByLabel('Carrier (optional)').fill('Flow Courier');
+    await d.getByLabel('Carrier', { exact: true }).fill('Flow Courier'); // required for COURIER (DB rule, now marked in the form)
     await d.getByRole('button', { name: 'Create draft outward' }).click();
     await expect(d).toHaveCount(0);
     await expect(P.getByText('Replacement', { exact: true })).toBeVisible();
@@ -113,8 +113,10 @@ test('9 · Replacement outward: return remedy REPLACE → replacement ships → 
     await P.getByRole('button', { name: 'Dispatch', exact: true }).click();
     const d = drawer(P, 'Dispatch replacement');
     await expect(d.getByText('Dispatch reserves confirmed stock and issues it out of MAIN_STORE')).toBeVisible();
-    await d.getByRole('button', { name: 'Dispatch', exact: true }).click();
-    await expect(d.getByText('Required')).toHaveCount(2); // both evidence files are mandatory
+    // both evidence files are mandatory: Dispatch stays disabled and the form lists them
+    await expect(d.getByRole('button', { name: 'Dispatch', exact: true })).toBeDisabled();
+    await expect(d.getByTestId('missing-fields')).toContainText('Packing photo');
+    await expect(d.getByTestId('missing-fields')).toContainText('Custody handover evidence');
     await evidence(d, 'replacement-packing.png', 0);
     await evidence(d, 'courier-handover.png', 1);
     await d.getByLabel('Tracking reference (optional)').fill(`AWB-RPL-${RUN}`);

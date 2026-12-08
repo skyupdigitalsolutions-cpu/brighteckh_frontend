@@ -17,7 +17,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { IconCheck, IconSend, IconShoppingCart } from '@tabler/icons-react';
 import { formatQty } from '../../../lib/format';
-import { Button, Drawer, FormErrors, GapNote, Ic, InlineAlert, TextInput, cx } from '../../../ui/desktop';
+import { Button, Drawer, FormErrors, GapNote, Ic, InlineAlert, TextInput, cx, useRequired } from '../../../ui/desktop';
 import {
   DISPATCH_CHANNELS, RESPONSE_KINDS, supplyApi, useSupplyMutation, type DispatchChannel, type QuoteDispatchBody, type QuoteResponseBody,
   type QuoteRevision, type ResponseKind, type CreateOrderBody, type QuoteStage,
@@ -35,11 +35,17 @@ export function SendQuoteDrawer({ open, onClose, revision, subtitle, onSent }: {
   const [tried, setTried] = useState(false);
   const evidence = useEvidence();
   const m = useSupplyMutation((b: QuoteDispatchBody) => supplyApi.sendQuote(revision.id, b));
-  const reset = () => { setChannel(null); setRecipient(''); setTried(false); evidence.clear(); m.reset(); };
+  // Mandatory (QuoteDispatchDto + DB): channel + recipient.
+  const req = useRequired({
+    channel: { label: 'Channel', value: channel, message: 'Choose how you sent it.' },
+    recipient: { label: 'Recipient', value: recipient, message: 'Enter who it was sent to.' },
+  });
+  const reset = () => { setChannel(null); setRecipient(''); setTried(false); req.reset(); evidence.clear(); m.reset(); };
   const close = () => { reset(); onClose(); };
   const submit = () => {
     setTried(true);
-    if (!channel || !recipient.trim() || evidence.busy || evidence.failed) return;
+    if (!req.ok || !channel) { req.showAll(); return; }
+    if (evidence.busy || evidence.failed) return;
     m.mutate(
       { channel, recipient: recipient.trim(), ...(evidence.uri ? { document_evidence_uri: evidence.uri } : {}) },
       { onSuccess: (ev) => { reset(); onSent({ channel: ev.channel, recipient: ev.recipient_snapshot, at: ev.sent_at }); } },
@@ -55,20 +61,21 @@ export function SendQuoteDrawer({ open, onClose, revision, subtitle, onSent }: {
       title="Send quote"
       subtitle={subtitle}
       onSubmit={submit}
+      missing={req.missing}
       footer={(
         <>
           <Button kind="secondary" onClick={close} disabled={m.isPending}>Cancel</Button>
-          <Button kind="primary" type="submit" busy={m.isPending} disabled={evidence.busy} icon={<Ic icon={IconSend} size={18} />}>Send &amp; log</Button>
+          <Button kind="primary" type="submit" busy={m.isPending} disabled={!req.ok || evidence.busy} icon={<Ic icon={IconSend} size={18} />}>Send &amp; log</Button>
         </>
       )}
     >
-      <Chips label="Channel *" options={DISPATCH_CHANNELS} value={channel} onChange={setChannel} error={tried && !channel ? 'Choose how you sent it.' : null} />
+      <Chips label="Channel" required options={DISPATCH_CHANNELS} value={channel} onChange={setChannel} error={req.error('channel')} />
       <TextInput
-        label="Recipient *"
+        label="Recipient"
         value={recipient}
         onChange={(e) => setRecipient(e.target.value)}
         placeholder="Email, phone number or name"
-        error={tried && !recipient.trim() ? 'Required' : null}
+        {...req.bind('recipient')}
       />
       <EvidenceInput evidence={evidence} prompt="Attach the quote document you sent (optional)" />
       <InlineAlert tone="neutral" title="What gets logged">
@@ -88,11 +95,14 @@ export function RecordResponseDrawer({ open, onClose, revision, subtitle, onReco
   const [tried, setTried] = useState(false);
   const evidence = useEvidence();
   const m = useSupplyMutation((b: QuoteResponseBody) => supplyApi.recordResponse(revision.id, b));
-  const reset = () => { setKind(null); setNotes(''); setTried(false); evidence.clear(); m.reset(); };
+  // Mandatory (QuoteResponseDto): the response kind. Notes / evidence stay optional.
+  const req = useRequired({ kind: { label: 'Response', value: kind, message: 'Choose the customer’s response.' } });
+  const reset = () => { setKind(null); setNotes(''); setTried(false); req.reset(); evidence.clear(); m.reset(); };
   const close = () => { reset(); onClose(); };
   const submit = () => {
     setTried(true);
-    if (!kind || evidence.busy || evidence.failed) return;
+    if (!req.ok || !kind) { req.showAll(); return; }
+    if (evidence.busy || evidence.failed) return;
     m.mutate(
       { response_kind: kind, ...(notes.trim() ? { notes: notes.trim() } : {}), ...(evidence.uri ? { response_evidence_uri: evidence.uri } : {}) },
       { onSuccess: (r) => { reset(); onRecorded(r.response_kind); } },
@@ -108,14 +118,15 @@ export function RecordResponseDrawer({ open, onClose, revision, subtitle, onReco
       title="Record customer response"
       subtitle={subtitle}
       onSubmit={submit}
+      missing={req.missing}
       footer={(
         <>
           <Button kind="secondary" onClick={close} disabled={m.isPending}>Cancel</Button>
-          <Button kind="primary" type="submit" busy={m.isPending} disabled={evidence.busy} icon={<Ic icon={IconCheck} size={18} />}>Save response</Button>
+          <Button kind="primary" type="submit" busy={m.isPending} disabled={!req.ok || evidence.busy} icon={<Ic icon={IconCheck} size={18} />}>Save response</Button>
         </>
       )}
     >
-      <Chips label="Response *" options={RESPONSE_KINDS} value={kind} onChange={setKind} error={tried && !kind ? 'Choose the customer’s response.' : null} />
+      <Chips label="Response" required options={RESPONSE_KINDS} value={kind} onChange={setKind} error={req.error('kind')} />
       {kind === 'PART_ACCEPTED' && (
         <GapNote code="GAP">A response stores no per-line accepted quantity. Note what was accepted here; you enter the accepted quantities when you draft the sales order.</GapNote>
       )}
@@ -146,7 +157,6 @@ export function DraftOrderDrawer({ open, onClose, revision, subtitle, stage }: {
   // which used to leave the mount-time blanks in place). User edits are never overwritten.
   const [edited, setEdited] = useState(false);
   const [ref, setRef] = useState('');
-  const [tried, setTried] = useState(false);
   const m = useSupplyMutation((b: CreateOrderBody) => supplyApi.createOrder(b));
   const linesKey = revision.lines.map((l) => `${l.id}:${l.qty}`).join('|');
   useEffect(() => {
@@ -154,13 +164,16 @@ export function DraftOrderDrawer({ open, onClose, revision, subtitle, stage }: {
     // `initial` is derived from exactly stage + revision lines (linesKey); listing it would refire every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, stage, revision.id, linesKey, edited]);
-  const reset = () => { setQty(initial()); setEdited(false); setRef(''); setTried(false); m.reset(); };
+  const reset = () => { setQty(initial()); setEdited(false); setRef(''); req.reset(); m.reset(); };
   const close = () => { reset(); onClose(); };
   const filled = revision.lines.filter((l) => (qty[l.id] ?? '').trim() !== '');
   const bad = filled.filter((l) => !QTY_RE.test(qty[l.id]!.trim()) || Number(qty[l.id]) <= 0);
+  // Mandatory (CreateSalesOrderDto): at least one accepted line with qty > 0. Customer order reference stays optional
+  // (the customer PO number is captured with the authorisation evidence).
+  const req = useRequired({ lines: { label: 'Accepted quantity on at least one line', value: filled, message: 'Enter an accepted quantity on at least one line.' } });
   const submit = () => {
-    setTried(true);
-    if (filled.length === 0 || bad.length > 0) return;
+    if (!req.ok) { req.showAll(); return; }
+    if (bad.length > 0) return;
     m.mutate({
       quote_revision_id: revision.id,
       ...(ref.trim() ? { customer_order_reference: ref.trim() } : {}),
@@ -177,10 +190,11 @@ export function DraftOrderDrawer({ open, onClose, revision, subtitle, stage }: {
       title="Draft sales order"
       subtitle={subtitle}
       onSubmit={submit}
+      missing={req.missing}
       footer={(
         <>
           <Button kind="secondary" onClick={close} disabled={m.isPending}>Cancel</Button>
-          <Button kind="primary" type="submit" busy={m.isPending} icon={<Ic icon={IconShoppingCart} size={18} />}>Draft sales order</Button>
+          <Button kind="primary" type="submit" busy={m.isPending} disabled={!req.ok || bad.length > 0} icon={<Ic icon={IconShoppingCart} size={18} />}>Draft sales order</Button>
         </>
       )}
     >
@@ -190,13 +204,14 @@ export function DraftOrderDrawer({ open, onClose, revision, subtitle, stage }: {
         <MiniHead cols={ORDER_COLS} labels={['Item', 'Quoted', 'Accepted *']} />
         {revision.lines.map((l) => {
           const v = qty[l.id] ?? '';
-          const err = tried && v.trim() !== '' && (!QTY_RE.test(v.trim()) || Number(v) <= 0);
+          const err = v.trim() !== '' && (!QTY_RE.test(v.trim()) || Number(v) <= 0);
           return (
             <div key={l.id} className="flex w-full items-center gap-[12px] overflow-clip border-b border-line px-[16px] py-[12px]">
               <span className={cx(cellText.strong, 'min-w-px flex-1')}>{itemLabel(items.map[l.item_id]?.item_code, l.description_snapshot)}</span>
               <span className={cx(cellText.num, 'w-[70px] shrink-0 text-right')}>{formatQty(l.qty, l.uom)}</span>
               <input
                 aria-label={`Accepted quantity for line ${l.line_no}`}
+                aria-invalid={err || undefined}
                 inputMode="decimal"
                 value={v}
                 onChange={(e) => { setEdited(true); setQty((s) => ({ ...s, [l.id]: e.target.value })); }}
@@ -210,8 +225,8 @@ export function DraftOrderDrawer({ open, onClose, revision, subtitle, stage }: {
         })}
       </div>
       <p className="text-[12px] leading-[16px] text-fg-2">Leave a line empty to leave it out. Accepted quantity can't exceed the quoted quantity.</p>
-      {tried && filled.length === 0 && <p className="text-[12px] leading-[16px] text-st-blocked-fg">Enter an accepted quantity on at least one line.</p>}
-      {tried && bad.length > 0 && <p className="text-[12px] leading-[16px] text-st-blocked-fg">Accepted quantities must be numbers above 0.</p>}
+      {req.error('lines') && <p className="text-[12px] leading-[16px] text-st-blocked-fg">{req.error('lines')}</p>}
+      {bad.length > 0 && <p className="text-[12px] leading-[16px] text-st-blocked-fg">Accepted quantities must be numbers above 0.</p>}
       <FormErrors error={m.error} title="The sales order wasn't drafted" />
     </Drawer>
   );

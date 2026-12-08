@@ -18,7 +18,7 @@ import { useMe } from '../../../auth/AuthProvider';
 import { enumLabel, formatDateTime, formatQty } from '../../../lib/format';
 import {
   Button, Drawer, EmptyState, ErrorState, FormErrors, GapNote, Ic, InlineAlert, PageContent, PageHeader, StateCard, StatusPill,
-  TextInput, errorBody,
+  TextInput, errorBody, useRequired,
 } from '../../../ui/desktop';
 import { apiStatus } from '../../../api/http';
 import { supplyApi, useEnquiries, useEnquiry, useQuotes, useSupplyMutation, type EnquiryDetail } from '../api';
@@ -180,13 +180,12 @@ function CancelEnquiryDrawer({ open, onClose, enquiry, customer, onDone }: {
   open: boolean; onClose: () => void; enquiry: EnquiryDetail; customer: string; onDone: () => void;
 }) {
   const [reason, setReason] = useState('');
-  const [tried, setTried] = useState(false);
+  const req = useRequired({ reason: { label: 'Reason', value: reason, message: 'Enter why the enquiry is cancelled.' } });
   const m = useSupplyMutation((r: string) => supplyApi.cancelEnquiry(enquiry.id, r));
-  const close = () => { setReason(''); setTried(false); m.reset(); onClose(); };
+  const close = () => { setReason(''); req.reset(); m.reset(); onClose(); };
   const submit = () => {
-    setTried(true);
-    if (!reason.trim()) return;
-    m.mutate(reason.trim(), { onSuccess: () => { setReason(''); setTried(false); m.reset(); onDone(); } });
+    if (!req.ok) { req.showAll(); return; }
+    m.mutate(reason.trim(), { onSuccess: () => { setReason(''); req.reset(); m.reset(); onDone(); } });
   };
   return (
     <Drawer
@@ -197,21 +196,22 @@ function CancelEnquiryDrawer({ open, onClose, enquiry, customer, onDone }: {
       title="Cancel enquiry"
       subtitle={`${enquiry.enquiry_number} · ${customer}`}
       onSubmit={submit}
+      missing={req.missing}
       footer={(
         <>
           <Button kind="secondary" onClick={close} disabled={m.isPending}>Keep enquiry</Button>
-          <Button kind="danger" type="submit" busy={m.isPending} icon={<Ic icon={IconX} size={18} />}>Cancel enquiry</Button>
+          <Button kind="danger" type="submit" busy={m.isPending} disabled={!req.ok} icon={<Ic icon={IconX} size={18} />}>Cancel enquiry</Button>
         </>
       )}
     >
       <InlineAlert tone="blocked" title="This can't be undone">The enquiry becomes read-only. Raise a new enquiry if the customer comes back.</InlineAlert>
       <TextInput
-        label="Reason *"
+        label="Reason"
         value={reason}
         autoFocus
         onChange={(ev) => setReason(ev.target.value)}
         helper="Required"
-        error={tried && !reason.trim() ? 'Enter why the enquiry is cancelled.' : null}
+        {...req.bind('reason')}
       />
       <FormErrors error={m.error} title="The enquiry wasn't cancelled" />
     </Drawer>

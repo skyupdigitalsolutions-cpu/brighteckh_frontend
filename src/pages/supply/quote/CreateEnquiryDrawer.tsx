@@ -12,7 +12,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { IconCheck, IconPlus, IconX } from '@tabler/icons-react';
 import { formatQty } from '../../../lib/format';
-import { Button, Drawer, FieldRow, FormErrors, Ic, LookupPicker, TextInput, NumberInput } from '../../../ui/desktop';
+import { Button, Drawer, FieldRow, FormErrors, Ic, LookupPicker, MissingFields, TextInput, NumberInput, useRequired } from '../../../ui/desktop';
 import {
   ENQUIRY_CHANNELS, PRODUCT_CONDITIONS, supplyApi, useSupplyMutation, type CreateEnquiryBody, type EnquiryChannel,
 } from '../api';
@@ -33,15 +33,23 @@ export function CreateEnquiryDrawer({ open, onClose }: { open: boolean; onClose:
   const [tried, setTried] = useState(false);
   const evidence = useEvidence();
   const m = useSupplyMutation((b: CreateEnquiryBody) => supplyApi.createEnquiry(b));
+  // Mandatory (CreateEnquiryDto + DB): customer, channel, enquiry details, at least one line (description + qty + UoM).
+  const req = useRequired({
+    customer: { label: 'Customer', value: customer, message: 'Choose the customer.' },
+    channel: { label: 'Channel', value: channel, message: 'Choose how the enquiry came in.' },
+    details: { label: 'Enquiry details', value: details, message: 'Enter what the customer asked for.' },
+    lines: { label: 'At least one line', value: lines, message: 'Add at least one line.' },
+  });
 
   function reset() {
-    setCustomer(null); setChannel(null); setDetails(''); setLines([]); setAdding(false); setTried(false); evidence.clear(); m.reset();
+    setCustomer(null); setChannel(null); setDetails(''); setLines([]); setAdding(false); setTried(false); req.reset(); evidence.clear(); m.reset();
   }
   function close() { reset(); onClose(); }
 
   function submit() {
     setTried(true);
-    if (!customer || !channel || !details.trim() || lines.length === 0 || evidence.busy || evidence.failed) return;
+    if (!req.ok || !customer || !channel) { req.showAll(); return; }
+    if (evidence.busy || evidence.failed) return;
     m.mutate({
       customer_id: customer,
       enquiry_channel: channel,
@@ -67,29 +75,30 @@ export function CreateEnquiryDrawer({ open, onClose }: { open: boolean; onClose:
       title="New enquiry"
       subtitle="Number SE-BLR-###### is assigned when you save"
       onSubmit={submit}
+      missing={req.missing}
       footer={(
         <>
           <Button kind="secondary" onClick={close} disabled={m.isPending}>Cancel</Button>
-          <Button kind="primary" type="submit" busy={m.isPending} disabled={evidence.busy} icon={<Ic icon={IconCheck} size={18} />}>Save enquiry</Button>
+          <Button kind="primary" type="submit" busy={m.isPending} disabled={!req.ok || evidence.busy} icon={<Ic icon={IconCheck} size={18} />}>Save enquiry</Button>
         </>
       )}
     >
       <LookupPicker
-        label="Customer *"
+        label="Customer"
         helper="Approved customers only"
         placeholder="Search customer name or code"
         value={customer}
         onChange={(id) => setCustomer(id)}
         source={approvedCustomerSource}
-        error={tried && !customer ? 'Choose the customer.' : null}
+        {...req.bind('customer')}
       />
-      <Chips label="Channel *" options={ENQUIRY_CHANNELS} value={channel} onChange={setChannel} error={tried && !channel ? 'Choose how the enquiry came in.' : null} />
+      <Chips label="Channel" required options={ENQUIRY_CHANNELS} value={channel} onChange={setChannel} error={req.error('channel')} />
       <TextInput
-        label="Enquiry details *"
+        label="Enquiry details"
         value={details}
         onChange={(e) => setDetails(e.target.value)}
         placeholder="What the customer asked for"
-        error={tried && !details.trim() ? 'Required' : null}
+        {...req.bind('details')}
       />
       <EvidenceInput evidence={evidence} prompt="Attach the customer email / screenshot (optional)" />
 
@@ -118,7 +127,7 @@ export function CreateEnquiryDrawer({ open, onClose }: { open: boolean; onClose:
           <Button kind="ghost" icon={<Ic icon={IconPlus} size={18} />} onClick={() => setAdding(true)}>Add line</Button>
         </div>
       )}
-      {tried && lines.length === 0 && <p className="text-[12px] leading-[16px] text-st-blocked-fg">Add at least one line.</p>}
+      {req.error('lines') && <p className="text-[12px] leading-[16px] text-st-blocked-fg">{req.error('lines')}</p>}
       <p className="text-[12px] leading-[16px] text-fg-muted">Catalogue items only — assemblies can't be sold here. Use free description when the item isn't in the catalogue.</p>
       {tried && evidence.failed && <p className="text-[12px] leading-[16px] text-st-blocked-fg">Retry or remove the evidence before saving.</p>}
       <FormErrors error={m.error} title="The enquiry wasn't saved" />
@@ -133,12 +142,15 @@ function LineForm({ onAdd, onCancel }: { onAdd: (l: Omit<DraftLine, 'key'>) => v
   const [qty, setQty] = useState('');
   const [uom, setUom] = useState('NOS');
   const [condition, setCondition] = useState<Condition | null>(null);
-  const [tried, setTried] = useState(false);
   const qtyOk = /^\d+(\.\d{1,4})?$/.test(qty.trim()) && Number(qty) > 0;
+  const req = useRequired({
+    description: { label: 'Description', value: description },
+    qty: { label: 'Qty', value: qtyOk ? qty : null, message: 'Enter a quantity above 0' },
+    uom: { label: 'UoM', value: uom },
+  });
 
   function add() {
-    setTried(true);
-    if (!description.trim() || !qtyOk || !uom.trim()) return;
+    if (!req.ok) { req.showAll(); return; }
     onAdd({
       item_id: itemId ?? undefined,
       label: code ? `${code} · ${description.trim()}` : description.trim(),
@@ -164,15 +176,16 @@ function LineForm({ onAdd, onCancel }: { onAdd: (l: Omit<DraftLine, 'key'>) => v
         }}
         source={itemSource}
       />
-      <TextInput label="Description *" value={description} maxLength={500} onChange={(e) => setDescription(e.target.value)} error={tried && !description.trim() ? 'Required' : null} />
+      <TextInput label="Description" value={description} maxLength={500} onChange={(e) => setDescription(e.target.value)} {...req.bind('description')} />
       <FieldRow gap={12}>
-        <NumberInput label="Qty *" value={qty} onChange={(e) => setQty(e.target.value)} error={tried && !qtyOk ? 'Enter a quantity above 0' : null} />
-        <TextInput label="UoM *" value={uom} maxLength={16} onChange={(e) => setUom(e.target.value)} error={tried && !uom.trim() ? 'Required' : null} />
+        <NumberInput label="Qty" value={qty} onChange={(e) => setQty(e.target.value)} {...req.bind('qty')} />
+        <TextInput label="UoM" value={uom} maxLength={16} onChange={(e) => setUom(e.target.value)} {...req.bind('uom')} />
       </FieldRow>
       <Chips label="Condition" options={PRODUCT_CONDITIONS} value={condition} onChange={setCondition} />
-      <div className="flex w-full justify-end gap-[8px]">
+      <div className="flex w-full items-center justify-end gap-[8px]">
+        <MissingFields missing={req.missing} />
         <Button kind="ghost" onClick={onCancel}>Cancel</Button>
-        <Button kind="secondary" icon={<Ic icon={IconPlus} size={18} />} onClick={add}>Add line</Button>
+        <Button kind="secondary" icon={<Ic icon={IconPlus} size={18} />} onClick={add} disabled={!req.ok}>Add line</Button>
       </div>
     </div>
   );

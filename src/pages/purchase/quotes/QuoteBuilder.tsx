@@ -34,14 +34,17 @@
 //   row, which job progress (GET /jobs/{id}/progress, QUOTE stage `at`) exposes as the job's FIRST send — shown as such.
 // - MANAGEMENT (MQ1, read-only): the Cost & margin card drawn on MQ1 (chip "Purchase & Management only") is NOT shown —
 //   product owner 28 Nov 2026: Management does not see supplier cost (GapNote MD-COST in its place).
+// - Mandatory (same as RepairQuoteLineDto / ReviseQuoteDto + DB): at least one line; per line a description, quantity > 0,
+//   unit and unit price; a revision reason on every revise; approver + reason once higher-discount approval is shown.
+//   "Save draft" stays disabled until they are filled (src/ui/forms/required.tsx) and "Still needed: …" says why.
 import { useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { IconAlertTriangle, IconFilePlus, IconLock, IconPlus, IconSend, IconShieldCheck, IconX } from '@tabler/icons-react';
 import type { Job, Quote, RepairQuoteLineBody } from '../api';
 import { employeeSource, useCreateQuote, useJobProgress, useReleaseToSales, useReviseQuote } from '../api';
 import {
-  Badge, Button, ButtonLink, DateField, Drawer, FormErrors, GapNote, InlineAlert, LookupPicker, SelectField, StatusPill,
-  TextInput, cx, Ic, useToast,
+  Badge, Button, ButtonLink, DateField, Drawer, FormErrors, GapNote, InlineAlert, LookupPicker, MissingFields, SelectField,
+  StatusPill, TextInput, cx, Ic, useRequired, useToast, type RequiredSpec,
 } from '../../../ui/desktop';
 import { apiErrorText } from '../../../api/http';
 import { useCompanyConfig } from '../../supplier-returns/api';
@@ -281,6 +284,20 @@ export function QuoteBuilder({ job, quote, responses, canWork, canSeeCost, start
   const optDecOk = (v: string) => v === '' || isDecimal(v);
   const reasonMissing = !isCreate && !reason.trim();
   const approvalInvalid = showApproval && (!approver || !approvalReason.trim());
+  const reqSpec: RequiredSpec = {
+    lines: { label: 'At least one line', value: form.lines, when: editable, message: 'Add at least one line.' },
+  };
+  form.lines.forEach((l, i) => {
+    const n = `Line ${i + 1}`;
+    reqSpec[`desc:${l.key}`] = { label: `${n}: Description`, value: l.line_description, when: editable };
+    reqSpec[`qty:${l.key}`] = { label: `${n}: Quantity`, value: (toPaise(l.quantity) ?? 0n) > 0n ? l.quantity : null, when: editable, message: 'Quantity above 0' };
+    reqSpec[`uom:${l.key}`] = { label: `${n}: Unit`, value: l.uom, when: editable };
+    reqSpec[`price:${l.key}`] = { label: `${n}: Unit price`, value: l.price, when: editable };
+  });
+  reqSpec.reason = { label: 'Revision reason', value: reason, when: editable && !isCreate, message: 'Say why this revision is needed.' };
+  reqSpec.approvalReason = { label: 'Reason', value: approvalReason, when: editable && !isCreate && showApproval, message: 'Give the reason for the higher discount.' };
+  reqSpec.approver = { label: 'Approved by', value: approver, when: editable && !isCreate && showApproval, message: 'Choose the approver.' };
+  const req = useRequired(reqSpec);
 
   function body() {
     const lines: RepairQuoteLineBody[] = form.lines.map((l) => ({
@@ -302,6 +319,7 @@ export function QuoteBuilder({ job, quote, responses, canWork, canSeeCost, start
 
   function save() {
     setAttempted(true);
+    if (!req.ok) { req.showAll(); return; }
     if (!linesValid || !optDecOk(form.tax) || !optDecOk(form.freight) || reasonMissing || approvalInvalid) return;
     if (isCreate) {
       createM.mutate({ quote_type: form.quoteType, ...body() }, {
@@ -363,7 +381,11 @@ export function QuoteBuilder({ job, quote, responses, canWork, canSeeCost, start
           {/* Rows are card children in Figma (177:103835…): 14 apart, like header → first row. */}
           <div className="flex w-full flex-col gap-[14px]" role="rowgroup">
             {view.map((l, i) => {
-              const err = attempted && editable ? lineErr(l) : { desc: false, qty: false, uom: false, price: false };
+              const fmt = attempted && editable ? lineErr(l) : { desc: false, qty: false, uom: false, price: false };
+              const err = {
+                desc: fmt.desc || !!req.error(`desc:${l.key}`), qty: fmt.qty || !!req.error(`qty:${l.key}`),
+                uom: fmt.uom || !!req.error(`uom:${l.key}`), price: fmt.price || !!req.error(`price:${l.key}`),
+              };
               const newRow = editable && l.isNew;
               return (
                 <div key={l.key} role="row" className={cx('flex w-full items-center gap-[10px] overflow-clip border-b border-line px-[14px] py-[12px]', newRow && 'bg-brand-subtle')}>
@@ -377,6 +399,9 @@ export function QuoteBuilder({ job, quote, responses, canWork, canSeeCost, start
                       <>
                         <input
                           aria-label={`Line ${i + 1} description`}
+                          aria-required
+                          aria-invalid={err.desc || undefined}
+                          onBlur={() => req.touch(`desc:${l.key}`)}
                           value={l.line_description}
                           placeholder="Describe the line…"
                           onChange={(e) => setLine(l.key, { line_description: e.target.value })}
@@ -390,12 +415,12 @@ export function QuoteBuilder({ job, quote, responses, canWork, canSeeCost, start
                   </div>
                   <div className="flex w-[40px] shrink-0 items-center justify-end overflow-clip">
                     {newRow
-                      ? <input aria-label={`Line ${i + 1} quantity`} inputMode="decimal" value={l.quantity} onChange={(e) => setLine(l.key, { quantity: e.target.value })} className={cx('w-full rounded-[6px] bg-transparent text-right font-mono text-[14px] leading-[20px] text-fg focus:outline-none', err.qty && 'ring-inside-danger')} />
+                      ? <input aria-label={`Line ${i + 1} quantity`} aria-required aria-invalid={err.qty || undefined} onBlur={() => req.touch(`qty:${l.key}`)} inputMode="decimal" value={l.quantity} onChange={(e) => setLine(l.key, { quantity: e.target.value })} className={cx('w-full rounded-[6px] bg-transparent text-right font-mono text-[14px] leading-[20px] text-fg focus:outline-none', err.qty && 'ring-inside-danger')} />
                       : <p className="whitespace-nowrap font-mono text-[14px] leading-[20px] text-fg">{formatQty(l.quantity)}</p>}
                   </div>
                   <div className="flex w-[44px] shrink-0 items-center overflow-clip">
                     {newRow
-                      ? <input aria-label={`Line ${i + 1} unit`} value={l.uom} onChange={(e) => setLine(l.key, { uom: e.target.value })} className={cx('w-full rounded-[6px] bg-transparent text-[14px] leading-[20px] text-fg-2 focus:outline-none', err.uom && 'ring-inside-danger')} />
+                      ? <input aria-label={`Line ${i + 1} unit`} aria-required aria-invalid={err.uom || undefined} onBlur={() => req.touch(`uom:${l.key}`)} value={l.uom} onChange={(e) => setLine(l.key, { uom: e.target.value })} className={cx('w-full rounded-[6px] bg-transparent text-[14px] leading-[20px] text-fg-2 focus:outline-none', err.uom && 'ring-inside-danger')} />
                       : <p className="whitespace-nowrap text-[14px] leading-[20px] text-fg-2">{l.uom}</p>}
                   </div>
                   <div className="flex w-[128px] shrink-0 items-center justify-end overflow-clip">
@@ -513,15 +538,15 @@ export function QuoteBuilder({ job, quote, responses, canWork, canSeeCost, start
 
             {editable && !isCreate && showApproval && (
               <>
-                <TextInput label="Reason *" value={approvalReason} onChange={(e) => setApprovalReason(e.target.value)} error={attempted && !approvalReason.trim() ? 'Give the reason for the higher discount.' : null} />
+                <TextInput label="Reason" value={approvalReason} onChange={(e) => setApprovalReason(e.target.value)} {...req.bind('approvalReason')} />
                 <LookupPicker
-                  label="Approved by *"
+                  label="Approved by"
                   placeholder="Search employee name or code"
                   value={approver}
                   onChange={(id) => setApprover(id)}
                   source={employeeSource()}
                   clearable
-                  error={attempted && !approver ? 'Choose the approver.' : null}
+                  {...req.bind('approver')}
                 />
               </>
             )}
@@ -537,7 +562,7 @@ export function QuoteBuilder({ job, quote, responses, canWork, canSeeCost, start
               <SumRow label="Valid until" value={latest?.valid_until ? formatDate(latest.valid_until) : '—'} />
             )}
             {editable && !isCreate && (
-              <TextInput label="Revision reason *" value={reason} onChange={(e) => setReason(e.target.value)} helper="Every save creates a new revision." error={attempted && reasonMissing ? 'Say why this revision is needed.' : null} />
+              <TextInput label="Revision reason" value={reason} onChange={(e) => setReason(e.target.value)} helper="Every save creates a new revision." {...req.bind('reason')} />
             )}
 
             <div className="min-h-px w-px flex-1" />
@@ -547,11 +572,12 @@ export function QuoteBuilder({ job, quote, responses, canWork, canSeeCost, start
             {canWork && editable && (
               <div className="flex w-full flex-col gap-[8px]">
                 <div className="flex w-full items-start gap-[10px] [&>*]:min-w-px [&>*]:flex-1">
-                  <Button kind="secondary" busy={saveM.isPending} onClick={save}>Save draft</Button>
+                  <Button kind="secondary" busy={saveM.isPending} disabled={!req.ok || saveM.isPending} onClick={save}>Save draft</Button>
                   {isCreate || reviseMode
                     ? <Button kind="primary" icon={<Ic icon={IconSend} size={18} />} disabled>Release to Sales</Button>
                     : <Button kind="primary" icon={<Ic icon={IconSend} size={18} />} disabled={dirty} onClick={() => setReleaseOpen(true)}>Release to Sales</Button>}
                 </div>
+                <MissingFields missing={req.missing} />
                 {(isCreate || reviseMode || dirty) && (
                   <p className="flex items-center gap-[6px] text-[12px] leading-[16px] text-fg-2">
                     <Ic icon={IconLock} size={14} />Save the draft first — Release sends the last saved revision.
@@ -604,8 +630,7 @@ function ReleaseDrawer({ open, onClose, onSubmit, busy, error, subtitle }: {
   open: boolean; onClose: () => void; onSubmit: (salesId: string) => void; busy: boolean; error: unknown; subtitle: string;
 }) {
   const [salesId, setSalesId] = useState<string | null>(null);
-  const [tried, setTried] = useState(false);
-  const bad = !salesId;
+  const req = useRequired({ sales: { label: 'Sales person', value: salesId, message: 'Choose the Sales person.' } });
   return (
     <Drawer
       open={open}
@@ -613,23 +638,24 @@ function ReleaseDrawer({ open, onClose, onSubmit, busy, error, subtitle }: {
       busy={busy}
       title="Release to Sales"
       subtitle={subtitle}
-      onSubmit={() => { setTried(true); if (salesId) onSubmit(salesId); }}
+      missing={req.missing}
+      onSubmit={() => { if (!req.ok || !salesId) { req.showAll(); return; } onSubmit(salesId); }}
       footer={(
         <>
           <Button kind="secondary" onClick={onClose} disabled={busy}>Cancel</Button>
-          <Button kind="primary" type="submit" busy={busy} icon={<Ic icon={IconSend} size={18} />}>Release to Sales</Button>
+          <Button kind="primary" type="submit" busy={busy} disabled={!req.ok || busy} icon={<Ic icon={IconSend} size={18} />}>Release to Sales</Button>
         </>
       )}
     >
       <p className="text-[14px] leading-[20px] text-fg-2">Prices lock once released. Sales checks the quote and sends it to the customer; any change after that needs a new revision.</p>
       <LookupPicker
-        label="Sales person *"
+        label="Sales person"
         placeholder="Search Sales staff by name or code"
         value={salesId}
         onChange={(id) => setSalesId(id)}
         source={employeeSource('SALES')}
         clearable
-        error={tried && bad ? 'Choose the Sales person.' : null}
+        {...req.bind('sales')}
       />
       <FormErrors error={error} title="The quote wasn't released" />
     </Drawer>

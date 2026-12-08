@@ -15,6 +15,7 @@ import { useAuth, useMe } from '../auth/AuthProvider';
 import { homeFor } from '../auth/access';
 import { passwordChecks, passwordOk } from '../auth/passwordPolicy';
 import { Button, InlineAlert } from '../ui/primitives';
+import { MissingFields, RequiredLabel, useRequired } from '../ui/forms/required';
 import { LogoMark } from '../ui/LogoMark';
 
 export function ChangePasswordPage() {
@@ -30,6 +31,13 @@ export function ChangePasswordPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string[] | null>(null);
   const [touched, setTouched] = useState(false);
+  const currentLabel = forced ? 'Temporary password' : 'Current password';
+  // All three are mandatory here and in the API (ChangePasswordDto). The rules / match checks stay on submit + inline.
+  const req = useRequired({
+    current: { label: currentLabel, value: current },
+    next: { label: 'New password', value: next },
+    confirm: { label: 'Confirm new password', value: confirm },
+  });
 
   const checks = passwordChecks(next, me.login_id);
   const mismatch = confirm.length > 0 && confirm !== next;
@@ -37,7 +45,7 @@ export function ChangePasswordPage() {
   async function submit(e: FormEvent) {
     e.preventDefault();
     setTouched(true);
-    if (!current || !next || !confirm) { setError(['Fill in all three fields.']); return; }
+    if (!req.ok) { req.showAll(); return; }
     if (!passwordOk(next, me.login_id)) { setError(['The new password does not meet the rules below.']); return; }
     if (next !== confirm) { setError(['The new password and its confirmation do not match.']); return; }
     if (next === current) { setError(['The new password must be different from the current one.']); return; }
@@ -85,10 +93,12 @@ export function ChangePasswordPage() {
             </InlineAlert>
           )}
 
-          <PasswordField id="current-password" label={forced ? 'Temporary password' : 'Current password'} value={current}
-            onChange={setCurrent} show={show} onToggle={() => setShow((s) => !s)} autoComplete="current-password" className={input} />
+          <PasswordField id="current-password" label={currentLabel} value={current}
+            onChange={setCurrent} show={show} onToggle={() => setShow((s) => !s)} autoComplete="current-password" className={input}
+            error={req.error('current')} onBlur={() => req.touch('current')} />
           <PasswordField id="new-password" label="New password" value={next} onChange={setNext} show={show}
-            onToggle={() => setShow((s) => !s)} autoComplete="new-password" className={input} />
+            onToggle={() => setShow((s) => !s)} autoComplete="new-password" className={input}
+            error={req.error('next')} onBlur={() => req.touch('next')} />
 
           <ul className="flex flex-col gap-1" aria-label="Password rules">
             {checks.map((c) => (
@@ -101,13 +111,15 @@ export function ChangePasswordPage() {
 
           <div className="flex flex-col gap-1.5">
             <PasswordField id="confirm-password" label="Confirm new password" value={confirm} onChange={setConfirm} show={show}
-              onToggle={() => setShow((s) => !s)} autoComplete="new-password" className={input} />
+              onToggle={() => setShow((s) => !s)} autoComplete="new-password" className={input}
+              error={req.error('confirm')} onBlur={() => req.touch('confirm')} />
             {mismatch && <p className="text-sm leading-5 text-st-blocked-fg">Doesn't match the new password.</p>}
           </div>
 
           <p className="text-sm leading-5 text-fg-2">Changing your password signs you out everywhere else.</p>
 
-          <Button type="submit" block busy={busy} icon={<IconKey size={20} />}>Change password</Button>
+          <MissingFields missing={req.missing} />
+          <Button type="submit" block busy={busy} disabled={!req.ok} icon={<IconKey size={20} />}>Change password</Button>
           {forced ? (
             <Button type="button" kind="secondary" block disabled={busy} onClick={() => void logout()}>Sign out</Button>
           ) : (
@@ -119,21 +131,23 @@ export function ChangePasswordPage() {
   );
 }
 
-function PasswordField({ id, label, value, onChange, show, onToggle, autoComplete, className }: {
+function PasswordField({ id, label, value, onChange, show, onToggle, autoComplete, className, error, onBlur }: {
   id: string; label: string; value: string; onChange: (v: string) => void; show: boolean; onToggle: () => void;
-  autoComplete: string; className: string;
+  autoComplete: string; className: string; error?: string | null; onBlur?: () => void;
 }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-base font-medium leading-6">{label}</label>
+      <label htmlFor={id} className="text-base font-medium leading-6"><RequiredLabel required>{label}</RequiredLabel></label>
       <div className="relative">
         <input id={id} type={show ? 'text' : 'password'} autoComplete={autoComplete} value={value} maxLength={200}
-          onChange={(e) => onChange(e.target.value)} className={className} />
+          onChange={(e) => onChange(e.target.value)} onBlur={onBlur} className={className} aria-required
+          aria-invalid={!!error || undefined} aria-describedby={error ? `${id}-error` : undefined} />
         <button type="button" onClick={onToggle} aria-label={show ? 'Hide passwords' : 'Show passwords'}
           className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-fg-2 hover:bg-subtle">
           {show ? <IconEyeOff size={20} /> : <IconEye size={20} />}
         </button>
       </div>
+      {error && <p id={`${id}-error`} className="text-sm leading-5 text-st-blocked-fg">{error}</p>}
     </div>
   );
 }

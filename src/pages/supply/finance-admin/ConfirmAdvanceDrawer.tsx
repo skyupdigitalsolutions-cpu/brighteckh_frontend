@@ -19,10 +19,12 @@
 import { useState } from 'react';
 import { IconCheck, IconRefresh } from '@tabler/icons-react';
 import { enumLabel, formatDate, formatPaise, paiseOr0, paiseOrNull } from '../../../lib/format';
-import { Button, FormErrors, GapNote, GatedAction, Ic, InlineAlert, TextInput, cx, errorBody, useToast } from '../../../ui/desktop';
+import {
+  Button, FormErrors, GapNote, GatedAction, Ic, InlineAlert, MissingFields, RequiredLabel, TextInput, cx, errorBody, useRequired, useToast,
+} from '../../../ui/desktop';
 import { supplyApi, useReceipts, useSupplyMutation, type OrderRow, type ReceiptRow } from '../api';
 import { advanceText } from './text';
-import { FinSkeleton, ReasonStrip, SideDrawer } from './local';
+import { FinSkeleton, SideDrawer } from './local';
 
 const RECEIPT_PAGE = 100;
 const COLS = { receipt: 150, amount: 130 };
@@ -48,9 +50,14 @@ export function ConfirmAdvanceDrawer({ order, onClose }: { order: OrderRow; onCl
   const chosen = receipts.find((r) => r.id === picked) ?? null;
   const blocked = rq.isSuccess && !anyQualifies;
   const subtitle = `${so} · ${advanceText(order)} · ${formatPaise(order.advance_required_amount_paise)}`;
+  // Mandatory (ConfirmAdvanceDto + DB): the BR-08 receipt + the Finance confirmation reference.
+  const req = useRequired({
+    receipt: { label: 'Payment receipt', value: chosen?.id, message: 'Select a payment receipt first' },
+    ref: { label: 'Finance confirmation reference', value: ref, message: 'Enter the Finance confirmation reference' },
+  });
 
   function submit() {
-    if (!chosen || !ref.trim()) return;
+    if (!req.ok || !chosen) { req.showAll(); return; }
     m.mutate({ receiptId: chosen.id, ref: ref.trim() }, {
       onSuccess: () => {
         toast({ tone: 'success', title: 'Advance confirmed', body: `${so} · ${formatPaise(order.advance_required_amount_paise)} against ${chosen.payment_reference ?? 'the selected receipt'}` });
@@ -59,7 +66,6 @@ export function ConfirmAdvanceDrawer({ order, onClose }: { order: OrderRow; onCl
     });
   }
 
-  const reason = !chosen ? 'Select a payment receipt first' : !ref.trim() ? 'Enter the Finance confirmation reference' : null;
 
   return (
     <SideDrawer
@@ -70,10 +76,10 @@ export function ConfirmAdvanceDrawer({ order, onClose }: { order: OrderRow; onCl
       subtitle={subtitle}
       footer={rq.isSuccess && !blocked ? (
         <>
-          {reason && <ReasonStrip>{reason}</ReasonStrip>}
+          <MissingFields missing={req.missing} className="w-full flex-none" />
           <div className="flex w-full items-start gap-[12px] [&>*]:min-w-px [&>*]:flex-1">
             <Button kind="secondary" onClick={onClose} disabled={m.isPending}>Cancel</Button>
-            <Button busy={m.isPending} disabled={!!reason} icon={<Ic icon={IconCheck} size={18} />} onClick={submit}>Confirm advance</Button>
+            <Button busy={m.isPending} disabled={!req.ok} icon={<Ic icon={IconCheck} size={18} />} onClick={submit}>Confirm advance</Button>
           </div>
         </>
       ) : undefined}
@@ -103,8 +109,9 @@ export function ConfirmAdvanceDrawer({ order, onClose }: { order: OrderRow; onCl
         </>
       ) : (
         <>
-          <p className="w-full text-[14px] font-medium leading-[20px] text-fg">Customer payment receipts</p>
+          <p className="w-full text-[14px] font-medium leading-[20px] text-fg"><RequiredLabel required>Customer payment receipts</RequiredLabel></p>
           <ReceiptTable receipts={receipts} required={required} picked={picked} onPick={(id) => { setPicked(id); m.reset(); }} />
+          {req.error('receipt') && <p className="text-[12px] leading-[16px] text-st-blocked-fg">{req.error('receipt')}</p>}
           {(rq.data?.total ?? 0) > receipts.length && (
             <p className="text-[12px] leading-[16px] text-fg-2">Showing the latest {receipts.length} of {rq.data?.total} receipts.</p>
           )}
@@ -120,9 +127,10 @@ export function ConfirmAdvanceDrawer({ order, onClose }: { order: OrderRow; onCl
             )
           )}
           <TextInput
-            label="Finance confirmation reference *"
+            label="Finance confirmation reference"
             value={ref}
             onChange={(e) => setRef(e.target.value)}
+            {...req.bind('ref')}
             placeholder="e.g. bank statement line / UTR"
             helper="The bank statement line or transfer reference you checked the payment against."
           />

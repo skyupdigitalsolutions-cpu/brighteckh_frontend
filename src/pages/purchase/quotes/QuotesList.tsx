@@ -25,7 +25,7 @@ import { can, deskBase } from '../../../auth/access';
 import {
   Badge, Button, Drawer, EmptyState, ErrorState, Ic, LookupPicker, PageContent, PageHeader, Pagination, RowMenuTrigger,
   SearchField, SkeletonRows, StatusPill, TD, TH, TR, Tab, TabBar, TableCard, ToolbarCard, ToolbarSpacer, errorBody,
-  useToast, type RowMenuItem,
+  useRequired, useToast, type RowMenuItem,
 } from '../../../ui/desktop';
 import { enumLabel, formatINR, fmtIso } from '../../../lib/format';
 import { useDebouncedValue } from '../../../lib/useDebouncedValue';
@@ -184,29 +184,30 @@ function QuoteRow({ q, canWork }: { q: QuoteListRow; canWork: boolean }) {
 /** Quotes belong to a job (POST /jobs/{id}/quotes): pick the job, then price it on its Quote tab. */
 function NewQuoteDrawer({ open, onClose, onGo }: { open: boolean; onClose: () => void; onGo: (jobId: string) => void }) {
   const [jobId, setJobId] = useState<string | null>(null);
-  const [tried, setTried] = useState(false);
+  const req = useRequired({ job: { label: 'Job', value: jobId, message: 'Choose the job.' } });
   return (
     <Drawer
       open={open}
       onClose={onClose}
       title="New quote"
       subtitle="A quote is priced inside its job"
-      onSubmit={() => { setTried(true); if (jobId) onGo(jobId); }}
+      missing={req.missing}
+      onSubmit={() => { if (!req.ok || !jobId) { req.showAll(); return; } onGo(jobId); }}
       footer={(
         <>
           <Button kind="secondary" onClick={onClose}>Cancel</Button>
-          <Button kind="primary" type="submit">Open job quote</Button>
+          <Button kind="primary" type="submit" disabled={!req.ok}>Open job quote</Button>
         </>
       )}
     >
       <LookupPicker
-        label="Job *"
+        label="Job"
         placeholder="Search job, JIN, customer, serial…"
         helper="The quote is built on that job's Quote tab."
         value={jobId}
         onChange={(id) => setJobId(id)}
         source={jobSource}
-        error={tried && !jobId ? 'Choose the job.' : null}
+        {...req.bind('job')}
         clearable
         autoFocus
       />

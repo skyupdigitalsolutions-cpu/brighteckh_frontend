@@ -323,7 +323,7 @@ function CaseView({ c, role }: { c: SupplierCase; role: Role }) {
       <FormalClaimDrawer open={d?.k === 'claim'} onClose={close} c={c} />
       <CreateOutwardDrawer open={d?.k === 'outward'} onClose={close} c={c} />
       <PackDrawer open={d?.k === 'pack'} onClose={close} line={d?.k === 'pack' ? d.line : null} itemCode={d?.k === 'pack' ? d.code : ''} />
-      <HandoverDrawer open={d?.k === 'handover'} onClose={close} outwardId={d?.k === 'handover' ? d.o.id : null} tracking={d?.k === 'handover' ? d.o.tracking_reference ?? null : null} />
+      <HandoverDrawer open={d?.k === 'handover'} onClose={close} outwardId={d?.k === 'handover' ? d.o.id : null} tracking={d?.k === 'handover' ? d.o.tracking_reference ?? null : null} courier={d?.k === 'handover' && d.o.dispatch_mode === 'COURIER'} />
       <AckDrawer open={d?.k === 'ack'} onClose={close} line={d?.k === 'ack' ? d.line : null} label={d?.k === 'ack' ? d.label : ''} />
       <RemedyDrawer open={d?.k === 'remedy'} onClose={close} line={d?.k === 'remedy' ? d.line : null} cap={d?.k === 'remedy' ? d.cap : 0} writeoffRole={cfg.writeoff_authority_role} />
       <ApRequestDrawer open={d?.k === 'apRequest'} onClose={close} c={c} remedy={d?.k === 'apRequest' ? d.remedy : null} />

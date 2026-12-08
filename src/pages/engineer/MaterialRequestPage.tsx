@@ -3,19 +3,20 @@
 // Material requests have NO approval gate: DRAFT → SUBMITTED lands straight in Purchase's inbox.
 // Edit window: lines can be added while SUBMITTED until self_edit_deadline_at (1 working hour) or until
 // Purchase starts processing. After that, changes go through a change request.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { useQueries, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { IconClock, IconFileText, IconFilePlus, IconInfoCircle, IconLock, IconPlus, IconSearch, IconSend } from '@tabler/icons-react';
 import { api } from '../../api/endpoints';
-import { http } from '../../api/http';
-import type { Item, JobDetail, MaterialLine, MaterialRequest, Priority } from '../../api/types';
+import { apiErrorMessages, http } from '../../api/http';
+import type { JobDetail, MaterialLine, MaterialRequest, Priority, S } from '../../api/types';
 import { useMe } from '../../auth/AuthProvider';
 import { formatDate, formatQty, formatTime } from '../../lib/format';
 import {
   BottomSheet, Button, Card, cx, EmptyState, ErrorState, FormError, GapNote, InlineAlert, PriorityFlag, SkeletonCard, StatusBadge, TextArea,
 } from '../../ui/primitives';
 import { GatedAction } from '../../ui/mobile';
+import { RequiredLabel, useRequired } from '../../ui/forms/required';
 import { qk, useInspectionReport, useJobMaterialRequests } from './data';
 import { JobFrame, useJobAction } from './JobFrame';
 
@@ -81,7 +82,11 @@ function CreateRequest({ job }: { job: JobDetail }) {
     priority,
     ...(date ? { required_by_date: date, required_by_reason: reason.trim() } : {}),
   }));
-  const blocked = date && !reason.trim() ? 'Say why you need it by that date' : null;
+  // required_by_reason is mandatory once a date is set (DB CHECK on br03_material_requests + CreateMaterialRequestDto).
+  const req = useRequired({
+    reason: { label: 'Why by then?', value: reason, when: !!date, message: 'Say why you need it by that date' },
+  });
+  const blocked = req.ok ? null : 'Say why you need it by that date';
   return (
     <>
       <PrioritySegment value={priority} onChange={setPriority} />
@@ -97,7 +102,7 @@ function CreateRequest({ job }: { job: JobDetail }) {
         />
         <p className="text-sm leading-5 text-fg-2">If set, add why</p>
       </div>
-      {date && <TextArea label="Why by then?" value={reason} onChange={(e) => setReason(e.target.value)} />}
+      {date && <TextArea label="Why by then?" value={reason} onChange={(e) => setReason(e.target.value)} {...req.bind('reason')} />}
       <FormError messages={create.errors} />
       <GatedAction blockedReason={blocked} primaryLabel="Start request" primaryIcon={<IconPlus size={20} />} busy={create.busy} onPrimary={() => create.run(undefined)} />
       <p className="text-sm text-fg-2">Parts are added next. Nothing goes to Purchase until you send it.</p>
@@ -237,7 +242,7 @@ function RequestView({ job, requestId, canAct, others }: { job: JobDetail; reque
         </div>
       )}
 
-      {canAct && <AddPartSheet open={addOpen} onClose={() => setAddOpen(false)} />}
+      {canAct && editable && <AddPartSheet requestId={r.id} open={addOpen} onClose={() => setAddOpen(false)} onAdded={() => void mr.refetch()} />}
       {canAct && canChange && <ChangeRequestSheet jobId={job.id} request={r} open={crOpen} onClose={() => setCrOpen(false)} />}
     </>
   );
@@ -269,32 +274,45 @@ function LineCard({ line, locked }: { line: MaterialLine; locked: boolean }) {
 }
 
 // ------------------------------------------------------------------ E5c · add part (approved items only)
-function AddPartSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+type CatalogueItem = S<'CatalogueItem'>;
+
+// GET /material-requests/{id}/catalogue: the bridge rows the line trigger accepts (APPROVED + active), with the
+// item_bridge_id to send. POST /material-requests/{id}/lines (AddMaterialLineDto). Mandatory: part + quantity > 0;
+// a preferred make / part number needs a preference reason (DB CHECK on br03_material_request_lines + the DTO).
+function AddPartSheet({ requestId, open, onClose, onAdded }: { requestId: string; open: boolean; onClose: () => void; onAdded: () => void }) {
   const [q, setQ] = useState('');
-  const [picked, setPicked] = useState<Item | null>(null);
+  const [picked, setPicked] = useState<CatalogueItem | null>(null);
   const [qty, setQty] = useState(1);
+  const [make, setMake] = useState('');
+  const [partNo, setPartNo] = useState('');
+  const [prefReason, setPrefReason] = useState('');
   const [note, setNote] = useState('');
-  // G5: no search endpoint; GET /masters/items is status-filtered (≤50 rows). Only APPROVED/ACTIVE can be requested.
-  const lists = useQueries({
-    queries: (['APPROVED', 'ACTIVE'] as const).map((status) => ({
-      queryKey: ['items', status],
-      queryFn: () => http.get<Item[]>('/masters/items', { params: { status } }).then((r) => r.data),
-      enabled: open, staleTime: 5 * 60_000,
-    })),
+  const search = q.trim();
+  const cat = useQuery({
+    queryKey: ['material-request', requestId, 'catalogue', search],
+    queryFn: () => http.get<CatalogueItem[]>(`/material-requests/${requestId}/catalogue`, { params: { ...(search ? { search } : {}), limit: '50' } }).then((r) => r.data),
+    enabled: open, staleTime: 60_000,
   });
-  const items = useMemo(() => {
-    const all = lists.flatMap((l) => l.data ?? []);
-    const s = q.trim().toLowerCase();
-    return s ? all.filter((i) => i.item_code.toLowerCase().includes(s) || i.standard_name.toLowerCase().includes(s)) : all;
-  }, [lists, q]);
-  const loading = lists.some((l) => l.isPending);
-  const failed = lists.find((l) => l.error);
+  const hasPreference = !!make.trim() || !!partNo.trim();
+  const req = useRequired({
+    part: { label: 'Part', value: picked?.item_bridge_id, message: 'Choose a part' },
+    qty: { label: 'Quantity', value: qty > 0 ? qty : null, message: 'Quantity must be more than 0' },
+    prefReason: { label: 'Why this make / part?', value: prefReason, when: hasPreference, message: 'Say why you need this make or part number' },
+  });
+  const reset = () => { setPicked(null); setQ(''); setQty(1); setMake(''); setPartNo(''); setPrefReason(''); setNote(''); req.reset(); };
+  const close = () => { reset(); onClose(); };
+  const add = useMutation({
+    mutationFn: () => api.addMaterialLine(requestId, {
+      item_bridge_id: picked!.item_bridge_id,
+      quantity: qty,
+      ...(make.trim() ? { preferred_manufacturer: make.trim() } : {}),
+      ...(partNo.trim() ? { preferred_part_number: partNo.trim() } : {}),
+      ...(hasPreference ? { preference_reason: prefReason.trim() } : {}),
+      ...(note.trim() ? { technical_note: note.trim() } : {}),
+    }),
+    onSuccess: () => { reset(); onAdded(); onClose(); },
+  });
 
-  // G10: AddMaterialLineDto needs item_bridge_id, and no endpoint maps an item to its bridge row.
-  // The line is NOT posted with a guessed id — the action is blocked with the reason shown. When the API
-  // exposes the bridge id, call api.addMaterialLine(requestId, { item_bridge_id, quantity, technical_note }).
-
-  const close = () => { setPicked(null); setQ(''); setQty(1); setNote(''); onClose(); };
   return (
     <BottomSheet open={open} onClose={close} title={picked ? 'Quantity' : 'Add a part'}>
       {!picked ? (
@@ -309,39 +327,48 @@ function AddPartSheet({ open, onClose }: { open: boolean; onClose: () => void })
               className="h-[52px] w-full rounded-xl border border-line-strong pl-10 pr-3 text-base focus:border-line-focus focus:outline-none"
             />
           </div>
-          <InlineAlert tone="neutral" title="Approved parts only">Parts still in review can't be requested. Ask Purchase to approve a part you can't find.</InlineAlert>
-          {loading ? <SkeletonCard /> : failed ? <p className="text-sm text-st-blocked-fg">Couldn't load parts.</p> : items.length === 0 ? (
+          <InlineAlert tone="neutral" title="Approved parts only">Part not listed? Ask Purchase to add it to the Item Master.</InlineAlert>
+          {cat.isPending ? <SkeletonCard /> : cat.error ? <p className="text-sm text-st-blocked-fg">Couldn&apos;t load parts.</p> : cat.data.length === 0 ? (
             <p className="py-4 text-center text-base text-fg-2">No approved part matches.</p>
           ) : (
             <ul className="flex flex-col gap-2">
-              {items.slice(0, 30).map((i) => (
-                <li key={i.id}>
+              {cat.data.map((i) => (
+                <li key={i.item_bridge_id}>
                   <button type="button" onClick={() => setPicked(i)} className="flex w-full items-center gap-3 rounded-[10px] border border-line px-3 py-3 text-left hover:border-line-strong">
                     <span className="min-w-0 flex-1">
-                      <span className="block font-mono text-[13px] font-medium">{i.item_code}</span>
-                      <span className="block text-base leading-6">{i.standard_name}</span>
+                      <span className="block font-mono text-[13px] font-medium">{i.master_item_code ?? i.item_code}</span>
+                      <span className="block text-base leading-6">{i.master_standard_name ?? i.item_name}</span>
                     </span>
-                    <StatusBadge domain="itemStatus" value={i.status} />
+                    <span className="text-sm text-fg-2">{i.uom}</span>
                   </button>
                 </li>
               ))}
             </ul>
           )}
-          <GapNote code="G5">No item search endpoint — searching the first 50 APPROVED + 50 ACTIVE items only.</GapNote>
         </>
       ) : (
         <>
           <div>
-            <p className="font-mono text-[13px] font-medium">{picked.item_code}</p>
-            <p className="text-base font-medium leading-6">{picked.standard_name}</p>
+            <p className="font-mono text-[13px] font-medium">{picked.master_item_code ?? picked.item_code}</p>
+            <p className="text-base font-medium leading-6">{picked.master_standard_name ?? picked.item_name}</p>
           </div>
-          <QtyStepper value={qty} onChange={setQty} uom={picked.base_uom} />
+          <div className="flex flex-col gap-1.5">
+            <span className="text-base font-medium leading-6"><RequiredLabel required>Quantity</RequiredLabel></span>
+            <QtyStepper value={qty} onChange={setQty} uom={picked.uom} />
+          </div>
+          <TextArea label="Preferred make (optional)" rows={1} value={make} onChange={(e) => setMake(e.target.value)} />
+          <TextArea label="Preferred part number (optional)" rows={1} value={partNo} onChange={(e) => setPartNo(e.target.value)} />
+          {hasPreference && (
+            <TextArea label="Why this make / part?" value={prefReason} onChange={(e) => setPrefReason(e.target.value)} {...req.bind('prefReason')} />
+          )}
           <TextArea label="Technical note (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
+          <FormError messages={add.error ? apiErrorMessages(add.error) : null} />
           <GatedAction
-            blockedReason="Can't add: no API maps this part to its catalog-bridge ID (G10)"
+            blockedReason={req.ok ? null : `Still needed: ${req.missing.join(', ')}`}
             primaryLabel="Add to request"
             primaryIcon={<IconPlus size={20} />}
-            onPrimary={() => undefined}
+            busy={add.isPending}
+            onPrimary={() => { if (!req.ok) { req.showAll(); return; } add.mutate(); }}
           />
           <Button kind="ghost" block onClick={() => setPicked(null)}>Back to search</Button>
         </>
@@ -367,6 +394,7 @@ function ChangeRequestSheet({ jobId, request, open, onClose }: { jobId: string; 
   const line = request.lines.find((l) => l.id === lineId) ?? null;
   const [qty, setQty] = useState(() => Math.max(1, Math.round(Number(line?.quantity ?? 1))));
   const [reason, setReason] = useState('');
+  const req = useRequired({ reason: { label: 'Why?', value: reason, message: 'Say why you need the change' } });
   useEffect(() => { if (line) setQty(Math.max(1, Math.round(Number(line.quantity)))); }, [line]);
 
   // proposed_change is free JSON in the API (no schema); this shape is the UI's proposal — flagged for sign-off.
@@ -376,7 +404,7 @@ function ChangeRequestSheet({ jobId, request, open, onClose }: { jobId: string; 
       ? { kind: 'QUANTITY', line_id: line.id, item_bridge_id: line.item_bridge_id, quantity_from: line.quantity, quantity_to: qty, uom: line.uom_snapshot }
       : { kind: 'OTHER' },
     // OpenAPI declares proposed_change as bare `object`; openapi-typescript renders that as Record<string, never>.
-  } as unknown as Parameters<typeof api.createChangeRequest>[1]), () => { setReason(''); onClose(); });
+  } as unknown as Parameters<typeof api.createChangeRequest>[1]), () => { setReason(''); req.reset(); onClose(); });
 
   return (
     <BottomSheet open={open} onClose={onClose} title="Request a change">
@@ -399,10 +427,10 @@ function ChangeRequestSheet({ jobId, request, open, onClose }: { jobId: string; 
           </div>
         </div>
       )}
-      <TextArea label="Why?" value={reason} onChange={(e) => setReason(e.target.value)} helper="Required. Purchase reviews every change." />
+      <TextArea label="Why?" value={reason} onChange={(e) => setReason(e.target.value)} {...req.bind('reason')} helper="Purchase reviews every change." />
       <FormError messages={act.errors} />
       <GatedAction
-        blockedReason={!reason.trim() ? 'Say why you need the change' : null}
+        blockedReason={req.ok ? null : 'Say why you need the change'}
         primaryLabel="Send change request"
         primaryIcon={<IconSend size={20} />}
         busy={act.busy}

@@ -10,7 +10,7 @@ import { useMemo, useState } from 'react';
 import { IconCheck, IconTruckDelivery } from '@tabler/icons-react';
 import { formatQty } from '../../../lib/format';
 import {
-  Button, Drawer, EmptyState, FieldRow, FormErrors, Ic, InlineAlert, SelectField, StatusPill, TextInput, cx, errorBody,
+  Button, Drawer, EmptyState, FieldRow, FormErrors, Ic, InlineAlert, SelectField, StatusPill, TextInput, cx, errorBody, useRequired,
 } from '../../../ui/desktop';
 import {
   DISPATCH_MODES, supplyApi, useOrder, useOrders, useSupplyMutation, type CreateOutwardBody, type DispatchMode,
@@ -36,7 +36,6 @@ function Inner({ initialOrderId, onClose, onCreated }: { initialOrderId?: string
   const [carrier, setCarrier] = useState('');
   const [address, setAddress] = useState('');
   const [tracking, setTracking] = useState('');
-  const [tried, setTried] = useState(false);
   const create = useSupplyMutation((b: CreateOutwardBody) => supplyApi.createOutward(b));
 
   const confirmed = useMemo(() => (order.data?.reservations ?? []).filter((r) => r.state === 'CONFIRMED'), [order.data]);
@@ -51,21 +50,20 @@ function Inner({ initialOrderId, onClose, onCreated }: { initialOrderId?: string
   }
 
   const row = orders.data?.rows.find((r) => r.id === orderId);
-  const errs = {
-    order: !orderId ? 'Pick an order' : null,
-    lines: orderId && picked.size === 0 ? 'Pick at least one CONFIRMED reservation' : null,
-    mode: !mode ? 'Pick a dispatch mode' : null,
-    modeNote: mode === 'OTHER' && !modeNote.trim() ? 'Required for OTHER' : null,
-    recipient: !recipient.trim() ? 'Required' : null,
-    carrier: mode === 'COURIER' && !carrier.trim() ? 'Required for COURIER' : null,
-    address: !address.trim() ? 'Required' : null,
-  };
-  const valid = Object.values(errs).every((e) => !e);
-  const show = (e: string | null) => (tried ? e : null);
+  // Mandatory (CreateOutwardDto + DB CHECKs): order (= customer), >= 1 CONFIRMED reservation, dispatch mode, recipient,
+  // destination address; mode details for OTHER; carrier for COURIER. Tracking stays optional (added after booking).
+  const req = useRequired({
+    order: { label: 'Customer / order', value: orderId, message: 'Pick an order' },
+    lines: { label: 'Reservations to ship', value: [...picked], when: !!orderId, message: 'Pick at least one CONFIRMED reservation' },
+    mode: { label: 'Dispatch mode', value: mode, message: 'Pick a dispatch mode' },
+    modeNote: { label: 'Mode details', value: modeNote, when: mode === 'OTHER', message: 'Required for OTHER' },
+    recipient: { label: 'Recipient', value: recipient },
+    carrier: { label: 'Carrier', value: carrier, when: mode === 'COURIER', message: 'Required for COURIER' },
+    address: { label: 'Destination address', value: address },
+  });
 
   const submit = () => {
-    setTried(true);
-    if (!valid || !order.data || !mode) return;
+    if (!req.ok || !order.data || !mode) { req.showAll(); return; }
     create.mutate({
       customer_id: order.data.customer_id,
       dispatch_mode: mode,
@@ -89,19 +87,22 @@ function Inner({ initialOrderId, onClose, onCreated }: { initialOrderId?: string
       subtitle="One customer · each line ships one whole CONFIRMED reservation"
       bodyGap={16}
       onSubmit={submit}
+      missing={req.missing}
       footer={(
         <>
           <Button kind="secondary" onClick={onClose} disabled={create.isPending}>Cancel</Button>
-          <Button type="submit" busy={create.isPending} icon={<Ic icon={IconTruckDelivery} size={18} />}>Create draft outward</Button>
+          <Button type="submit" busy={create.isPending} disabled={!req.ok || !order.data} icon={<Ic icon={IconTruckDelivery} size={18} />}>Create draft outward</Button>
         </>
       )}
     >
       <SelectField
-        label="Customer / order *"
+        label="Customer / order"
+        required
         value={orderId}
         placeholder={orders.isPending ? 'Loading orders…' : 'Pick a verified order'}
         onChange={(e) => setOrderId(e.target.value)}
-        error={show(errs.order) ?? (orders.isError ? errorBody(orders.error) : null)}
+        onBlur={() => req.touch('order')}
+        error={req.error('order') ?? (orders.isError ? errorBody(orders.error) : null)}
       >
         {orderId && !row && order.data && <option value={orderId}>{order.data.sales_order_number ?? 'Order'}</option>}
         {orders.data?.rows.map((r) => (
@@ -143,20 +144,19 @@ function Inner({ initialOrderId, onClose, onCreated }: { initialOrderId?: string
                   </button>
                 );
               })}
-          {show(errs.lines) && <p className="text-[12px] leading-[16px] text-st-blocked-fg">{errs.lines}</p>}
+          {req.error('lines') && <p className="text-[12px] leading-[16px] text-st-blocked-fg">{req.error('lines')}</p>}
         </div>
       )}
 
-      <OptionChips label="Dispatch mode *" value={mode} options={DISPATCH_MODES} onChange={setMode} />
-      {show(errs.mode) && <p className="-mt-[10px] text-[12px] leading-[16px] text-st-blocked-fg">{errs.mode}</p>}
+      <OptionChips label="Dispatch mode" required value={mode} options={DISPATCH_MODES} onChange={setMode} error={req.error('mode')} />
       {mode === 'OTHER' && (
-        <TextInput label="Mode details *" value={modeNote} onChange={(e) => setModeNote(e.target.value)} error={show(errs.modeNote)} placeholder="How it leaves the store" />
+        <TextInput label="Mode details" value={modeNote} onChange={(e) => setModeNote(e.target.value)} {...req.bind('modeNote')} placeholder="How it leaves the store" />
       )}
       <FieldRow>
-        <TextInput label="Recipient *" value={recipient} onChange={(e) => setRecipient(e.target.value)} error={show(errs.recipient)} />
-        <TextInput label={mode === 'COURIER' ? 'Carrier *' : 'Carrier'} value={carrier} onChange={(e) => setCarrier(e.target.value)} error={show(errs.carrier)} />
+        <TextInput label="Recipient" value={recipient} onChange={(e) => setRecipient(e.target.value)} {...req.bind('recipient')} />
+        <TextInput label="Carrier" value={carrier} onChange={(e) => setCarrier(e.target.value)} {...req.bind('carrier')} />
       </FieldRow>
-      <TextInput label="Destination address *" value={address} onChange={(e) => setAddress(e.target.value)} error={show(errs.address)} />
+      <TextInput label="Destination address" value={address} onChange={(e) => setAddress(e.target.value)} {...req.bind('address')} />
       <TextInput label="Tracking reference" value={tracking} onChange={(e) => setTracking(e.target.value)} placeholder="Add after booking" />
       <FormErrors error={create.error} title="The outward wasn't created" />
     </Drawer>

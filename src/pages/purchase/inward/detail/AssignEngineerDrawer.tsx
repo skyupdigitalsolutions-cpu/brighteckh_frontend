@@ -5,11 +5,11 @@
 // Footer (flex-col gap 12, buttons hug): primary "Assign to <name>" with check icon + ghost "Assign later".
 // POST /jobs/{id}/assign { engineer_id, reassignment_reason? } → assignment row, response PENDING until the
 // engineer acknowledges custody (spec note 37:1424).
-// The reassignment reason field appears when the job already has a current assignment; whether it is required is
-// enforced by the DB.
+// The reassignment reason field appears when the job already has a current assignment and is then mandatory (the API
+// refuses a reassignment without it). Submit stays disabled until an engineer (and that reason) is given.
 import { useState } from 'react';
 import { IconCheck } from '@tabler/icons-react';
-import { Button, Drawer, FormErrors, Ic, InlineAlert, LookupRadioList, TextInput } from '../../../../ui/desktop';
+import { Button, Drawer, FormErrors, Ic, InlineAlert, LookupRadioList, TextInput, useRequired } from '../../../../ui/desktop';
 import { engineerSource, useAssignEngineer, useEngineersByIds, useJob, type EngineerLookupRow } from '../../api';
 import { shortId } from './local';
 
@@ -26,19 +26,20 @@ export function AssignEngineerDrawer({ open, onClose, jobId, jobNumber, unitText
 }) {
   const [engineer, setEngineer] = useState<EngineerLookupRow | null>(null);
   const [reason, setReason] = useState('');
-  const [touched, setTouched] = useState(false);
   const job = useJob(jobId);
   const assign = useAssignEngineer(jobId);
   const current = job.data?.current_assignment ?? null;
   const currentEng = useEngineersByIds([current?.engineer_id]);
   const currentName = current ? currentEng.data?.[current.engineer_id]?.full_name : undefined;
-  const err = !engineer ? 'Choose an engineer' : null;
+  const req = useRequired({
+    engineer: { label: 'Engineer', value: engineer?.id, message: 'Choose an engineer' },
+    reason: { label: 'Reassignment reason', value: reason, when: !!current, message: 'Say why the job moves to another engineer' },
+  });
 
-  const reset = () => { assign.reset(); setEngineer(null); setReason(''); setTouched(false); };
+  const reset = () => { assign.reset(); setEngineer(null); setReason(''); req.reset(); };
   const close = () => { reset(); onClose(); };
   const submit = () => {
-    setTouched(true);
-    if (!engineer) return;
+    if (!req.ok || !engineer) { req.showAll(); return; }
     const name = engineer.full_name;
     assign.mutate(
       { engineer_id: engineer.id, ...(reason.trim() ? { reassignment_reason: reason.trim() } : {}) },
@@ -55,10 +56,11 @@ export function AssignEngineerDrawer({ open, onClose, jobId, jobNumber, unitText
       title="Assign engineer"
       subtitle={`${jobNumber} · ${unitText}`}
       onSubmit={submit}
+      missing={req.missing}
       footer={
         <div className="flex w-full flex-col items-start gap-[12px]">
           <FormErrors error={assign.error} />
-          <Button kind="primary" type="submit" busy={assign.isPending} icon={<Ic icon={IconCheck} size={18} />}>
+          <Button kind="primary" type="submit" busy={assign.isPending} disabled={!req.ok} icon={<Ic icon={IconCheck} size={18} />}>
             {engineer ? `Assign to ${engineer.full_name}` : 'Assign engineer'}
           </Button>
           <Button kind="ghost" onClick={close} disabled={assign.isPending}>Assign later</Button>
@@ -82,10 +84,10 @@ export function AssignEngineerDrawer({ open, onClose, jobId, jobNumber, unitText
         source={engineerSource}
         searchPlaceholder="Search engineers"
         emptyText="No active engineers in this company."
-        error={touched ? err : null}
+        error={req.error('engineer')}
       />
       {current && (
-        <TextInput label="Reassignment reason" placeholder="Why the job moves to another engineer" value={reason} onChange={(e) => setReason(e.target.value)} />
+        <TextInput label="Reassignment reason" placeholder="Why the job moves to another engineer" value={reason} onChange={(e) => setReason(e.target.value)} {...req.bind('reason')} />
       )}
     </Drawer>
   );

@@ -6,27 +6,26 @@
 // Equipment = kit LookupPicker over GET /lookups/assemblies (assemblySource — the shared `assemblies` table that
 // equipment groups reference, not /masters/assemblies). Status acceptance stays the DB's call.
 import { useState } from 'react';
-import { Button, Drawer, Field, FormErrors, LookupPicker, TextInput } from '../../../../ui/desktop';
+import { Button, Drawer, Field, FormErrors, LookupPicker, TextInput, useRequired } from '../../../../ui/desktop';
 import { assemblySource, useAddEquipmentGroup, type InwardReceipt } from '../../api';
 
 export function AddGroupDrawer({ open, onClose, receipt }: { open: boolean; onClose: () => void; receipt: InwardReceipt }) {
   const [assembly, setAssembly] = useState('');
   const [qty, setQty] = useState('1');
   const [dcLine, setDcLine] = useState('');
-  const [touched, setTouched] = useState(false);
   const add = useAddEquipmentGroup(receipt.id);
 
   const n = /^\d+$/.test(qty.trim()) ? Number(qty.trim()) : NaN;
-  const errs = {
-    assembly: !assembly ? 'Choose the equipment (assembly)' : null,
-    qty: !Number.isInteger(n) || n < 1 ? 'Enter a whole number of units, 1 or more' : null,
-  };
-  const reset = () => { setAssembly(''); setQty('1'); setDcLine(''); setTouched(false); add.reset(); };
+  // Mandatory (DTO + DB NOT NULL / CHECK quantity_received > 0): equipment and a whole quantity of 1 or more.
+  const req = useRequired({
+    assembly: { label: 'Equipment (assembly)', value: assembly, message: 'Choose the equipment (assembly)' },
+    qty: { label: 'Quantity received', value: Number.isInteger(n) && n >= 1 ? n : null, message: 'Enter a whole number of units, 1 or more' },
+  });
+  const reset = () => { setAssembly(''); setQty('1'); setDcLine(''); req.reset(); add.reset(); };
   const close = () => { reset(); onClose(); };
 
   const submit = () => {
-    setTouched(true);
-    if (errs.assembly || errs.qty) return;
+    if (!req.ok) { req.showAll(); return; }
     add.mutate(
       { assembly_id: assembly, quantity_received: n, ...(dcLine.trim() ? { customer_dc_line: dcLine.trim() } : {}) },
       { onSuccess: () => { reset(); onClose(); } },
@@ -42,26 +41,28 @@ export function AddGroupDrawer({ open, onClose, receipt }: { open: boolean; onCl
       title="Add equipment group"
       subtitle={receipt.jin_number}
       onSubmit={submit}
+      missing={req.missing}
       footer={
         <>
           <Button kind="secondary" onClick={close} disabled={add.isPending}>Cancel</Button>
-          <Button kind="primary" type="submit" busy={add.isPending}>Add group</Button>
+          <Button kind="primary" type="submit" busy={add.isPending} disabled={!req.ok}>Add group</Button>
         </>
       }
     >
       <LookupPicker
-        label="Equipment (assembly) *"
+        label="Equipment (assembly)"
         autoFocus
         placeholder="Select equipment"
         value={assembly || null}
         onChange={(id) => setAssembly(id ?? '')}
         source={assemblySource}
-        error={touched ? errs.assembly : null}
+        {...req.bind('assembly')}
         helper="Only APPROVED / ACTIVE assemblies"
       />
       <Field
-        label="Quantity received *"
-        error={touched ? errs.qty : null}
+        label="Quantity received"
+        required
+        error={req.error('qty')}
         helper="Each unit becomes its own record — and later its own Job ID."
       >
         <div className="flex items-center gap-[10px] overflow-clip">
@@ -78,6 +79,8 @@ export function AddGroupDrawer({ open, onClose, receipt }: { open: boolean; onCl
             inputMode="numeric"
             value={qty}
             onChange={(e) => setQty(e.target.value)}
+            onBlur={() => req.touch('qty')}
+            aria-required
             className="w-[90px] shrink-0 bg-transparent text-center font-mono text-[14px] font-semibold leading-[20px] text-fg focus:outline-none"
           />
           <button

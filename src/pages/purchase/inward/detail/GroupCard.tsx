@@ -19,7 +19,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { IconCamera, IconStack2, IconTool, IconUserPlus } from '@tabler/icons-react';
 import {
-  Button, cx, FieldRow, FormErrors, GlassCard, Ic, InlineAlert, LookupPicker, StatusPill,
+  Button, cx, FieldRow, FormErrors, GlassCard, Ic, InlineAlert, LookupPicker, MissingFields, StatusPill, useRequired,
 } from '../../../../ui/desktop';
 import { enumLabel } from '../../../../lib/format';
 import { useAuth } from '../../../../auth/AuthProvider';
@@ -81,16 +81,15 @@ function ExpandForm({ receiptId, group }: { receiptId: string; group: EquipmentG
   const { me } = useAuth();
   const [location, setLocation] = useState('');
   const [custodian, setCustodian] = useState(me?.id ?? '');
-  const [touched, setTouched] = useState(false);
   const expand = useExpandGroup(receiptId);
-  const errs = {
-    location: !location ? 'Choose the store location' : null,
-    custodian: !custodian ? 'Choose the custodian' : null,
-  };
+  // Mandatory (ExpandEquipmentGroupDto + DB NOT NULL current_location_id / current_custodian_id).
+  const req = useRequired({
+    location: { label: 'Store location', value: location, message: 'Choose the store location' },
+    custodian: { label: 'Custodian', value: custodian, message: 'Choose the custodian' },
+  });
   const n = group.quantity_received;
   const submit = () => {
-    setTouched(true);
-    if (errs.location || errs.custodian) return;
+    if (!req.ok) { req.showAll(); return; }
     expand.mutate({ groupId: group.id, body: { location_id: location, custodian_id: custodian } });
   };
   const isMe = !!me && custodian === me.id;
@@ -102,26 +101,27 @@ function ExpandForm({ receiptId, group }: { receiptId: string; group: EquipmentG
       </InlineAlert>
       <FieldRow>
         <LookupPicker
-          label="Store location *"
+          label="Store location"
           placeholder="Select location"
           value={location || null}
           onChange={(id) => setLocation(id ?? '')}
           source={custodyLocationSource}
-          error={touched ? errs.location : null}
+          {...req.bind('location')}
         />
         <LookupPicker
-          label="Custodian *"
+          label="Custodian"
           placeholder="Select employee"
           value={custodian || null}
           onChange={(id) => setCustodian(id ?? '')}
           source={CUSTODIANS}
-          error={touched ? errs.custodian : null}
+          {...req.bind('custodian')}
           helper={isMe ? 'You' : 'Who holds the units in the store'}
         />
       </FieldRow>
       <FormErrors error={expand.error} />
-      <div className="flex w-full items-start justify-end overflow-clip">
-        <Button kind="primary" busy={expand.isPending} icon={<Ic icon={IconStack2} size={18} />} onClick={submit}>
+      <div className="flex w-full items-center justify-end gap-[12px] overflow-clip">
+        <MissingFields missing={req.missing} />
+        <Button kind="primary" busy={expand.isPending} disabled={!req.ok} icon={<Ic icon={IconStack2} size={18} />} onClick={submit}>
           Expand into {n} {n === 1 ? 'unit' : 'units'}
         </Button>
       </div>

@@ -25,6 +25,7 @@ import { GapNote } from '../../../ui/desktop/Feedback';
 import { Drawer } from '../../../ui/desktop/Drawer';
 import { Pagination } from '../../../ui/desktop/Pagination';
 import { LookupPicker } from '../../../ui/desktop/LookupPicker';
+import { useRequired } from '../../../ui/forms/required';
 import { useDebouncedValue } from '../../../lib/useDebouncedValue';
 import { useRfqsList, type RfqListRow } from '../api';
 import { RfqListHead, RfqListRowView } from './RfqTable';
@@ -53,7 +54,7 @@ export function RfqListPage() {
   const search = useDebouncedValue(q.trim());
   const [newOpen, setNewOpen] = useState(false);
   const [jobId, setJobId] = useState<string | null>(null);
-  const [jobErr, setJobErr] = useState<string | null>(null);
+  const req = useRequired({ job: { label: 'Job', value: jobId, message: 'Choose the job.' } });
 
   const listQ = useRfqsList({
     page,
@@ -82,7 +83,7 @@ export function RfqListPage() {
 
         <div className="glass flex w-full items-center gap-[10px] overflow-clip rounded-t-toolbar py-[10px] pl-[20px] pr-[10px] shadow-glass">
           {canAct && (
-            <Button kind="primary" icon={<Ic icon={IconPlus} size={18} />} onClick={() => { setJobId(null); setJobErr(null); setNewOpen(true); }}>New RFQ</Button>
+            <Button kind="primary" icon={<Ic icon={IconPlus} size={18} />} onClick={() => { setJobId(null); req.reset(); setNewOpen(true); }}>New RFQ</Button>
           )}
           <span className="whitespace-nowrap text-[14px] leading-[20px] text-fg-2">
             {data ? (total === 1 ? '1 RFQ' : `${total} RFQs`) : '…'}
@@ -124,25 +125,26 @@ export function RfqListPage() {
           onClose={() => setNewOpen(false)}
           title="New RFQ"
           subtitle="An RFQ is raised from one job's shortages"
+          missing={req.missing}
           onSubmit={() => {
-            if (!jobId) { setJobErr('Choose the job.'); return; }
+            if (!req.ok || !jobId) { req.showAll(); return; }
             nav(`/p/jobs/${jobId}/sourcing`);
           }}
           footer={(
             <>
               <Button kind="secondary" onClick={() => setNewOpen(false)}>Cancel</Button>
-              <Button kind="primary" type="submit">Open job sourcing</Button>
+              <Button kind="primary" type="submit" disabled={!req.ok}>Open job sourcing</Button>
             </>
           )}
         >
           <LookupPicker
-            label="Job *"
+            label="Job"
             placeholder="Search job, JIN, customer, serial…"
             helper="Pick the shortages on the job's Sourcing tab."
             value={jobId}
-            onChange={(id) => { setJobId(id); setJobErr(null); }}
+            onChange={(id) => setJobId(id)}
             source={jobSource}
-            error={jobErr}
+            {...req.bind('job')}
             clearable
             autoFocus
           />

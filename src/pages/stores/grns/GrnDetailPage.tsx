@@ -18,14 +18,16 @@
 //   - "Hold reason" (STG5) has no API field (PostGrnLineDto = three quantities) — GapNote GRN-2, no input.
 //   - "View quarantine" (STG6) → "Back to GRNs": the Quarantine screen is not built.
 //   - Added: the ledger movements each posted line produced (scope: "show the resulting stock movement").
+// Mandatory (PostGrnLineDto + the API's "record the decision" rule): Accept, Reject and Hold each filled (0 allowed) and at
+// least one of them above 0, plus a line photo (DB trigger). Post stays disabled and "Still needed" names what's missing.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { IconAlertTriangle, IconCamera, IconFileOff, IconLock } from '@tabler/icons-react';
 import { apiStatus } from '../../../api/http';
 import { formatDayTime, formatQty } from '../../../lib/format';
 import {
-  Badge, Button, EmptyState, ErrorState, FormErrors, GapNote, GatedAction, Ic, InlineAlert, PageContent, PageHeader,
-  PhotoPicker, StateCard, cx, errorBody, type PickedFile,
+  Badge, Button, EmptyState, ErrorState, FormErrors, GapNote, GatedAction, Ic, InlineAlert, MissingFields, PageContent,
+  PageHeader, PhotoPicker, RequiredLabel, StateCard, cx, errorBody, useRequired, type PickedFile,
 } from '../../../ui/desktop';
 import { purchaseApi } from '../../purchase/api';
 import { num, useAddLineMedia, useGrn, usePostLine, type LedgerMovement, type StoresGrnDetail, type StoresGrnLine } from '../api';
@@ -215,6 +217,12 @@ function InspectPanel({ line, onPosted }: { line: StoresGrnLine; onPosted: (l: S
   const total = invalid ? 0 : a + r + h;
   const exceeds = !invalid && total > received;
   const unallocated = !invalid && !exceeds ? received - total : 0;
+  const req = useRequired({
+    acc: { label: 'Accept', value: acc },
+    rej: { label: 'Reject', value: rej },
+    hold: { label: 'Hold', value: hold },
+    decision: { label: 'At least one unit accepted, rejected or held', value: total > 0 ? total : null, when: !invalid },
+  });
   const uom = line.uom;
 
   const submit = () => post.mutate(
@@ -236,9 +244,9 @@ function InspectPanel({ line, onPosted }: { line: StoresGrnLine; onPosted: (l: S
       />
 
       <div className="flex w-full items-start gap-[10px] overflow-clip">
-        <QtyBox label="Accept" value={acc} onChange={setAcc} error={exceeds} />
-        <QtyBox label="Reject" value={rej} onChange={setRej} error={exceeds} />
-        <QtyBox label="Hold" value={hold} onChange={setHold} error={exceeds} />
+        <QtyBox label="Accept" value={acc} onChange={setAcc} error={exceeds || !!req.error('acc')} onBlur={() => req.touch('acc')} />
+        <QtyBox label="Reject" value={rej} onChange={setRej} error={exceeds || !!req.error('rej')} onBlur={() => req.touch('rej')} />
+        <QtyBox label="Hold" value={hold} onChange={setHold} error={exceeds || !!req.error('hold')} onBlur={() => req.touch('hold')} />
       </div>
 
       {exceeds ? (
@@ -265,9 +273,7 @@ function InspectPanel({ line, onPosted }: { line: StoresGrnLine; onPosted: (l: S
       <div className="min-h-px w-px flex-1" />
       {exceeds || invalid || total === 0 ? (
         <div className="flex w-full flex-col gap-[12px]">
-          {total === 0 && !invalid && !exceeds && (
-            <p className="text-[12px] leading-[16px] text-fg-2">Allocate at least one unit to post this line.</p>
-          )}
+          <MissingFields missing={req.missing} />
           <Button block disabled>Post line</Button>
         </div>
       ) : (
@@ -287,12 +293,14 @@ function InspectPanel({ line, onPosted }: { line: StoresGrnLine; onPosted: (l: S
   );
 }
 
-function QtyBox({ label, value, onChange, error }: { label: string; value: string; onChange: (v: string) => void; error?: boolean }) {
+function QtyBox({ label, value, onChange, error, onBlur }: { label: string; value: string; onChange: (v: string) => void; error?: boolean; onBlur?: () => void }) {
   return (
     <label className="flex min-w-px flex-1 flex-col items-start gap-[6px] overflow-clip">
-      <span className="whitespace-nowrap text-[14px] font-medium leading-[20px] text-fg">{label}</span>
+      <span className="whitespace-nowrap text-[14px] font-medium leading-[20px] text-fg"><RequiredLabel required>{label}</RequiredLabel></span>
       <input
         inputMode="decimal"
+        aria-required
+        onBlur={onBlur}
         value={value}
         onChange={(e) => onChange(e.target.value.replace(/[^\d.]/g, ''))}
         aria-invalid={error || undefined}

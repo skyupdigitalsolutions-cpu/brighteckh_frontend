@@ -24,6 +24,7 @@ import { Badge, StatusPill } from '../../../ui/desktop/Badge';
 import { Button } from '../../../ui/desktop/Button';
 import { EmptyState, ErrorState, StateCard, errorBody } from '../../../ui/desktop/States';
 import { FormErrors, InlineAlert } from '../../../ui/desktop/Feedback';
+import { MissingFields, RequiredLabel, useRequired } from '../../../ui/forms/required';
 import { useToast } from '../../../ui/desktop/Toast';
 import { Ic, cx } from '../../../ui/desktop/Icon';
 import { formatDayTime, formatDuration, formatQty, formatTime } from '../../../lib/format';
@@ -176,7 +177,8 @@ function DecisionPanel({ s, isPurchase }: { s: RepairStatus; isPurchase: boolean
   const release = useDispatchRelease(job.id);
   const verify = useVerifyReturn(job.id);
   const [comment, setComment] = useState('');
-  const [tried, setTried] = useState(false);
+  // Failure review: the comment is mandatory (FailureReviewDto + DB CHECK on br07_test_failure_reviews).
+  const req = useRequired({ comment: { label: 'Decision comment', value: comment, message: 'Tell the engineer what to do next.' } });
   const handoff = s.handoffs[0];
   const pendingReturns = s.material.returns.filter((r) => r.return_status === 'REQUESTED');
   const empQ = useEmployeesByIds(pendingReturns.map((r) => r.requested_by_id));
@@ -202,10 +204,9 @@ function DecisionPanel({ s, isPurchase }: { s: RepairStatus; isPurchase: boolean
 
   if (s.tests.purchase_review_required) {
     const decide = (decision: 'CONTINUE' | 'STOP') => {
-      setTried(true);
-      if (!comment.trim()) return;
+      if (!req.ok) { req.showAll(); return; }
       review.mutate({ decision, comment: comment.trim() }, {
-        onSuccess: () => { setComment(''); setTried(false); toast(decision === 'CONTINUE' ? { tone: 'progress', title: 'Testing can continue', body: 'The engineer can start the next cycle.' } : { tone: 'blocked', title: 'Testing stopped', body: 'Repair ends for this unit.' }); },
+        onSuccess: () => { setComment(''); req.reset(); toast(decision === 'CONTINUE' ? { tone: 'progress', title: 'Testing can continue', body: 'The engineer can start the next cycle.' } : { tone: 'blocked', title: 'Testing stopped', body: 'Repair ends for this unit.' }); },
       });
     };
     return (
@@ -215,12 +216,13 @@ function DecisionPanel({ s, isPurchase }: { s: RepairStatus; isPurchase: boolean
         {stats}
         {isPurchase ? (
           <>
-            <CompactField label="Decision comment" helper="Required — shown to the engineer" value={comment} onChange={(e) => setComment(e.target.value)} error={tried && !comment.trim() ? 'Tell the engineer what to do next.' : null} disabled={review.isPending} />
+            <CompactField label={<RequiredLabel required>Decision comment</RequiredLabel>} aria-required helper="Shown to the engineer" value={comment} onChange={(e) => setComment(e.target.value)} onBlur={() => req.touch('comment')} error={req.error('comment')} disabled={review.isPending} />
             <div className="min-h-px w-px flex-1" />
             <FormErrors error={review.error} title="The decision wasn't saved" />
+            <MissingFields missing={req.missing} />
             <div className="flex w-full items-start gap-[10px] [&>*]:min-w-px [&>*]:flex-1">
-              <Button kind="danger" icon={<Ic icon={IconX} size={18} />} disabled={review.isPending} onClick={() => decide('STOP')}>Stop testing</Button>
-              <Button kind="primary" icon={<Ic icon={IconRefresh} size={18} />} disabled={review.isPending} busy={review.isPending && review.variables?.decision === 'CONTINUE'} onClick={() => decide('CONTINUE')}>Continue testing</Button>
+              <Button kind="danger" icon={<Ic icon={IconX} size={18} />} disabled={review.isPending || !req.ok} onClick={() => decide('STOP')}>Stop testing</Button>
+              <Button kind="primary" icon={<Ic icon={IconRefresh} size={18} />} disabled={review.isPending || !req.ok} busy={review.isPending && review.variables?.decision === 'CONTINUE'} onClick={() => decide('CONTINUE')}>Continue testing</Button>
             </div>
           </>
         ) : <p className="text-[14px] leading-[20px] text-fg-2">Waiting for Purchase to decide.</p>}

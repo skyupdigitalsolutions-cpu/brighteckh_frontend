@@ -16,7 +16,7 @@ import { useMemo, useState } from 'react';
 import { IconCalendarOff, IconClock, IconPlus, IconX } from '@tabler/icons-react';
 import { formatDate } from '../../lib/format';
 import {
-  Badge, Button, DateField, Drawer, EmptyState, FormErrors, Ic, TextInput, cx, useToast,
+  Badge, Button, DateField, Drawer, EmptyState, FormErrors, Ic, TextInput, cx, useRequired, useToast,
 } from '../../ui/desktop';
 import { settingsApi, useSettingsSave, type CompanySettings, type DayRule, type WorkingDay } from './api';
 import { FixAlert, NumBox, Note, SCard, SChip, SavedAlert, SettingsToolbar } from './local';
@@ -309,8 +309,13 @@ function AddHolidayDrawer({ open, onClose, data }: { open: boolean; onClose: () 
   const [date, setDate] = useState('');
   const [name, setName] = useState('');
   const m = useSettingsSave(() => settingsApi.addHoliday(data.company.id, { holiday_date: date, description: name.trim() }));
-  const ready = /^\d{4}-\d{2}-\d{2}$/.test(date) && name.trim().length > 0;
-  const close = () => { setDate(''); setName(''); m.reset(); onClose(); };
+  // Date + name are both mandatory (AdminHolidayDto: "Holiday date is required." / "Description is required.").
+  const req = useRequired({
+    date: { label: 'Date', value: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : null, message: 'Choose the holiday date' },
+    name: { label: 'Holiday name', value: name, message: 'Enter the holiday name' },
+  });
+  const ready = req.ok;
+  const close = () => { setDate(''); setName(''); m.reset(); req.reset(); onClose(); };
   return (
     <Drawer
       open={open}
@@ -318,7 +323,8 @@ function AddHolidayDrawer({ open, onClose, data }: { open: boolean; onClose: () 
       busy={m.isPending}
       title="Add holiday"
       subtitle={`${data.company.entity_code} · ${data.company.legal_name ?? data.company.name}`}
-      onSubmit={() => ready && m.mutate(undefined, { onSuccess: () => { toast({ tone: 'success', title: `Holiday added · ${formatDate(date)}` }); close(); } })}
+      missing={req.missing}
+      onSubmit={() => (!ready ? req.showAll() : m.mutate(undefined, { onSuccess: () => { toast({ tone: 'success', title: `Holiday added · ${formatDate(date)}` }); close(); } }))}
       footer={(
         <>
           <Button kind="secondary" onClick={close} disabled={m.isPending}>Cancel</Button>
@@ -326,8 +332,8 @@ function AddHolidayDrawer({ open, onClose, data }: { open: boolean; onClose: () 
         </>
       )}
     >
-      <DateField label="Date *" value={date} onChange={(e) => setDate(e.target.value)} helper="Only future holidays can be removed later" />
-      <TextInput label="Holiday name *" value={name} onChange={(e) => setName(e.target.value)} maxLength={200} placeholder="e.g. Deepavali" />
+      <DateField label="Date" value={date} onChange={(e) => setDate(e.target.value)} helper="Only future holidays can be removed later" {...req.bind('date')} />
+      <TextInput label="Holiday name" value={name} onChange={(e) => setName(e.target.value)} maxLength={150} placeholder="e.g. Deepavali" {...req.bind('name')} />
       <FormErrors error={m.error} title="The holiday wasn't added" />
     </Drawer>
   );

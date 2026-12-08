@@ -85,7 +85,7 @@ export async function ensureProductInvoicingConfig(team: Team): Promise<string[]
 
 /** Kit LookupPicker: open the combobox by its label, type, pick the one option matching `option` (list is portalled). */
 export async function pickOption(scope: Locator | Page, page: Page, label: string | RegExp, search: string, option: string | RegExp) {
-  const box = scope.getByRole('combobox', { name: label });
+  const box = scope.getByRole('combobox', { name: label, exact: typeof label === 'string' });
   await box.click();
   await box.fill(search);
   const opt = page.getByRole('option').filter({ hasText: option });

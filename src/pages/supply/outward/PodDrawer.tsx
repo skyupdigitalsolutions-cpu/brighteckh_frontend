@@ -10,7 +10,7 @@ import { minuteInputToIso } from '../../../lib/datetime';
 import { useRef, useState } from 'react';
 import { IconAlertTriangle, IconCheck, IconUpload } from '@tabler/icons-react';
 import { formatQty } from '../../../lib/format';
-import { Button, DateField, Drawer, FormErrors, Ic, InlineAlert, TextInput, cx } from '../../../ui/desktop';
+import { Button, DateField, Drawer, FormErrors, Ic, InlineAlert, TextInput, cx, useRequired, type RequiredSpec } from '../../../ui/desktop';
 import { purchaseApi } from '../../purchase/api';
 import { DELIVERY_STATUSES, supplyApi, useSupplyMutation, type DeliveryStatus, type OutwardDetail, type OutwardLine } from '../api';
 import { lineLabel, qtyNum, type LineInfo } from './data';
@@ -40,7 +40,6 @@ export function PodDrawer({ o, lines, info, onClose, onDone }: {
   const [at, setAt] = useState(nowLocal);
   const [pod, setPod] = useState<{ uri: string; name: string } | null>(null);
   const [upState, setUpState] = useState<'idle' | 'uploading' | 'failed'>('idle');
-  const [tried, setTried] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const save = useSupplyMutation(async () => {
     let delivered = 0; let blocked = 0;
@@ -67,9 +66,23 @@ export function PodDrawer({ o, lines, info, onClose, onDone }: {
   const set = (id: string, patch: Partial<Entry>) => setEntries((s) => ({ ...s, [id]: { ...s[id], ...patch } }));
   const chosen = lines.filter((l) => entries[l.id]?.status);
   const over = chosen.filter((l) => entries[l.id].status === 'DELIVERED' && (!(qtyNum(entries[l.id].qty) > 0) || qtyNum(entries[l.id].qty) > qtyNum(l.outward_qty)));
-  const missingRemarks = chosen.filter((l) => entries[l.id].status !== 'DELIVERED' && !entries[l.id].remarks.trim());
   const anyBad = chosen.some((l) => entries[l.id].status !== 'DELIVERED');
-  const ready = chosen.length > 0 && over.length === 0 && upState !== 'uploading';
+  const anyDelivered = chosen.some((l) => entries[l.id].status === 'DELIVERED');
+  // Mandatory (DeliveryEvidenceDto + DB CHECKs): a status on at least one line; a DELIVERED line needs qty > 0, received by,
+  // delivered at and the POD document; a FAILED / DAMAGED line needs remarks.
+  const spec: RequiredSpec = {
+    lines: { label: 'Delivery status on a line', value: chosen, message: 'Pick a delivery status for at least one line.' },
+    receivedBy: { label: 'Received by', value: receivedBy, when: anyDelivered, message: 'Enter who received the goods.' },
+    at: { label: 'Delivered at', value: at, when: anyDelivered, message: 'Enter when it was delivered.' },
+    pod: { label: 'POD document', value: pod?.uri, when: anyDelivered, message: 'Attach the signed DC / delivery photo.' },
+  };
+  for (const l of chosen) {
+    if (entries[l.id].status !== 'DELIVERED') {
+      spec[`remarks:${l.id}`] = { label: `Remarks (${lineLabel(l, info[l.sales_order_line_id])})`, value: entries[l.id].remarks, message: 'Required for FAILED / DAMAGED' };
+    }
+  }
+  const req = useRequired(spec);
+  const ready = req.ok && over.length === 0 && upState !== 'uploading';
 
   const pickFile = async (f: File) => {
     setUpState('uploading');
@@ -81,8 +94,8 @@ export function PodDrawer({ o, lines, info, onClose, onDone }: {
   };
 
   const submit = () => {
-    setTried(true);
-    if (!ready || missingRemarks.length) return;
+    if (!req.ok) { req.showAll(); return; }
+    if (!ready) return;
     save.mutate(undefined, { onSuccess: onDone });
   };
 
@@ -95,6 +108,7 @@ export function PodDrawer({ o, lines, info, onClose, onDone }: {
       title="Proof of delivery"
       subtitle={`${o.outward_number ?? ''} · per line`}
       onSubmit={submit}
+      missing={req.missing}
       footer={(
         <>
           <Button kind="secondary" onClick={onClose} disabled={save.isPending}>Cancel</Button>
@@ -146,6 +160,7 @@ export function PodDrawer({ o, lines, info, onClose, onDone }: {
           <TextInput
             key={l.id}
             label={`Delivered qty · ${name}`}
+            required
             mono="number"
             inputMode="decimal"
             value={e.qty}
@@ -156,17 +171,17 @@ export function PodDrawer({ o, lines, info, onClose, onDone }: {
         ) : (
           <TextInput
             key={l.id}
-            label={`Remarks · ${name} (${e.status}) *`}
+            label={`Remarks · ${name} (${e.status})`}
             value={e.remarks}
             onChange={(ev) => set(l.id, { remarks: ev.target.value })}
             placeholder={e.status === 'DAMAGED' ? 'What was damaged, how many' : 'Why the delivery failed'}
-            error={tried && !e.remarks.trim() ? 'Required for FAILED / DAMAGED' : null}
+            {...req.bind(`remarks:${l.id}`)}
           />
         );
       })}
 
-      <TextInput label="Received by" value={receivedBy} onChange={(e) => setReceivedBy(e.target.value)} placeholder="Name at the customer" />
-      <DateField label="Delivered at" withTime value={at} onChange={(e) => setAt(e.target.value)} />
+      <TextInput label="Received by" value={receivedBy} onChange={(e) => setReceivedBy(e.target.value)} placeholder="Name at the customer" {...req.bind('receivedBy')} />
+      <DateField label="Delivered at" withTime value={at} onChange={(e) => setAt(e.target.value)} {...req.bind('at')} />
       <input ref={file} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf" hidden
         onChange={(e) => { const f = e.target.files?.[0]; if (f) void pickFile(f); e.target.value = ''; }} />
       <button
@@ -178,9 +193,10 @@ export function PodDrawer({ o, lines, info, onClose, onDone }: {
         <Ic icon={upState === 'failed' ? IconAlertTriangle : IconUpload} size={18} className={upState === 'failed' ? 'text-st-blocked-fg' : 'text-fg-2'} />
         <span className={cx('min-w-0 truncate text-[14px] leading-[20px]', upState === 'failed' ? 'text-st-blocked-fg' : 'text-fg-2')}>
           {upState === 'uploading' ? 'Uploading…' : upState === 'failed' ? 'Upload failed — tap to retry'
-            : pod ? `${pod.name} · uploaded` : 'Signed DC / delivery photo (evidence)'}
+            : pod ? `${pod.name} · uploaded` : `Signed DC / delivery photo (evidence)${anyDelivered ? ' *' : ''}`}
         </span>
       </button>
+      {req.error('pod') && <p className="-mt-[10px] text-[12px] leading-[16px] text-st-blocked-fg">{req.error('pod')}</p>}
 
       {anyBad && (
         <>

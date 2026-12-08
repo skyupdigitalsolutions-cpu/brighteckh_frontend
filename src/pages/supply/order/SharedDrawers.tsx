@@ -13,7 +13,7 @@
 //   /sales-orders/:id/cancel (DRAFT only).
 import { useState } from 'react';
 import { IconFilePlus, IconUpload, IconX } from '@tabler/icons-react';
-import { Button, Drawer, FormErrors, GapNote, Ic, InlineAlert, SelectField } from '../../../ui/desktop';
+import { Button, Drawer, FormErrors, GapNote, Ic, InlineAlert, SelectField, useRequired } from '../../../ui/desktop';
 import { AUTH_SOURCES, CHANGE_KINDS, supplyApi, useSupplyMutation, type AuthorisationSource, type ChangeKind, type OrderDetail } from '../api';
 import { CHANGE_KIND_HELP, lineLabel, type Item, type Role } from './data';
 import { Chips, CompactInput, EvidenceUpload, Row2 } from './ui';
@@ -27,23 +27,23 @@ export function AttachAuthorisationDrawer({ open, onClose, order, subtitle, onDo
   const [source, setSource] = useState<AuthorisationSource>('CUSTOMER_PO');
   const [ref, setRef] = useState('');
   const [dated, setDated] = useState(todayIso());
-  const [tried, setTried] = useState(false);
   const ev = useEvidence();
   const m = useSupplyMutation((b: Parameters<typeof supplyApi.addAuthorisation>[1]) => supplyApi.addAuthorisation(order.id, b));
 
-  const reset = () => { setSource('CUSTOMER_PO'); setRef(''); setDated(todayIso()); setTried(false); ev.clear(); m.reset(); };
-  const close = () => { reset(); onClose(); };
   const email = source === 'EMAIL_AUTHORISATION';
   const refRequired = source === 'CUSTOMER_PO' || email;
-  const errs = {
-    ref: refRequired && !ref.trim() ? (email ? 'Enter the sender’s email.' : 'Enter the PO number.') : null,
-    dated: !dated ? 'Pick the date on the evidence.' : null,
-    ev: !ev.uri ? (ev.busy ? 'Wait for the upload to finish.' : 'Attach the evidence file.') : null,
-  };
+  // Mandatory (OrderAuthorisationDto + DB CHECKs): source, date, evidence file; the PO number for CUSTOMER PO and the
+  // sender email for EMAIL AUTHORISATION. An order confirmation's reference stays optional.
+  const req = useRequired({
+    ref: { label: email ? 'Sender email' : 'Reference', value: ref, when: refRequired, message: email ? 'Enter the sender’s email.' : 'Enter the PO number.' },
+    dated: { label: 'Dated', value: dated, message: 'Pick the date on the evidence.' },
+    ev: { label: 'Evidence file', value: ev.uri, message: ev.busy ? 'Wait for the upload to finish.' : 'Attach the evidence file.' },
+  });
+  const reset = () => { setSource('CUSTOMER_PO'); setRef(''); setDated(todayIso()); req.reset(); ev.clear(); m.reset(); };
+  const close = () => { reset(); onClose(); };
 
   const submit = () => {
-    setTried(true);
-    if (errs.ref || errs.dated || errs.ev) return;
+    if (!req.ok) { req.showAll(); return; }
     m.mutate({
       source_kind: source,
       received_at: `${dated}T00:00:00+05:30`,
@@ -70,27 +70,30 @@ export function AttachAuthorisationDrawer({ open, onClose, order, subtitle, onDo
       title="Attach authorisation"
       subtitle={subtitle}
       onSubmit={submit}
+      missing={req.missing}
       footer={(
         <>
           <Button kind="secondary" onClick={close} disabled={m.isPending}>Cancel</Button>
-          <Button kind="primary" type="submit" busy={m.isPending} disabled={ev.busy} icon={<Ic icon={IconUpload} size={18} />}>Attach</Button>
+          <Button kind="primary" type="submit" busy={m.isPending} disabled={!req.ok || ev.busy} icon={<Ic icon={IconUpload} size={18} />}>Attach</Button>
         </>
       )}
     >
-      <Chips label="Source *" options={AUTH_SOURCES} value={source} onChange={(v) => { setSource(v); setRef(''); }} />
+      <Chips label="Source" required options={AUTH_SOURCES} value={source} onChange={(v) => { setSource(v); setRef(''); }} />
       <Row2>
         <CompactInput
-          label={email ? 'Sender email *' : source === 'CUSTOMER_PO' ? 'Reference *' : 'Reference'}
+          label={email ? 'Sender email' : 'Reference'}
+          required={refRequired}
           type={email ? 'email' : 'text'}
           value={ref}
           maxLength={email ? 254 : 160}
           onChange={(e) => setRef(e.target.value)}
           placeholder={email ? 'buyer@customer.com' : source === 'CUSTOMER_PO' ? 'Customer PO number' : 'Confirmation reference'}
-          error={tried ? errs.ref : null}
+          error={req.error('ref')}
+          onBlur={() => req.touch('ref')}
         />
-        <CompactInput label="Dated *" type="date" value={dated} max={todayIso()} onChange={(e) => setDated(e.target.value)} error={tried ? errs.dated : null} />
+        <CompactInput label="Dated" required type="date" value={dated} max={todayIso()} onChange={(e) => setDated(e.target.value)} error={req.error('dated')} onBlur={() => req.touch('dated')} />
       </Row2>
-      <EvidenceUpload prompt="Attach the PO / confirmation / email (image or PDF)" evidence={ev} error={tried ? errs.ev : null} />
+      <EvidenceUpload label="Evidence" required prompt="Attach the PO / confirmation / email (image or PDF)" evidence={ev} error={req.error('ev')} />
       <p className="w-full text-[12px] leading-[16px] text-fg-muted">Sales or Purchase can attach. Purchase verifies it before the order is numbered.</p>
       <FormErrors error={m.error} title="The evidence wasn't attached" />
     </Drawer>
@@ -105,22 +108,22 @@ export function ChangeRequestDrawer({ open, onClose, order, items, subtitle, rol
   const [lineId, setLineId] = useState('');
   const [reason, setReason] = useState('');
   const [impact, setImpact] = useState('');
-  const [tried, setTried] = useState(false);
   const customerEv = useEvidence();
   const techEv = useEvidence();
   const m = useSupplyMutation((b: Parameters<typeof supplyApi.raiseChangeRequest>[1]) => supplyApi.raiseChangeRequest(order.id, b));
 
-  const reset = () => { setKind(null); setLineId(''); setReason(''); setImpact(''); setTried(false); customerEv.clear(); techEv.clear(); m.reset(); };
+  // Mandatory (ChangeRequestDto + DB): change kind + reason. Line, evidence and financial impact stay optional.
+  const req = useRequired({
+    kind: { label: 'Change kind', value: kind, message: 'Choose what changes.' },
+    reason: { label: 'Reason', value: reason, message: 'Say why — the decision is recorded against it.' },
+  });
+  const reset = () => { setKind(null); setLineId(''); setReason(''); setImpact(''); req.reset(); customerEv.clear(); techEv.clear(); m.reset(); };
   const close = () => { reset(); onClose(); };
-  const errs = {
-    kind: !kind ? 'Choose what changes.' : null,
-    reason: !reason.trim() ? 'Say why — the decision is recorded against it.' : null,
-  };
   const uploading = customerEv.busy || techEv.busy;
 
   const submit = () => {
-    setTried(true);
-    if (errs.kind || errs.reason || uploading) return;
+    if (!req.ok) { req.showAll(); return; }
+    if (uploading) return;
     m.mutate({
       change_kind: kind!,
       reason: reason.trim(),
@@ -147,14 +150,15 @@ export function ChangeRequestDrawer({ open, onClose, order, items, subtitle, rol
       title="Raise change request"
       subtitle={subtitle}
       onSubmit={submit}
+      missing={req.missing}
       footer={(
         <>
           <Button kind="secondary" onClick={close} disabled={m.isPending}>Cancel</Button>
-          <Button kind="primary" type="submit" busy={m.isPending} disabled={uploading} icon={<Ic icon={IconFilePlus} size={18} />}>Raise request</Button>
+          <Button kind="primary" type="submit" busy={m.isPending} disabled={!req.ok || uploading} icon={<Ic icon={IconFilePlus} size={18} />}>Raise request</Button>
         </>
       )}
     >
-      <Chips label="Change kind *" options={CHANGE_KINDS} value={kind} onChange={setKind} error={tried ? errs.kind : null} />
+      <Chips label="Change kind" required options={CHANGE_KINDS} value={kind} onChange={setKind} error={req.error('kind')} />
       <SelectField label="Line" value={lineId} onChange={(e) => setLineId(e.target.value)}>
         <option value="">All lines</option>
         {order.lines.map((l) => <option key={l.sales_order_line_id ?? ''} value={l.sales_order_line_id ?? ''}>{lineLabel(l, items)}</option>)}
@@ -165,7 +169,7 @@ export function ChangeRequestDrawer({ open, onClose, order, items, subtitle, rol
       {(kind === 'PRICE' || kind === 'QTY' || kind === 'CANCELLATION' || kind === 'BACKORDER_REMOVAL') && (
         <CompactInput label="Financial impact" value={impact} onChange={(e) => setImpact(e.target.value)} placeholder="e.g. line 3 → 1 NOS · value −₹14,800" />
       )}
-      <CompactInput label="Reason *" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="What the customer asked for, and why" error={tried ? errs.reason : null} />
+      <CompactInput label="Reason" required value={reason} onChange={(e) => setReason(e.target.value)} onBlur={() => req.touch('reason')} placeholder="What the customer asked for, and why" error={req.error('reason')} />
       <EvidenceUpload label="Customer evidence" prompt="Attach the customer’s email / letter (optional)" evidence={customerEv} />
       {kind === 'SUBSTITUTION' && <EvidenceUpload label="Technical approval evidence" prompt="Attach the engineer’s suitability note" evidence={techEv} />}
       {kind && CHANGE_KIND_HELP[kind] && <p className="w-full text-[12px] leading-[16px] text-fg-2">{CHANGE_KIND_HELP[kind]}</p>}

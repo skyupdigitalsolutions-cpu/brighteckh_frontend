@@ -10,7 +10,9 @@ import { useNavigate } from 'react-router-dom';
 import { IconFileSearch } from '@tabler/icons-react';
 import { formatQty } from '../../lib/format';
 import { useDebouncedValue } from '../../lib/useDebouncedValue';
-import { Button, ChoiceChips, Drawer, EmptyState, FormErrors, InlineAlert, SearchField, SkeletonRows, TextAreaField, cx } from '../../ui/desktop';
+import {
+  Button, ChoiceChips, Drawer, EmptyState, FormErrors, InlineAlert, RequiredLabel, SearchField, SkeletonRows, TextAreaField, cx, useRequired,
+} from '../../ui/desktop';
 import { CompactInput, MiniHead, MiniRow, Td, Th, TId, TStrong, TText } from '../supply/order/ui';
 import { parseQty } from '../returns/helpers';
 import { num, srApi, useGrn, usePo, usePoSearch, useSrMutation } from './api';
@@ -31,7 +33,6 @@ export function RegisterSupplierReturnDrawer({ open, onClose }: { open: boolean;
   const [grnId, setGrnId] = useState<string | null>(null);
   const [entries, setEntries] = useState<Record<string, Entry>>({});
   const [problem, setProblem] = useState('');
-  const [touched, setTouched] = useState(false);
   const pos = usePoSearch(term, open && !poId);
   const po = usePo(poId);
   const grn = useGrn(grnId);
@@ -39,26 +40,36 @@ export function RegisterSupplierReturnDrawer({ open, onClose }: { open: boolean;
 
   useEffect(() => {
     if (!open) return;
-    setSearch(''); setPoId(null); setGrnId(null); setEntries({}); setProblem(''); setTouched(false); m.reset();
+    setSearch(''); setPoId(null); setGrnId(null); setEntries({}); setProblem(''); req.reset(); m.reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   const key = (lineId: string, s: Source) => `${lineId}|${s}`;
   const set = (k: string, p: Partial<Entry>) => setEntries((x) => ({ ...x, [k]: { ...EMPTY, ...x[k], ...p } }));
-  const used = Object.entries(entries).filter(([, e]) => e.qty.trim());
+  // An entry is "used" once a quantity or a narrative is typed. Each used entry needs qty > 0, a reason (shortage lines
+  // are always SHORTAGE_CORRECTION) and a narrative -- all mandatory in the API + DB ("return: reason").
+  const used = Object.entries(entries).filter(([, e]) => e.qty.trim() || e.narrative.trim());
   const errOf = (k: string): string | null => {
     const e = entries[k];
-    if (!e?.qty.trim()) return null;
+    if (!e || (!e.qty.trim() && !e.narrative.trim())) return null;
     if (parseQty(e.qty) == null) return 'Enter a quantity > 0';
     if (!k.endsWith('NOT_RECEIVED') && !e.reason) return 'Pick a reason';
-    if (!e.narrative.trim()) return 'Narrative required';
+    if (!e.narrative.trim()) return 'Narrative is required';
     return null;
   };
-  const ok = !!grn.data && used.length > 0 && used.every(([k]) => !errOf(k)) && !!problem.trim();
+  const entriesOk = used.every(([k]) => !errOf(k));
+  const req = useRequired({
+    po: { label: 'Purchase order', value: poId, message: 'Choose the purchase order' },
+    grn: { label: 'Original GRN', value: grnId, when: !!poId, message: 'Pick the original GRN' },
+    lines: { label: 'Return quantities', value: used.length ? used : null, when: !!grnId, message: 'Enter a quantity, reason and narrative on at least one source' },
+    lineDetails: { label: 'Quantity + reason + narrative', value: entriesOk ? 'ok' : null, when: used.length > 0 },
+    problem: { label: 'Problem description', value: problem },
+  });
+  const ok = !!grn.data && req.ok;
+  const showLineErrors = req.error('lineDetails') !== null || req.error('lines') !== null;
 
   const submit = () => {
-    setTouched(true);
-    if (!ok || !poId || !grnId) return;
+    if (!ok || !poId || !grnId) { req.showAll(); return; }
     m.mutate({
       po_id: poId, grn_id: grnId, problem_description: problem.trim(),
       lines: used.map(([k, e]) => {
@@ -70,16 +81,16 @@ export function RegisterSupplierReturnDrawer({ open, onClose }: { open: boolean;
 
   const poLine = (id: string) => po.data?.lines.find((l) => l.id === id);
   return (
-    <Drawer open={open} onClose={onClose} width={680} busy={m.isPending} onSubmit={submit}
+    <Drawer open={open} onClose={onClose} width={680} busy={m.isPending} onSubmit={submit} missing={req.missing}
       title="Register supplier return"
       subtitle={po.data ? `${po.data.po_number} · ${po.data.supplier_name_snapshot}` : 'On an existing BR-06 PO and its original GRN'}
       footer={<>
         <Button kind="secondary" onClick={onClose} disabled={m.isPending}>Cancel</Button>
-        <Button type="submit" busy={m.isPending}>Register</Button>
+        <Button type="submit" busy={m.isPending} disabled={!ok}>Register</Button>
       </>}>
       {!poId ? (
         <div className="flex w-full flex-col gap-[10px]">
-          <p className="text-[14px] font-medium leading-[20px] text-fg">Purchase order</p>
+          <p className="text-[14px] font-medium leading-[20px] text-fg"><RequiredLabel required>Purchase order</RequiredLabel></p>
           <SearchField value={search} onChange={setSearch} width="full" placeholder="PO number, supplier, job, sales order" autoFocus />
           {pos.isPending ? <SkeletonRows rows={4} widths={[110, 200, 80]} /> : pos.isError ? <FormErrors error={pos.error} title="Couldn't load POs" /> :
             pos.data.rows.filter((r) => r.grns_count > 0).length === 0 ? (
@@ -107,7 +118,7 @@ export function RegisterSupplierReturnDrawer({ open, onClose }: { open: boolean;
             <Button kind="ghost" onClick={() => { setPoId(null); setGrnId(null); setEntries({}); }} disabled={m.isPending}>Change PO</Button>
           </div>
           {po.isPending ? <SkeletonRows rows={2} widths={[160, 100]} /> : po.isError ? <FormErrors error={po.error} title="Couldn't load the PO" /> : (
-            <ChoiceChips label="Original GRN" value={grnId} onChange={(v) => { setGrnId(v); setEntries({}); }}
+            <ChoiceChips label="Original GRN" required error={req.error('grn')} value={grnId} onChange={(v) => { setGrnId(v); setEntries({}); }}
               options={po.data.grns.map((g) => ({ value: g.grn_id, label: `${g.grn_number} · ${formatQty(g.received_quantity)} received` }))} />
           )}
           {grnId && (grn.isPending ? <SkeletonRows rows={3} widths={[200, 80, 80]} /> : grn.isError ? <FormErrors error={grn.error} title="Couldn't load the GRN" /> : (
@@ -136,7 +147,7 @@ export function RegisterSupplierReturnDrawer({ open, onClose }: { open: boolean;
                     {sources.map((s) => {
                       const k = key(gl.id, s);
                       const e = entries[k] ?? EMPTY;
-                      const err = touched ? errOf(k) : null;
+                      const err = showLineErrors ? errOf(k) : null;
                       return (
                         <div key={s} className={cx('flex w-full flex-col gap-[8px] rounded-[12px] border border-line bg-surface px-[12px] py-[10px]', err && 'ring-inside-danger')}>
                           <div className="flex w-full flex-wrap items-start gap-[10px]">
@@ -144,11 +155,11 @@ export function RegisterSupplierReturnDrawer({ open, onClose }: { open: boolean;
                               <span className="text-[14px] font-medium leading-[20px] text-fg">{SOURCE_LABEL[s]}</span>
                               <span className="text-[12px] leading-[16px] text-fg-2">up to {formatQty(guide[s])} (GRN)</span>
                             </div>
-                            <CompactInput label="Qty" mono inputMode="decimal" className="w-[90px] shrink-0" value={e.qty} onChange={(ev) => set(k, { qty: ev.target.value })} />
-                            <CompactInput label="Narrative" className="min-w-[160px] flex-1" value={e.narrative} onChange={(ev) => set(k, { narrative: ev.target.value })} />
+                            <CompactInput label={<RequiredLabel required>Qty</RequiredLabel>} aria-required mono inputMode="decimal" className="w-[90px] shrink-0" value={e.qty} onChange={(ev) => set(k, { qty: ev.target.value })} onBlur={() => req.touch('lineDetails')} />
+                            <CompactInput label={<RequiredLabel required>Narrative</RequiredLabel>} aria-required className="min-w-[160px] flex-1" value={e.narrative} onChange={(ev) => set(k, { narrative: ev.target.value })} onBlur={() => req.touch('lineDetails')} />
                           </div>
-                          {s !== 'NOT_RECEIVED' && e.qty.trim() && (
-                            <ChoiceChips label="Reason" value={(e.reason || null) as (typeof REASONS)[number] | null} onChange={(v) => set(k, { reason: v })}
+                          {s !== 'NOT_RECEIVED' && (e.qty.trim() || e.narrative.trim()) && (
+                            <ChoiceChips label="Reason" required value={(e.reason || null) as (typeof REASONS)[number] | null} onChange={(v) => set(k, { reason: v })}
                               options={REASONS.map((r) => ({ value: r, label: nice(r) }))} />
                           )}
                           {s === 'NOT_RECEIVED' && <p className="text-[12px] leading-[16px] text-fg-2">Reason: shortage correction (nothing ships).</p>}
@@ -159,10 +170,10 @@ export function RegisterSupplierReturnDrawer({ open, onClose }: { open: boolean;
                   </div>
                 );
               })}
-              {touched && used.length === 0 && <p className="text-[12px] leading-[16px] text-st-blocked-fg">Enter a quantity on at least one source.</p>}
+              {req.error('lines') && <p className="text-[12px] leading-[16px] text-st-blocked-fg">{req.error('lines')}.</p>}
             </div>
           ))}
-          <TextAreaField label="Problem description" rows={3} value={problem} onChange={(e) => setProblem(e.target.value)} error={touched && !problem.trim() ? 'Required' : null} />
+          <TextAreaField label="Problem description" rows={3} value={problem} onChange={(e) => setProblem(e.target.value)} {...req.bind('problem')} />
           <InlineAlert tone="neutral" title="Next on the case: a defect photo per physical line (and an engineer opinion on warranty-defect lines)">
             Authorisation is by the configured supplier-return authoriser — never the person who registers it.
           </InlineAlert>

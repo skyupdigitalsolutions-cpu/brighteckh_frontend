@@ -16,6 +16,7 @@ import { useState } from 'react';
 import { IconFilePlus, IconPlus, IconX } from '@tabler/icons-react';
 import {
   Button, DateField, Drawer, FieldRow, FormErrors, GapNote, Ic, InlineAlert, LookupPicker, NumberInput, ReadOnlyField, TextInput,
+  useRequired,
 } from '../../../ui/desktop';
 import {
   PRODUCT_CONDITIONS, supplyApi, useSupplyMutation, type CreateRevisionBody, type QuoteLineBody, type QuoteRevision,
@@ -39,22 +40,27 @@ export function AddLineDrawer({ open, onClose, revision, subtitle, onAdded }: {
   const [price, setPrice] = useState('');
   const [list, setList] = useState('');
   const [alt, setAlt] = useState('');
-  const [tried, setTried] = useState(false);
   const m = useSupplyMutation((b: QuoteLineBody) => supplyApi.addQuoteLine(revision.id, b));
-
-  const reset = () => {
-    setItem(null); setManufacturer(''); setPartNo(''); setSpec(''); setCondition(null); setQty('');
-    setWarranty(revision.warranty_terms_snapshot ?? ''); setPrice(''); setList(''); setAlt(''); setTried(false); m.reset();
-  };
   const close = () => { reset(); onClose(); };
   const pricePaise = rupeesToPaise(price);
   const listPaise = list.trim() ? rupeesToPaise(list) : null;
   const qtyOk = QTY_RE.test(qty.trim()) && Number(qty) > 0;
   const listErr = list.trim() && (listPaise == null ? 'Enter an amount like 8,100.00' : pricePaise != null && listPaise < pricePaise ? 'List price can’t be below the unit price' : null);
+  // Mandatory (QuoteLineDto + DB): item, condition, qty > 0, unit price (0 allowed).
+  const req = useRequired({
+    item: { label: 'Item', value: item, message: 'Choose the item.' },
+    condition: { label: 'Condition', value: condition, message: 'Choose the condition.' },
+    qty: { label: 'Qty', value: qtyOk ? qty : null, message: 'Enter a quantity above 0' },
+    price: { label: 'Unit price', value: pricePaise, message: 'Enter an amount like 7,400.00' },
+  });
+  const reset = () => {
+    setItem(null); setManufacturer(''); setPartNo(''); setSpec(''); setCondition(null); setQty('');
+    setWarranty(revision.warranty_terms_snapshot ?? ''); setPrice(''); setList(''); setAlt(''); req.reset(); m.reset();
+  };
 
   const submit = () => {
-    setTried(true);
-    if (!item || !condition || !qtyOk || pricePaise == null || listErr) return;
+    if (!req.ok || !item || !condition || pricePaise == null) { req.showAll(); return; }
+    if (listErr) return;
     m.mutate({
       item_id: item.id,
       product_condition: condition,
@@ -79,43 +85,44 @@ export function AddLineDrawer({ open, onClose, revision, subtitle, onAdded }: {
       title="Add quote line"
       subtitle={subtitle}
       onSubmit={submit}
+      missing={req.missing}
       footer={(
         <>
           <Button kind="secondary" onClick={close} disabled={m.isPending}>Cancel</Button>
-          <Button kind="primary" type="submit" busy={m.isPending} icon={<Ic icon={IconPlus} size={18} />}>Add line</Button>
+          <Button kind="primary" type="submit" busy={m.isPending} disabled={!req.ok || !!listErr} icon={<Ic icon={IconPlus} size={18} />}>Add line</Button>
         </>
       )}
     >
       <LookupPicker
-        label="Item (catalogue) *"
+        label="Item (catalogue)"
         helper="Catalogue items only — assemblies are not sellable"
         placeholder="Search item code or name"
         value={item?.id ?? null}
         onChange={(_id, row) => setItem(row ?? null)}
         source={itemSource}
-        error={tried && !item ? 'Choose the item.' : null}
+        {...req.bind('item')}
       />
       <FieldRow gap={12}>
         <TextInput label="Manufacturer" value={manufacturer} maxLength={140} onChange={(e) => setManufacturer(e.target.value)} />
         <TextInput label="Part number" value={partNo} maxLength={140} onChange={(e) => setPartNo(e.target.value)} />
       </FieldRow>
       <TextInput label="Specification" value={spec} onChange={(e) => setSpec(e.target.value)} />
-      <Chips label="Condition *" options={PRODUCT_CONDITIONS} value={condition} onChange={setCondition} error={tried && !condition ? 'Choose the condition.' : null} />
+      <Chips label="Condition" required options={PRODUCT_CONDITIONS} value={condition} onChange={setCondition} error={req.error('condition')} />
       <FieldRow gap={12}>
-        <NumberInput label="Qty *" value={qty} onChange={(e) => setQty(e.target.value)} error={tried && !qtyOk ? 'Above 0' : null} />
+        <NumberInput label="Qty" value={qty} onChange={(e) => setQty(e.target.value)} {...req.bind('qty')} />
         <ReadOnlyField label="UoM" value={item?.base_uom ?? '—'} helper="From the Item Master" />
         <TextInput label="Warranty" value={warranty} onChange={(e) => setWarranty(e.target.value)} />
       </FieldRow>
       <FieldRow gap={12}>
         <TextInput
-          label="Unit price (₹) *"
+          label="Unit price (₹)"
           mono="number"
           inputMode="decimal"
           value={price}
           onChange={(e) => setPrice(e.target.value)}
-          error={tried && pricePaise == null ? 'Enter an amount like 7,400.00' : null}
+          {...req.bind('price')}
         />
-        <TextInput label="List price (₹)" mono="number" inputMode="decimal" value={list} onChange={(e) => setList(e.target.value)} error={tried && listErr ? listErr : null} />
+        <TextInput label="List price (₹)" mono="number" inputMode="decimal" value={list} onChange={(e) => setList(e.target.value)} error={listErr || null} />
       </FieldRow>
       <TextInput label="Alternative label" value={alt} maxLength={80} onChange={(e) => setAlt(e.target.value)} placeholder="Optional" />
       <FormErrors error={m.error} title="The line wasn't added" />
@@ -131,14 +138,17 @@ export function NewRevisionDrawer({ open, onClose, quoteId, from, quoteNumber, o
     warranty: from.warranty_terms_snapshot ?? '', tax: from.tax_terms_snapshot ?? '',
   });
   const [f, setF] = useState(init);
-  const [tried, setTried] = useState(false);
   const m = useSupplyMutation((b: CreateRevisionBody) => supplyApi.createRevision(quoteId, b));
   const next = from.revision_no + 1;
+  // Mandatory (CreateRevisionDto + DB CHECK): reason (every revision after the first) + valid until.
+  const req = useRequired({
+    reason: { label: 'Reason', value: f.reason, message: 'Enter why the quote is revised.' },
+    validity: { label: 'Valid until', value: f.validity, message: 'Enter the date the quote is valid until.' },
+  });
   const set = (k: keyof ReturnType<typeof init>) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }));
-  const close = () => { setF(init()); setTried(false); m.reset(); onClose(); };
+  const close = () => { setF(init()); req.reset(); m.reset(); onClose(); };
   const submit = () => {
-    setTried(true);
-    if (!f.reason.trim() || !f.validity) return;
+    if (!req.ok) { req.showAll(); return; }
     m.mutate({
       revision_reason: f.reason.trim(),
       validity_until: f.validity,
@@ -150,7 +160,7 @@ export function NewRevisionDrawer({ open, onClose, quoteId, from, quoteNumber, o
     }, {
       onSuccess: (qd) => {
         const n = Math.max(...qd.revisions.map((r) => r.revision_no));
-        setF(init()); setTried(false); m.reset(); onCreated(n);
+        setF(init()); req.reset(); m.reset(); onCreated(n);
       },
     });
   };
@@ -164,10 +174,11 @@ export function NewRevisionDrawer({ open, onClose, quoteId, from, quoteNumber, o
       title="New revision"
       subtitle={`${quoteNumber} · from revision ${from.revision_no}`}
       onSubmit={submit}
+      missing={req.missing}
       footer={(
         <>
           <Button kind="secondary" onClick={close} disabled={m.isPending}>Keep as is</Button>
-          <Button kind="primary" type="submit" busy={m.isPending} icon={<Ic icon={IconFilePlus} size={18} />}>Create revision {next}</Button>
+          <Button kind="primary" type="submit" busy={m.isPending} disabled={!req.ok} icon={<Ic icon={IconFilePlus} size={18} />}>Create revision {next}</Button>
         </>
       )}
     >
@@ -175,14 +186,14 @@ export function NewRevisionDrawer({ open, onClose, quoteId, from, quoteNumber, o
         Creates revision {next} as a DRAFT with the terms below. Revision {from.revision_no} stays {from.revision_status} until revision {next} is issued.
       </InlineAlert>
       <TextInput
-        label="Reason *"
+        label="Reason"
         value={f.reason}
         autoFocus
         onChange={set('reason')}
         helper="Required — saved in revision history"
-        error={tried && !f.reason.trim() ? 'Enter why the quote is revised.' : null}
+        {...req.bind('reason')}
       />
-      <DateField label="Valid until *" value={f.validity} onChange={set('validity')} error={tried && !f.validity ? 'Required' : null} />
+      <DateField label="Valid until" value={f.validity} onChange={set('validity')} {...req.bind('validity')} />
       <FieldRow gap={12}>
         <TextInput label="Payment terms" value={f.payment} onChange={set('payment')} />
         <TextInput label="Delivery terms" value={f.delivery} onChange={set('delivery')} />

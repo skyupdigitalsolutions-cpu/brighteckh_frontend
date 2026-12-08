@@ -15,14 +15,17 @@ import {
 import { IconAlertTriangle, IconCalendar, IconChevronDown, IconLock, IconPhoto, IconPlus, IconRefresh, IconUpload } from '@tabler/icons-react';
 import { cx, Ic } from './Icon';
 import { Button } from './Button';
+import { RequiredLabel, isRequiredLabel } from '../forms/required';
 
 // ---------------------------------------------------------------- Field wrapper
-export function Field({ label, helper, error, children, htmlFor, className }: {
+export function Field({ label, helper, error, children, htmlFor, className, required }: {
   label: ReactNode; helper?: ReactNode; error?: string | null; children: ReactNode; htmlFor?: string; className?: string;
+  /** Mandatory: red asterisk after the label (see src/ui/forms/required.tsx). */
+  required?: boolean;
 }) {
   return (
-    <div className={cx('flex w-full min-w-0 flex-col items-start gap-[6px]', className)}>
-      <label htmlFor={htmlFor} className="max-w-full whitespace-normal break-words text-[14px] font-medium leading-[20px] text-fg">{label}</label>
+    <div data-required={isRequiredLabel(label, required) || undefined} className={cx('flex w-full min-w-0 flex-col items-start gap-[6px]', className)}>
+      <label htmlFor={htmlFor} className="max-w-full whitespace-normal break-words text-[14px] font-medium leading-[20px] text-fg"><RequiredLabel required={required}>{label}</RequiredLabel></label>
       {children}
       {(error || helper) && (
         <p className={cx('text-[12px] leading-[16px]', error ? 'text-st-blocked-fg' : 'text-fg-2')}>{error || helper}</p>
@@ -51,17 +54,17 @@ const inputText = (mono?: boolean | 'number') => cx(
 );
 
 /** mono: true = Data/ID (13/18 Medium); 'number' = Data/Number (14/20 Regular). */
-type BaseProps = { label: ReactNode; helper?: ReactNode; error?: string | null; mono?: boolean | 'number'; className?: string };
+type BaseProps = { label: ReactNode; helper?: ReactNode; error?: string | null; mono?: boolean | 'number'; className?: string; required?: boolean };
 
 // ---------------------------------------------------------------- Text / number
 export const TextInput = forwardRef<HTMLInputElement, BaseProps & InputHTMLAttributes<HTMLInputElement> & { trailing?: ReactNode }>(
-  function TextInput({ label, helper, error, mono, className, id, disabled, trailing, ...rest }, ref) {
+  function TextInput({ label, helper, error, mono, className, id, disabled, trailing, required, ...rest }, ref) {
     const auto = useId();
     const fid = id ?? auto;
     return (
-      <Field label={label} helper={helper} error={error} htmlFor={fid} className={className}>
+      <Field label={label} helper={helper} error={error} htmlFor={fid} className={className} required={required}>
         <div className={boxState(!!error, disabled)}>
-          <input ref={ref} id={fid} disabled={disabled} aria-invalid={!!error || undefined} {...rest} className={inputText(mono)} />
+          <input ref={ref} id={fid} disabled={disabled} aria-invalid={!!error || undefined} aria-required={isRequiredLabel(label, required) || undefined} {...rest} className={inputText(mono)} />
           {trailing}
         </div>
       </Field>
@@ -77,17 +80,18 @@ export const NumberInput = forwardRef<HTMLInputElement, BaseProps & InputHTMLAtt
 );
 
 // ---------------------------------------------------------------- Textarea (multi-line variant of the same box)
-export function TextAreaField({ label, helper, error, className, id, disabled, rows = 3, ...rest }: Omit<BaseProps, 'mono'> & TextareaHTMLAttributes<HTMLTextAreaElement>) {
+export function TextAreaField({ label, helper, error, className, id, disabled, rows = 3, required, ...rest }: Omit<BaseProps, 'mono'> & TextareaHTMLAttributes<HTMLTextAreaElement>) {
   const auto = useId();
   const fid = id ?? auto;
   return (
-    <Field label={label} helper={helper} error={error} htmlFor={fid} className={className}>
+    <Field label={label} helper={helper} error={error} htmlFor={fid} className={className} required={required}>
       <div className={cx(boxState(!!error, disabled), 'h-auto min-h-[44px] items-start py-[11px]')}>
         <textarea
           id={fid}
           rows={rows}
           disabled={disabled}
           aria-invalid={!!error || undefined}
+          aria-required={isRequiredLabel(label, required) || undefined}
           {...rest}
           className={cx(inputText(false), 'resize-y')}
         />
@@ -97,16 +101,17 @@ export function TextAreaField({ label, helper, error, className, id, disabled, r
 }
 
 // ---------------------------------------------------------------- Select (native, styled as the drawer box)
-export function SelectField({ label, helper, error, className, id, disabled, placeholder, children, ...rest }: Omit<BaseProps, 'mono'> & SelectHTMLAttributes<HTMLSelectElement> & { placeholder?: string }) {
+export function SelectField({ label, helper, error, className, id, disabled, placeholder, children, required, ...rest }: Omit<BaseProps, 'mono'> & SelectHTMLAttributes<HTMLSelectElement> & { placeholder?: string }) {
   const auto = useId();
   const fid = id ?? auto;
   return (
-    <Field label={label} helper={helper} error={error} htmlFor={fid} className={className}>
+    <Field label={label} helper={helper} error={error} htmlFor={fid} className={className} required={required}>
       <div className={cx(boxState(!!error, disabled), 'relative')}>
         <select
           id={fid}
           disabled={disabled}
           aria-invalid={!!error || undefined}
+          aria-required={isRequiredLabel(label, required) || undefined}
           {...rest}
           className={cx(inputText(false), 'appearance-none pr-[26px]', rest.value === '' && 'text-fg-muted')}
         >
@@ -120,12 +125,12 @@ export function SelectField({ label, helper, error, className, id, disabled, pla
 }
 
 // ---------------------------------------------------------------- Date / date-time (native picker, Figma calendar icon)
-export function DateField({ label, helper, error, className, id, disabled, withTime, ...rest }: Omit<BaseProps, 'mono'> & InputHTMLAttributes<HTMLInputElement> & { withTime?: boolean }) {
+export function DateField({ label, helper, error, className, id, disabled, withTime, required, ...rest }: Omit<BaseProps, 'mono'> & InputHTMLAttributes<HTMLInputElement> & { withTime?: boolean }) {
   const auto = useId();
   const fid = id ?? auto;
   const ref = useRef<HTMLInputElement>(null);
   return (
-    <Field label={label} helper={helper} error={error} htmlFor={fid} className={className}>
+    <Field label={label} helper={helper} error={error} htmlFor={fid} className={className} required={required}>
       <div className={boxState(!!error, disabled)}>
         <input
           ref={ref}
@@ -133,6 +138,7 @@ export function DateField({ label, helper, error, className, id, disabled, withT
           type={withTime ? 'datetime-local' : 'date'}
           disabled={disabled}
           aria-invalid={!!error || undefined}
+          aria-required={isRequiredLabel(label, required) || undefined}
           {...rest}
           className={cx(inputText(false), '[&::-webkit-calendar-picker-indicator]:hidden')}
         />
@@ -164,13 +170,19 @@ export function ReadOnlyField({ label, value, helper, mono, className }: { label
 }
 
 // ---------------------------------------------------------------- Choice chips (single select)
-export function ChoiceChips<V extends string>({ label, value, options, onChange, error, helper, className }: {
+export function ChoiceChips<V extends string>({ label, value, options, onChange, error, helper, className, required }: {
   label: ReactNode; value: V | null | undefined; options: { value: V; label: string }[]; onChange: (v: V) => void;
-  error?: string | null; helper?: ReactNode; className?: string;
+  error?: string | null; helper?: ReactNode; className?: string; required?: boolean;
 }) {
   return (
-    <div role="radiogroup" className={cx('flex w-full flex-col items-start gap-[6px]', className)}>
-      <span className="max-w-full whitespace-normal break-words text-[14px] font-medium leading-[20px] text-fg">{label}</span>
+    <div
+      role="radiogroup"
+      aria-label={typeof label === 'string' ? label.replace(/\s*\*$/, '') : undefined}
+      aria-required={isRequiredLabel(label, required) || undefined}
+      data-required={isRequiredLabel(label, required) || undefined}
+      className={cx('flex w-full flex-col items-start gap-[6px]', className)}
+    >
+      <span className="max-w-full whitespace-normal break-words text-[14px] font-medium leading-[20px] text-fg"><RequiredLabel required={required}>{label}</RequiredLabel></span>
       <div className="flex flex-wrap items-start gap-[8px]">
         {options.map((o) => {
           const on = o.value === value;

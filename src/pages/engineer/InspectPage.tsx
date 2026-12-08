@@ -9,6 +9,7 @@ import type { JobDetail } from '../../api/types';
 import { useMe } from '../../auth/AuthProvider';
 import { formatDuration, formatTime } from '../../lib/format';
 import { BottomSheet, Button, Card, cx, ErrorState, FormError, KV, SkeletonCard, TextArea, Toast } from '../../ui/primitives';
+import { MissingFields, RequiredLabel, useRequired } from '../../ui/forms/required';
 import { SessionTimer, type TimerState } from '../../ui/mobile';
 import { useInspectionSessions } from './data';
 import { JobFrame, useJobAction } from './JobFrame';
@@ -109,13 +110,18 @@ export function PauseSheet({ jobId, sessionId, open, onClose, pause }: {
   const act = useJobAction(jobId, () => pause(sessionId, {
     pause_reason: note.trim() || category!,
     pause_category: category ?? undefined,
-  }), () => { setNote(''); setCategory(null); onClose(); });
+  }), () => { setNote(''); setCategory(null); req.reset(); onClose(); });
 
-  const needsNote = category === 'Other' && !note.trim();
-  const ready = !!category && !needsNote;
+  // pause_reason is mandatory (PauseSessionDto + DB CHECK on paused segments): the chip, or the typed reason for "Other".
+  const req = useRequired({
+    category: { label: 'Pause category', value: category, message: 'Choose why you are pausing' },
+    note: { label: 'Reason', value: note, when: category === 'Other', message: 'Say why you are pausing.' },
+  });
+  const ready = req.ok;
   return (
     <BottomSheet open={open} onClose={onClose} title="Why are you pausing?">
-      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Pause category">
+      <p className="text-base font-medium leading-6"><RequiredLabel required>Pause category</RequiredLabel></p>
+      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Pause category" aria-required>
         {PAUSE_CATEGORIES.map((c) => (
           <button
             key={c}
@@ -134,9 +140,13 @@ export function PauseSheet({ jobId, sessionId, open, onClose, pause }: {
         label={category === 'Other' ? 'Reason' : 'Note (optional)'}
         value={note}
         onChange={(e) => setNote(e.target.value)}
-        helper={needsNote ? 'Say why you are pausing.' : 'Paused time is tracked separately from active time.'}
+        required={category === 'Other'}
+        error={category === 'Other' ? req.error('note') : null}
+        onBlur={() => req.touch('note')}
+        helper="Paused time is tracked separately from active time."
       />
       <FormError messages={act.errors} />
+      <MissingFields missing={req.missing} />
       <Button block disabled={!ready} busy={act.busy} icon={<IconPlayerPause size={20} />} onClick={() => act.run(undefined)}>Pause timer</Button>
       <Button kind="ghost" block onClick={onClose}>Keep working</Button>
     </BottomSheet>

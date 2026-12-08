@@ -21,7 +21,7 @@ import { useRef, useState, type CSSProperties, type InputHTMLAttributes, type Re
 import { IconAlertTriangle, IconFileText, IconLock, IconRefresh, IconUpload, IconX } from '@tabler/icons-react';
 import { enumLabel, formatQty } from '../../../lib/format';
 import type { Tone } from '../../../lib/tones';
-import { Badge, Ic, cx } from '../../../ui/desktop';
+import { Badge, Ic, RequiredLabel, cx } from '../../../ui/desktop';
 import type { OrderLine } from '../api';
 import { num } from './data';
 import type { useEvidence } from './evidence';
@@ -145,12 +145,21 @@ export function ReasonStrip({ children, tone = 'blocked' }: { children: ReactNod
 }
 
 // ------------------------------------------------------------------ drawer controls
-export function Chips<V extends string>({ label, options, value, onChange, error, format = enumLabel }: {
+export function Chips<V extends string>({ label, options, value, onChange, error, format = enumLabel, required }: {
   label: ReactNode; options: readonly V[]; value: V | null; onChange: (v: V) => void; error?: string | null; format?: (v: V) => string;
+  /** Mandatory: red asterisk + aria-required (a legacy "X *" string label does the same). */
+  required?: boolean;
 }) {
+  const req = !!required || (typeof label === 'string' && /\s\*$/.test(label));
   return (
-    <div role="radiogroup" className="flex w-full flex-col items-start gap-[8px] overflow-clip">
-      <p className="whitespace-nowrap text-[14px] font-medium leading-[20px] text-fg">{label}</p>
+    <div
+      role="radiogroup"
+      aria-label={typeof label === 'string' ? label.replace(/\s*\*$/, '') : undefined}
+      aria-required={req || undefined}
+      data-required={req || undefined}
+      className="flex w-full flex-col items-start gap-[8px] overflow-clip"
+    >
+      <p className="whitespace-nowrap text-[14px] font-medium leading-[20px] text-fg"><RequiredLabel required={required}>{label}</RequiredLabel></p>
       <div className="flex w-full flex-wrap items-start gap-[8px]">
         {options.map((o) => {
           const on = o === value;
@@ -177,21 +186,24 @@ export function Chips<V extends string>({ label, options, value, onChange, error
 }
 
 let fid = 0;
-export function CompactInput({ label, helper, error, className, mono, ...rest }: {
+export function CompactInput({ label, helper, error, className, mono, required, ...rest }: {
   label: ReactNode; helper?: ReactNode; error?: string | null; className?: string; mono?: boolean;
 } & InputHTMLAttributes<HTMLInputElement>) {
+  // `required` only marks the field (asterisk + aria-required); the form's useRequired decides, never native validation.
+  const req = !!required || (typeof label === 'string' && /\s\*$/.test(label));
   const [id] = useState(() => `so-f-${++fid}`);
   // Full width unless the caller sizes the field (e.g. "w-[110px] shrink-0" for a Qty box beside a flexible field). cx() only
   // joins classes, so a caller width next to our w-full lost the CSS-order fight and squeezed the sibling field to zero
   // (found by the e2e flow suite: Register return / Record receipt / Register supplier return).
   const sized = !!className && /(^|\s)w-/.test(className);
   return (
-    <div className={cx('flex min-w-0 flex-col items-start gap-[6px]', !sized && 'w-full', className)}>
-      <label htmlFor={id} className="max-w-full whitespace-normal break-words text-[14px] font-medium leading-[20px] text-fg">{label}</label>
+    <div className={cx('flex min-w-0 flex-col items-start gap-[6px]', !sized && 'w-full', className)} data-required={req || undefined}>
+      <label htmlFor={id} className="max-w-full whitespace-normal break-words text-[14px] font-medium leading-[20px] text-fg"><RequiredLabel required={required}>{label}</RequiredLabel></label>
       <div className={cx('flex h-[36px] w-full items-center overflow-clip rounded-[12px] border border-line-strong bg-surface px-[12px] focus-within:ring-inside-brand', error && 'ring-inside-danger')}>
         <input
           id={id}
           aria-invalid={!!error || undefined}
+          aria-required={req || undefined}
           {...rest}
           className={cx('min-w-0 flex-1 bg-transparent text-[14px] leading-[20px] text-fg placeholder:text-fg-muted focus:outline-none', mono && 'font-mono')}
         />
@@ -207,14 +219,14 @@ export function Row2({ children }: { children: ReactNode }) {
 
 const ACCEPT = 'image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf';
 
-export function EvidenceUpload({ label, prompt, evidence, error }: {
-  label?: ReactNode; prompt: string; evidence: ReturnType<typeof useEvidence>; error?: string | null;
+export function EvidenceUpload({ label, prompt, evidence, error, required }: {
+  label?: ReactNode; prompt: string; evidence: ReturnType<typeof useEvidence>; error?: string | null; required?: boolean;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const { ev, upload, clear } = evidence;
   return (
     <div className="flex w-full flex-col items-start gap-[6px]">
-      {label && <p className="whitespace-nowrap text-[14px] font-medium leading-[20px] text-fg">{label}</p>}
+      {label && <p className="whitespace-nowrap text-[14px] font-medium leading-[20px] text-fg"><RequiredLabel required={required}>{label}</RequiredLabel></p>}
       <input ref={input} type="file" accept={ACCEPT} hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f); e.target.value = ''; }} />
       {!ev ? (
         <button

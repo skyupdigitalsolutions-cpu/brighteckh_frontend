@@ -74,7 +74,7 @@ function validate(f: Form, hasAccount: boolean): Partial<Record<keyof Form, stri
   const anyBank = f.bank_name || f.bank_branch || f.bank_ifsc || f.bank_account_no || hasAccount;
   if (anyBank) {
     if (!f.bank_name.trim()) e.bank_name = 'Bank name is required.';
-    if (!f.bank_branch.trim()) e.bank_branch = 'Branch is required.';
+    // Branch is optional: invoicing needs bank name, account number and IFSC only (BR-08 entity profile check).
     if (!hasAccount && !f.bank_account_no.trim()) e.bank_account_no = 'Account number is required.';
     if (!IFSC.test(f.bank_ifsc)) e.bank_ifsc = 'IFSC is 11 characters: 4 letters, 0, then 6 letters or digits.';
   }
@@ -99,6 +99,8 @@ function CompanyTaxForm({ data, justSaved, onSaved }: { data: CompanySettings; j
   const shown = (k: keyof Form) => ((tried || changed.includes(k)) ? errors[k] ?? null : null);
   const visibleErrors = (Object.keys(errors) as (keyof Form)[]).filter((k) => tried || changed.includes(k)).map((k) => errors[k]!);
   const bankMissing = !p.bank_name && !p.bank_account_no && !p.bank_ifsc;
+  // Bank fields are all-or-nothing (validate): mandatory once any of them is filled or stored.
+  const bankRequired = !!(f.bank_name || f.bank_branch || f.bank_ifsc || f.bank_account_no || p.bank_account_no);
 
   const m = useSettingsSave(async () => {
     const profileKeys = ['legal_name', 'gstin', 'state_code', 'registered_address', 'udyam_number', 'doc_prefix',
@@ -146,32 +148,32 @@ function CompanyTaxForm({ data, justSaved, onSaved }: { data: CompanySettings; j
       )}
       <div className="flex min-h-[674px] w-full items-stretch gap-[16px]">
         <SCard title="Legal & GST">
-          <SField label="Legal name *" value={f.legal_name} onChange={set('legal_name')} error={shown('legal_name')} maxLength={200} />
+          <SField label="Legal name" required value={f.legal_name} onChange={set('legal_name')} error={shown('legal_name')} maxLength={200} />
           <SField
-            label="GSTIN *" value={f.gstin} onChange={up('gstin')} error={shown('gstin')} maxLength={15}
+            label="GSTIN" required value={f.gstin} onChange={up('gstin')} error={shown('gstin')} maxLength={15}
             helper="15 characters · state code must match the state"
           />
           <SField
-            label="State *" value={f.state_code} onChange={set('state_code')} error={shown('state_code')} maxLength={2} inputMode="numeric"
+            label="State" required value={f.state_code} onChange={set('state_code')} error={shown('state_code')} maxLength={2} inputMode="numeric"
             trailing={f.state_code === p.state_code ? p.state_name ?? undefined : undefined}
           />
-          <SField label="Registered address *" value={f.registered_address} onChange={set('registered_address')} error={shown('registered_address')} />
+          <SField label="Registered address" required value={f.registered_address} onChange={set('registered_address')} error={shown('registered_address')} />
           <SField label="Udyam number" value={f.udyam_number} onChange={up('udyam_number')} error={shown('udyam_number')} maxLength={19} placeholder="Not set" />
           <Note>Invoice prefix, state and GSTIN can't change once this company has issued BR-08 documents.</Note>
         </SCard>
 
         <SCard title="Invoicing & tax">
           <Pair>
-            <SField label="Invoice number prefix *" value={f.doc_prefix} onChange={up('doc_prefix')} error={shown('doc_prefix')} maxLength={12} />
-            <SField label="Financial year *" value={fy} locked />
+            <SField label="Invoice number prefix" required value={f.doc_prefix} onChange={up('doc_prefix')} error={shown('doc_prefix')} maxLength={12} />
+            <SField label="Financial year" value={fy} locked />
           </Pair>
           <SField
-            label="Delivery-challan (job work) format *" value={`{seq}/${prefixShown}/NA/${fy}`} locked
+            label="Delivery-challan (job work) format" value={`{seq}/${prefixShown}/NA/${fy}`} locked
             helper={`{seq} = running number, resets each FY · invoices: ${prefixShown}/{seq}/${fy.slice(2, 4)}-${fy.slice(5, 7)}`}
           />
           <Pair>
-            <SField label="Product GST rate *" value={f.product_rate} onChange={set('product_rate')} error={shown('product_rate')} inputMode="decimal" trailing="%" />
-            <SField label="Service SAC *" value={f.service_sac} onChange={set('service_sac')} error={shown('service_sac')} maxLength={8} inputMode="numeric" />
+            <SField label="Product GST rate" required value={f.product_rate} onChange={set('product_rate')} error={shown('product_rate')} inputMode="decimal" trailing="%" />
+            <SField label="Service SAC" required value={f.service_sac} onChange={set('service_sac')} error={shown('service_sac')} maxLength={8} inputMode="numeric" />
           </Pair>
           <Note>GST rate and SAC apply to every company. Product / goods HSN varies per item — set on each item in Stock › Items, not here.</Note>
           <div className="flex w-full flex-col gap-[6px]">
@@ -186,15 +188,15 @@ function CompanyTaxForm({ data, justSaved, onSaved }: { data: CompanySettings; j
               {`Invoices for ${code} can't print bank details until these are saved.`}
             </InlineAlert>
           )}
-          <SField label="Bank name *" value={f.bank_name} onChange={set('bank_name')} error={shown('bank_name')} placeholder="Not set" maxLength={120} />
-          <SField label="Branch *" value={f.bank_branch} onChange={set('bank_branch')} error={shown('bank_branch')} placeholder="Not set" maxLength={120} />
+          <SField label="Bank name" required={bankRequired} value={f.bank_name} onChange={set('bank_name')} error={shown('bank_name')} placeholder="Not set" maxLength={120} />
+          <SField label="Branch" value={f.bank_branch} onChange={set('bank_branch')} error={shown('bank_branch')} placeholder="Not set" maxLength={120} />
           <SField
-            label="Account number *" value={f.bank_account_no} onChange={set('bank_account_no')} error={shown('bank_account_no')}
+            label="Account number" required={bankRequired} value={f.bank_account_no} onChange={set('bank_account_no')} error={shown('bank_account_no')}
             placeholder={mask(p.bank_account_no) || 'Not set'} maxLength={40} inputMode="numeric"
             helper={p.bank_account_no ? 'Shown masked · full number stored. Type to replace it.' : undefined}
           />
           <SField
-            label="IFSC *" value={f.bank_ifsc} onChange={up('bank_ifsc')} error={shown('bank_ifsc')} placeholder="Not set" maxLength={11}
+            label="IFSC" required={bankRequired} value={f.bank_ifsc} onChange={up('bank_ifsc')} error={shown('bank_ifsc')} placeholder="Not set" maxLength={11}
             helper={f.bank_ifsc ? `${f.bank_ifsc.length} characters` : undefined}
           />
         </SCard>

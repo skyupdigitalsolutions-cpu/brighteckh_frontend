@@ -225,9 +225,9 @@ test('8b · PARTIAL delivery: ship 3 of 5, POD 2 of 3, last 2 DAMAGED → invoic
     await expect(boxes.first()).toContainText(String(qty));
     await expect(boxes.first()).toHaveAttribute('aria-checked', 'true');
     await d.getByRole('radio', { name: 'COURIER' }).click();
-    await d.getByLabel('Recipient *').fill('Stores, Flow Customer');
-    await d.getByLabel('Carrier *').fill('Flow Courier');
-    await d.getByLabel('Destination address *').fill('Flow customer site, Peenya, Bengaluru');
+    await d.getByLabel('Recipient', { exact: true }).fill('Stores, Flow Customer');
+    await d.getByLabel('Carrier', { exact: true }).fill('Flow Courier');
+    await d.getByLabel('Destination address', { exact: true }).fill('Flow customer site, Peenya, Bengaluru');
     await d.getByRole('button', { name: 'Create draft outward' }).click();
     await expect(P).toHaveURL(/\/p\/supply\/outwards\/[0-9a-f-]{36}$/);
     const outwardId = P.url().split('/').pop()!;
@@ -346,8 +346,9 @@ test('8b · PARTIAL delivery: ship 3 of 5, POD 2 of 3, last 2 DAMAGED → invoic
     await P.getByRole('button', { name: 'Record proof of delivery' }).click();
     const d = drawer(P, 'Proof of delivery');
     await d.getByRole('radio', { name: 'DAMAGED' }).click();
-    await d.getByRole('button', { name: 'Save POD' }).click();
-    await expect(d.getByText('Required for FAILED / DAMAGED')).toBeVisible();
+    // mandatory fields: Save stays disabled until the DAMAGED line has remarks, and the form says what is missing
+    await expect(d.getByRole('button', { name: 'Save POD' })).toBeDisabled();
+    await expect(d.getByTestId('missing-fields')).toContainText('Remarks');
     await d.getByLabel(/^Remarks · /).fill('Both cans crushed in transit; customer refused them');
     await expect(d.getByText("What happens next isn't defined")).toBeVisible();
     await d.getByRole('button', { name: 'Save POD' }).click();
@@ -462,7 +463,7 @@ test('8c · PARTIAL customer return: 1 of 3 returned → credit note for 1 → 2
 
   await step(sal, 'over-return: 4 is refused in the drawer (3 delivered); 3 is refused by the server (only 2 left after the RMA)', async () => {
     const d = await registerReturn(sal, { soNumber: sale.soNumber, delivered: '3 NOS delivered', qty: 4, reason: 'Rest of the lot', summary: `Flow ${RUN}: rest` });
-    await d.getByRole('button', { name: 'Register return' }).click();
+    await expect(d.getByRole('button', { name: 'Register return' })).toBeDisabled(); // over the delivered qty: blocked in the drawer
     await expect(d.getByText('Max 3 delivered')).toBeVisible();
     await d.getByLabel('Return qty').fill('3');
     await d.getByRole('button', { name: 'Register return' }).click();

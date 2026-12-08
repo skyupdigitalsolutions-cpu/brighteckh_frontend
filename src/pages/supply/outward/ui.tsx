@@ -15,7 +15,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { IconAlertTriangle } from '@tabler/icons-react';
-import { Ic, cx } from '../../../ui/desktop';
+import { Ic, RequiredLabel, cx } from '../../../ui/desktop';
 
 export function ListToolbar({ children }: { children: ReactNode }) {
   return (
@@ -112,12 +112,19 @@ export function KVBox({ rows }: { rows: [ReactNode, ReactNode][] }) {
   );
 }
 
-export function OptionChips<V extends string>({ label, value, options, onChange }: {
-  label: ReactNode; value: V | null; options: readonly V[]; onChange: (v: V) => void;
+export function OptionChips<V extends string>({ label, value, options, onChange, required, error }: {
+  label: ReactNode; value: V | null; options: readonly V[]; onChange: (v: V) => void; required?: boolean; error?: string | null;
 }) {
+  const req = !!required || (typeof label === 'string' && /\s\*$/.test(label));
   return (
-    <div role="radiogroup" className="flex w-full flex-col items-start gap-[8px] overflow-clip">
-      <p className="whitespace-nowrap text-[14px] font-medium leading-[20px] text-fg">{label}</p>
+    <div
+      role="radiogroup"
+      aria-label={typeof label === 'string' ? label.replace(/\s*\*$/, '') : undefined}
+      aria-required={req || undefined}
+      data-required={req || undefined}
+      className="flex w-full flex-col items-start gap-[8px] overflow-clip"
+    >
+      <p className="whitespace-nowrap text-[14px] font-medium leading-[20px] text-fg"><RequiredLabel required={required}>{label}</RequiredLabel></p>
       <div className="flex w-full flex-wrap content-start items-start gap-[8px]">
         {options.map((o) => {
           const on = o === value;
@@ -138,6 +145,7 @@ export function OptionChips<V extends string>({ label, value, options, onChange 
           );
         })}
       </div>
+      {error && <p className="text-[12px] leading-[16px] text-st-blocked-fg">{error}</p>}
     </div>
   );
 }

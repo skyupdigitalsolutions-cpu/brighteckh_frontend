@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { IconCheck } from '@tabler/icons-react';
 import { enumLabel } from '../../../lib/format';
-import { Button, DateField, Drawer, FieldRow, FormErrors, Ic, LookupPicker, TextInput, type LookupSource } from '../../../ui/desktop';
+import { Button, DateField, Drawer, FieldRow, FormErrors, Ic, LookupPicker, TextInput, useRequired, type LookupSource } from '../../../ui/desktop';
 import { supplyApi, useEnquiries, useSupplyMutation, type CreateQuoteBody, type EnquiryRow } from '../api';
 
 const enquirySource: LookupSource<EnquiryRow> = {
@@ -26,13 +26,16 @@ export function StartQuoteDrawer({ open, onClose }: { open: boolean; onClose: ()
   const [delivery, setDelivery] = useState('');
   const [warranty, setWarranty] = useState('');
   const [tax, setTax] = useState('');
-  const [tried, setTried] = useState(false);
   const m = useSupplyMutation((b: CreateQuoteBody) => supplyApi.createQuote(b));
-  const reset = () => { setEnquiry(null); setValidity(''); setPayment(''); setDelivery(''); setWarranty(''); setTax(''); setTried(false); m.reset(); };
+  // Mandatory (CreateSalesQuoteDto): enquiry + valid until. Terms are optional text.
+  const req = useRequired({
+    enquiry: { label: 'Enquiry', value: enquiry, message: 'Choose the enquiry to price.' },
+    validity: { label: 'Valid until', value: validity, message: 'Enter the date the quote is valid until.' },
+  });
+  const reset = () => { setEnquiry(null); setValidity(''); setPayment(''); setDelivery(''); setWarranty(''); setTax(''); req.reset(); m.reset(); };
   const close = () => { reset(); onClose(); };
   const submit = () => {
-    setTried(true);
-    if (!enquiry || !validity) return;
+    if (!req.ok || !enquiry) { req.showAll(); return; }
     m.mutate({
       enquiry_id: enquiry,
       validity_until: validity,
@@ -52,23 +55,24 @@ export function StartQuoteDrawer({ open, onClose }: { open: boolean; onClose: ()
       title="Start quote"
       subtitle="Number SQ-BLR-###### is assigned when you save · revision 0 starts as DRAFT"
       onSubmit={submit}
+      missing={req.missing}
       footer={(
         <>
           <Button kind="secondary" onClick={close} disabled={m.isPending}>Cancel</Button>
-          <Button kind="primary" type="submit" busy={m.isPending} icon={<Ic icon={IconCheck} size={18} />}>Start quote</Button>
+          <Button kind="primary" type="submit" busy={m.isPending} disabled={!req.ok} icon={<Ic icon={IconCheck} size={18} />}>Start quote</Button>
         </>
       )}
     >
       <LookupPicker
-        label="Enquiry *"
+        label="Enquiry"
         helper="RECEIVED enquiries from Sales"
         placeholder="Search enquiry number or customer"
         value={enquiry}
         onChange={(id) => setEnquiry(id)}
         source={enquirySource}
-        error={tried && !enquiry ? 'Choose the enquiry to price.' : null}
+        {...req.bind('enquiry')}
       />
-      <DateField label="Valid until *" value={validity} onChange={(e) => setValidity(e.target.value)} error={tried && !validity ? 'Required' : null} />
+      <DateField label="Valid until" value={validity} onChange={(e) => setValidity(e.target.value)} {...req.bind('validity')} />
       <FieldRow gap={12}>
         <TextInput label="Payment terms" value={payment} onChange={(e) => setPayment(e.target.value)} placeholder="30 days from invoice" />
         <TextInput label="Delivery terms" value={delivery} onChange={(e) => setDelivery(e.target.value)} placeholder="Ex-works Bengaluru · 5 days" />

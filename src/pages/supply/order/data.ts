@@ -162,5 +162,5 @@ export function closurePreview(o: OrderDetail, config: SalesConfig | undefined):
 // ------------------------------------------------------------------ labels
 export const CHANGE_KIND_HELP: Partial<Record<ChangeKind, string>> = {
   CANCELLATION: 'Only an APPROVED cancellation changes the order (line / order cancelled if nothing is shipped, invoiced, reserved or on a PO).',
-  SUBSTITUTION: 'Attach the engineer / technical suitability evidence (11B-09).',
+  SUBSTITUTION: 'Attach the engineer / technical suitability evidence and the customer evidence: Purchase can only approve a substitution that has both (11B-09).',
 };

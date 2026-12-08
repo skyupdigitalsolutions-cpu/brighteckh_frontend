@@ -8,7 +8,7 @@
 // - Facts: the header meta row (label over value), as the BR-11 order header card.
 import { useEffect, useState, type ReactNode } from 'react';
 import { IconLock } from '@tabler/icons-react';
-import { Button, ChoiceChips, Drawer, FormErrors, Ic, TabLink, TextAreaField, cx } from '../../ui/desktop';
+import { Button, ChoiceChips, Drawer, FormErrors, Ic, TabLink, TextAreaField, cx, useRequired } from '../../ui/desktop';
 
 export function ReturnsTabs() {
   return (
@@ -71,31 +71,33 @@ export function ReasonDrawer<C extends string>({
 }) {
   const [reason, setReason] = useState('');
   const [choice, setChoice] = useState<C | null>(defaultChoice ?? null);
-  const [touched, setTouched] = useState(false);
-  useEffect(() => { if (open) { setReason(''); setChoice(defaultChoice ?? null); setTouched(false); } }, [open, defaultChoice]);
-  const missing = !optional && !reason.trim();
-  const noChoice = !!choices && !choice;
+  // Mandatory (same as the API: every decision / cancel / close / resolve needs a reason): the decision chip when shown,
+  // and the text unless `optional`. Submit stays disabled until they are filled.
+  const req = useRequired({
+    choice: { label: choiceLabel, value: choice, when: !!choices, message: 'Pick one' },
+    reason: { label, value: reason, when: !optional },
+  });
+  useEffect(() => { if (open) { setReason(''); setChoice(defaultChoice ?? null); req.reset(); } }, [open, defaultChoice]); // eslint-disable-line react-hooks/exhaustive-deps
   const submit = () => {
-    setTouched(true);
-    if (missing || noChoice) return;
+    if (!req.ok) { req.showAll(); return; }
     run(reason.trim(), choice).then(onClose, () => undefined);
   };
   const label2 = typeof submitLabel === 'function' ? submitLabel(choice) : submitLabel;
   return (
     <Drawer
-      open={open} onClose={onClose} title={title} subtitle={subtitle} busy={busy} onSubmit={submit}
+      open={open} onClose={onClose} title={title} subtitle={subtitle} busy={busy} onSubmit={submit} missing={req.missing}
       footer={<>
         <Button kind="secondary" onClick={onClose} disabled={busy}>Cancel</Button>
-        <Button kind={danger ? 'danger' : 'primary'} type="submit" busy={busy}>{label2}</Button>
+        <Button kind={danger ? 'danger' : 'primary'} type="submit" busy={busy} disabled={!req.ok}>{label2}</Button>
       </>}
     >
       {children}
       {choices && (
-        <ChoiceChips label={choiceLabel} value={choice} options={choices} onChange={setChoice} error={touched && noChoice ? 'Pick one' : null} />
+        <ChoiceChips label={choiceLabel} value={choice} options={choices} onChange={setChoice} required error={req.error('choice')} />
       )}
       <TextAreaField
         label={label} value={reason} rows={4} placeholder={placeholder}
-        onChange={(e) => setReason(e.target.value)} error={touched && missing ? 'Required' : null}
+        onChange={(e) => setReason(e.target.value)} {...req.bind('reason')}
       />
       <FormErrors error={error} />
     </Drawer>

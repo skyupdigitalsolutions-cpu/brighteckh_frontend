@@ -25,6 +25,7 @@ import { Scrim, useDismiss } from '../../../ui/desktop/Popover';
 import { useToast } from '../../../ui/desktop/Toast';
 import { Avatar } from '../../../ui/desktop/Avatar';
 import { LookupRadioList, type LookupSource } from '../../../ui/desktop/LookupPicker';
+import { MissingFields, useRequired } from '../../../ui/forms/required';
 import { enumLabel, formatDayTime } from '../../../lib/format';
 
 /** What the drawer needs of the current assignment (from GET /jobs/{id} or a GET /jobs list row). */
@@ -63,12 +64,16 @@ export function ReassignDrawer({ open, onClose, jobId, jobNumber, current, curre
   const curRow = current ? currentQ.data?.[current.engineer_id] : undefined;
   const curName = curRow?.full_name ?? currentName ?? null;
   const [reason, setReason] = useState('');
-  const [tried, setTried] = useState(false);
   const titleId = useId();
   const reassigning = !!current;
+  // Mandatory: an engineer; a reason when replacing a current assignment (br02.service assignEngineer refuses without it).
+  const req = useRequired({
+    engineer: { label: 'Engineer', value: engineerId, message: 'Choose an engineer.' },
+    reason: { label: 'Reason for reassignment', value: reason, when: reassigning, message: 'Say why the job moves to another engineer.' },
+  });
 
   useEffect(() => {
-    if (open) { setEngineerId(''); setPicked(null); setReason(''); setTried(false); assign.reset(); }
+    if (open) { setEngineerId(''); setPicked(null); setReason(''); req.reset(); assign.reset(); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
@@ -84,14 +89,10 @@ export function ReassignDrawer({ open, onClose, jobId, jobNumber, current, curre
   if (!open) return null;
 
   const id = engineerId;
-  const idError = !id ? 'Choose an engineer.' : null;
-  // Mirrors the server message; the server still enforces it.
-  const reasonError = reassigning && !reason.trim() ? 'reassignment_reason is required when reassigning an already-assigned job' : null;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    setTried(true);
-    if (idError || reasonError) return;
+    if (!req.ok) { req.showAll(); return; }
     assign.mutate(
       { engineer_id: id, ...(reassigning ? { reassignment_reason: reason.trim() } : {}) },
       {
@@ -164,16 +165,16 @@ export function ReassignDrawer({ open, onClose, jobId, jobNumber, current, curre
             source={source}
             searchPlaceholder="Search engineers"
             emptyText={current ? 'No other active engineers in this company.' : 'No active engineers in this company.'}
-            error={tried ? idError : null}
+            error={req.error('engineer')}
           />
 
           {/* Reason 177:116372 (required only when replacing a current assignment — server rule). */}
           {reassigning && (
             <TextInput
-              label="Reason for reassignment *"
+              label="Reason for reassignment"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              error={tried ? reasonError : null}
+              {...req.bind('reason')}
               helper="Required when replacing a current assignment. The new engineer must acknowledge custody."
             />
           )}
@@ -181,10 +182,11 @@ export function ReassignDrawer({ open, onClose, jobId, jobNumber, current, curre
           <FormErrors error={assign.error} />
         </div>
 
+        <MissingFields missing={req.missing} />
         {/* Footer 177:116378 */}
         <div className={cx('flex w-full shrink-0 items-start gap-[12px] overflow-clip [&>*]:min-w-px [&>*]:flex-1')}>
           <Button kind="secondary" onClick={close}>Cancel</Button>
-          <Button kind="primary" type="submit" busy={busy} icon={<Ic icon={IconCheck} size={18} />}>
+          <Button kind="primary" type="submit" busy={busy} disabled={!req.ok} icon={<Ic icon={IconCheck} size={18} />}>
             {submitLabel}
           </Button>
         </div>
