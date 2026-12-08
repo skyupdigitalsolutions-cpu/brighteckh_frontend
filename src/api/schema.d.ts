@@ -459,14 +459,14 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Supplier master (global; pending first) + counts_by_status
-         * @description `status` csv (DRAFT = returned for changes, PENDING, ACTIVE, SUSPENDED), `search`, paging.
+         * Supplier master (global) + counts_by_status
+         * @description `status` csv (ACTIVE, SUSPENDED; DRAFT / PENDING only on legacy rows), `search`, paging.
          */
         get: operations["MasterDataController_listSuppliers"];
         put?: never;
         /**
-         * Create a supplier (PURCHASE): PENDING, code SUP-00001
-         * @description Mandatory: legal_name, duplicate_review_note. Same GSTIN = 409 DUPLICATE; same name = 409 DUPLICATE_SUSPECTED unless confirm_not_duplicate. Only an ACTIVE supplier counts for BR-13 formal claims.
+         * Create a supplier (PURCHASE): ACTIVE at once (no approval step, migration 037), code SUP-00001
+         * @description Mandatory: legal_name, duplicate_review_note. Same GSTIN = 409 DUPLICATE; same name = 409 DUPLICATE_SUSPECTED unless confirm_not_duplicate. approved_by / approved_at = the creator / now (BR-13 formal claims need ACTIVE).
          */
         post: operations["MasterDataController_createSupplier"];
         delete?: never;
@@ -505,41 +505,6 @@ export interface paths {
         get: operations["MasterDataController_getSupplier"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Edit a PENDING or returned (DRAFT) supplier (PURCHASE); a returned one goes back to PENDING */
-        patch: operations["MasterDataController_updateSupplier"];
-        trace?: never;
-    };
-    "/api/suppliers/{id}/approve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Approve a pending supplier -> ACTIVE (configured supplier approver only; unset = 403) */
-        post: operations["MasterDataController_approveSupplier"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/suppliers/{id}/reject": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Return a pending supplier for changes (-> DRAFT) with a reason (configured approver only) */
-        post: operations["MasterDataController_rejectSupplier"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5972,13 +5937,11 @@ export interface components {
         MasterDataConfigResponse: {
             /** @description company_policy_config.customer_approval_authority_role (null = approval BLOCKED) */
             customer_approver_role: string | null;
-            supplier_approver_role: string | null;
             /** @description Item / Assembly Master + equipment-model approver (fixed) */
             item_approver_role: string;
             can_create_customers: boolean;
             can_approve_customers: boolean;
             can_create_suppliers: boolean;
-            can_approve_suppliers: boolean;
             can_create_items: boolean;
             can_edit_hsn: boolean;
         };
@@ -6110,32 +6073,6 @@ export interface components {
             legal_name: string;
             duplicate_review_note: string;
             confirm_not_duplicate?: boolean;
-        };
-        UpdateSupplierDto: {
-            /** @description Trade name */
-            display_name?: string;
-            /**
-             * @description SUPPLIER_CUSTOMER = the same legal party also buys from us
-             * @enum {string}
-             */
-            supplier_role?: "SUPPLIER" | "SUPPLIER_CUSTOMER";
-            gstin?: string;
-            state_code?: string;
-            pan?: string;
-            payment_terms?: string;
-            contact_person?: string;
-            mobile?: string;
-            whatsapp?: string;
-            email?: string;
-            address?: string;
-            /** @description Material / service scope */
-            material_scope?: string;
-            lead_time_days?: number;
-            legal_name?: string;
-            duplicate_review_note?: string;
-            confirm_not_duplicate?: boolean;
-            /** @description true = clear the GSTIN */
-            clear_gstin?: boolean;
         };
         NameDuplicateCheckDto: {
             name: string;
@@ -10616,8 +10553,6 @@ export interface components {
             supplier_writeoff_authority_role: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN" | null;
             /** @enum {string|null} */
             customer_approval_authority_role: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN" | null;
-            /** @enum {string|null} */
-            supplier_approval_authority_role: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN" | null;
         };
         CompanyConfigResponse: {
             policy: components["schemas"]["CompanyPolicyConfigRow"] | null;
@@ -10697,15 +10632,10 @@ export interface components {
              */
             cross_company_custody_authority_role?: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN" | null;
             /**
-             * @description Master data (036): approves new customers (Sales creates them). CLIENT-UNCONFIRMED (BR-01 D02/D03): unset = customer approval BLOCKED
+             * @description Master data (036): approves new customers (Sales creates them). CLIENT-UNCONFIRMED (BR-01 D02): unset = customer approval BLOCKED
              * @enum {string|null}
              */
             customer_approval_authority_role?: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN" | null;
-            /**
-             * @description Master data (036): approves new suppliers (Purchase creates them; BR-01C proposes Management). CLIENT-UNCONFIRMED: unset = supplier approval BLOCKED
-             * @enum {string|null}
-             */
-            supplier_approval_authority_role?: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN" | null;
             note?: string;
         };
         RegisterCaseDto: {
@@ -16698,11 +16628,6 @@ export interface components {
              * @enum {string|null}
              */
             customer_approval_authority_role?: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN" | null;
-            /**
-             * @description Approves new suppliers (036). Unset = blocked
-             * @enum {string|null}
-             */
-            supplier_approval_authority_role?: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN" | null;
         };
         AdminAuthorisersDto: {
             /** @description BR-09 decision authorities (CLAIM_DECISION, GOODWILL_APPROVAL, ...) */
@@ -18545,189 +18470,6 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: SALES | PURCHASE | FINANCE | MANAGEMENT | SYSTEM_ADMIN | STORES_QUALITY */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    MasterDataController_updateSupplier: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateSupplierDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: PURCHASE */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    MasterDataController_approveSupplier: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ApproveMasterDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: SALES | PURCHASE | FINANCE | MANAGEMENT | SYSTEM_ADMIN | STORES_QUALITY */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    MasterDataController_rejectSupplier: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RejectMasterDto"];
-            };
-        };
-        responses: {
-            201: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -1,7 +1,7 @@
-// Suppliers (BR-01C Supplier Master = fdn_suppliers; backend migration 036). Kit build, no Figma frame.
-// Purchase creates + edits pending / returned suppliers; the configured approver (Settings › Authorisers › New supplier approval;
-// BR-01C proposes Management, not confirmed) approves -> ACTIVE or returns it for changes (-> DRAFT). Only an ACTIVE supplier
-// counts as the canonical supplier for BR-13 formal claims. The table is global (both companies share it).
+// Suppliers (BR-01C Supplier Master = fdn_suppliers; backend migrations 036 + 037). Kit build, no Figma frame.
+// Purchase owns suppliers end to end (product owner, 8 Dec 2026): a supplier Purchase saves is ACTIVE at once, with no
+// approval step (ACTIVE is what BR-13 formal claims need). Create form keeps the duplicate review + mandatory fields.
+// There is no edit path for a saved supplier yet (OPEN_CLIENT_DECISIONS B-92). The table is global (both companies share it).
 import { useMemo, useState } from 'react';
 import { IconCheck, IconPlus, IconTruck } from '@tabler/icons-react';
 import {
@@ -14,22 +14,20 @@ import { useDebouncedValue } from '../../lib/useDebouncedValue';
 import { MastersHeader, MastersTabs } from './chrome';
 import { DuplicateReview } from './DuplicateReview';
 import { useDuplicateCheck } from './useDuplicateCheck';
-import { ApproverNotice, DecisionBox, Facts, StatusBadge, StatusStrip } from './parts';
+import { Facts, StatusBadge, StatusStrip } from './parts';
 import {
   EMAIL_RE, GSTIN_RE, GST_STATES, PAN_RE, PHONE_RE, mdApi, useMasterConfig, useMdMutation, useSupplier, useSuppliers,
-  type Supplier, type SupplierBody, type SupplierStatus,
+  type SupplierBody, type SupplierStatus,
 } from './api';
 
 const PAGE_SIZE = 25;
 const GAP = 12;
-const STATUSES: { value: SupplierStatus; label: string }[] = [
-  { value: 'PENDING', label: 'Pending approval' }, { value: 'ACTIVE', label: 'Active' }, { value: 'DRAFT', label: 'Returned' },
-  { value: 'SUSPENDED', label: 'Suspended' },
-];
+// DRAFT / PENDING exist only on legacy rows (no screen moves a supplier there any more), so they are not tabs.
+const STATUSES: { value: SupplierStatus; label: string }[] = [{ value: 'ACTIVE', label: 'Active' }, { value: 'SUSPENDED', label: 'Suspended' }];
 
 export function SuppliersPage() {
   const cfg = useMasterConfig().data;
-  const [status, setStatus] = useState<SupplierStatus | ''>('PENDING');
+  const [status, setStatus] = useState<SupplierStatus | ''>('ACTIVE');
   const [text, setText] = useState('');
   const search = useDebouncedValue(text.trim());
   const [page, setPage] = useState(1);
@@ -41,14 +39,13 @@ export function SuppliersPage() {
   return (
     <>
       <MastersHeader
-        meta="Supplier master · Purchase adds suppliers, they are approved before they count as the canonical supplier"
+        meta="Supplier master · Purchase adds suppliers; a saved supplier is active at once"
         action={cfg?.can_create_suppliers
           ? <Button kind="primary" icon={<Ic icon={IconPlus} size={18} />} onClick={() => setCreating(true)}>New supplier</Button>
           : undefined}
       />
       <PageContent className="flex-1">
         <MastersTabs />
-        <ApproverNotice noun="supplier" role={cfg ? cfg.supplier_approver_role : undefined} canApprove={!!cfg?.can_approve_suppliers} />
         <ToolbarCard className="pl-[20px]">
           <StatusStrip value={status} onChange={(v) => { setStatus(v); setPage(1); }} options={STATUSES} counts={q.data?.counts_by_status} />
           <ToolbarSpacer />
@@ -63,7 +60,7 @@ export function SuppliersPage() {
             </THead>
             {q.isPending ? <SkeletonRows rows={8} widths={[90, 260, 140, 160, 110, 120]} /> : q.data.rows.length === 0 ? (
               <div className="flex flex-1 items-center justify-center">
-                <EmptyState icon={IconTruck} title={search ? 'No supplier matches' : status === 'PENDING' ? 'Nothing waiting for approval' : 'No suppliers'}
+                <EmptyState icon={IconTruck} title={search ? 'No supplier matches' : 'No suppliers'}
                   body={search ? 'Try another name, code or GSTIN.' : cfg?.can_create_suppliers ? 'Add one with "New supplier".' : 'New suppliers appear here once Purchase adds them.'} />
               </div>
             ) : q.data.rows.map((s) => (
@@ -87,7 +84,7 @@ export function SuppliersPage() {
       </PageContent>
       {creating && (
         <SupplierForm onClose={() => setCreating(false)} onSaved={(s) => {
-          toast({ tone: 'success', title: `${s.supplier_code} saved`, body: 'It now waits for approval.' }); setStatus('PENDING'); setOpenId(s.id);
+          toast({ tone: 'success', title: `${s.supplier_code} saved`, body: 'It is active and can be used on purchase orders.' }); setStatus('ACTIVE'); setOpenId(s.id);
         }} />
       )}
       <SupplierDetail id={openId} onClose={() => setOpenId(null)} />
@@ -96,72 +93,44 @@ export function SuppliersPage() {
 }
 
 function SupplierDetail({ id, onClose }: { id: string | null; onClose: () => void }) {
-  const cfg = useMasterConfig().data;
   const q = useSupplier(id);
-  const [editing, setEditing] = useState(false);
-  const toast = useToast();
-  const decide = useMdMutation(({ approve, text }: { approve: boolean; text?: string }) => mdApi.decideSupplier(id!, approve, text));
   const s = q.data;
-  const canEdit = !!cfg?.can_create_suppliers && !!s && (s.status === 'PENDING' || s.status === 'DRAFT');
-  const canDecide = !!cfg?.can_approve_suppliers && s?.status === 'PENDING';
   return (
-    <>
-      <Drawer
-        open={!!id && !editing}
-        onClose={() => { decide.reset(); onClose(); }}
-        busy={decide.isPending}
-        width={600}
-        title={s ? s.legal_name : 'Supplier'}
-        subtitle={s ? <span className="font-mono">{s.supplier_code}</span> : undefined}
-        footer={(
+    <Drawer
+      open={!!id}
+      onClose={onClose}
+      width={600}
+      title={s ? s.legal_name : 'Supplier'}
+      subtitle={s ? <span className="font-mono">{s.supplier_code}</span> : undefined}
+      footer={<Button kind="secondary" onClick={onClose}>Close</Button>}
+    >
+      {q.isError ? <ErrorState title="Couldn't load the supplier" body={errorBody(q.error)} onRetry={() => q.refetch()} retrying={q.isFetching} />
+        : !s ? <SkeletonRows rows={6} widths={[140, 260]} /> : (
           <>
-            <Button kind="secondary" onClick={onClose}>Close</Button>
-            {canEdit && <Button kind="primary" onClick={() => setEditing(true)}>{s?.status === 'DRAFT' ? 'Fix & resubmit' : 'Edit'}</Button>}
+            <div className="flex items-center gap-[8px]"><StatusBadge status={s.status} /></div>
+            <Facts rows={[
+              ['Trade name', s.display_name], ['Role', s.supplier_role === 'SUPPLIER_CUSTOMER' ? 'Supplier and customer' : 'Supplier'],
+              ['Contact person', s.contact_person], ['Mobile', s.mobile], ['WhatsApp', s.whatsapp], ['Email', s.email], ['Address', s.address],
+              ['GSTIN', s.gstin ? <span className="font-mono">{s.gstin}</span> : null],
+              ['State', s.state_code ? `${s.state_code}${s.state_name ? ` · ${s.state_name}` : ''}` : null],
+              ['PAN', s.pan ? <span className="font-mono">{s.pan}</span> : null], ['Material / service scope', s.material_scope],
+              ['Payment terms', s.payment_terms], ['Lead time', s.lead_time_days != null ? `${s.lead_time_days} days` : null],
+              ['Duplicate review', s.duplicate_review_note],
+              ['Added', `${formatDateTime(s.created_at)}${s.created_by_name ? ` by ${s.created_by_name}` : ''}`],
+            ]} />
           </>
         )}
-      >
-        {q.isError ? <ErrorState title="Couldn't load the supplier" body={errorBody(q.error)} onRetry={() => q.refetch()} retrying={q.isFetching} />
-          : !s ? <SkeletonRows rows={6} widths={[140, 260]} /> : (
-            <>
-              <div className="flex items-center gap-[8px]"><StatusBadge status={s.status} />
-                {s.decided_at && <span className="text-[12px] leading-[16px] text-fg-2">Decided {formatDateTime(s.decided_at)}{s.decided_by_name ? ` by ${s.decided_by_name}` : ''}</span>}
-              </div>
-              {s.decision_note && <p className="text-[14px] leading-[20px] text-fg">{s.status === 'DRAFT' ? 'Returned: ' : 'Note: '}{s.decision_note}</p>}
-              <Facts rows={[
-                ['Trade name', s.display_name], ['Role', s.supplier_role === 'SUPPLIER_CUSTOMER' ? 'Supplier and customer' : 'Supplier'],
-                ['Contact person', s.contact_person], ['Mobile', s.mobile], ['WhatsApp', s.whatsapp], ['Email', s.email], ['Address', s.address],
-                ['GSTIN', s.gstin ? <span className="font-mono">{s.gstin}</span> : null],
-                ['State', s.state_code ? `${s.state_code}${s.state_name ? ` · ${s.state_name}` : ''}` : null],
-                ['PAN', s.pan ? <span className="font-mono">{s.pan}</span> : null], ['Material / service scope', s.material_scope],
-                ['Payment terms', s.payment_terms], ['Lead time', s.lead_time_days != null ? `${s.lead_time_days} days` : null],
-                ['Duplicate review', s.duplicate_review_note],
-                ['Added', `${formatDateTime(s.created_at)}${s.created_by_name ? ` by ${s.created_by_name}` : ''}`],
-              ]} />
-              {canDecide && (
-                <DecisionBox noun="supplier" rejectLabel="Return for changes" busy={decide.isPending} error={decide.error}
-                  onDecide={(approve, text) => decide.mutate({ approve, text }, {
-                    onSuccess: (r) => toast({ tone: approve ? 'success' : 'neutral', title: `${r.supplier_code} ${approve ? 'approved' : 'returned for changes'}` }),
-                  })} />
-              )}
-            </>
-          )}
-      </Drawer>
-      {editing && s && <SupplierForm existing={s} onClose={() => setEditing(false)} onSaved={() => toast({ tone: 'success', title: 'Supplier saved', body: 'It waits for approval.' })} />}
-    </>
+    </Drawer>
   );
 }
 
 type Form = Record<'legal_name' | 'display_name' | 'contact_person' | 'mobile' | 'whatsapp' | 'email' | 'address' | 'gstin' | 'state_code'
   | 'pan' | 'payment_terms' | 'material_scope' | 'lead_time_days' | 'duplicate_review_note' | 'supplier_role', string>;
 
-function SupplierForm({ existing, onClose, onSaved }: { existing?: Supplier; onClose: () => void; onSaved: (s: Supplier) => void }) {
-  const e0 = existing;
+function SupplierForm({ onClose, onSaved }: { onClose: () => void; onSaved: (s: { id: string; supplier_code: string }) => void }) {
   const [f, setF] = useState<Form>({
-    legal_name: e0?.legal_name ?? '', display_name: e0?.display_name ?? '', contact_person: e0?.contact_person ?? '',
-    mobile: e0?.mobile ?? '', whatsapp: e0?.whatsapp ?? '', email: e0?.email ?? '', address: e0?.address ?? '', gstin: e0?.gstin ?? '',
-    state_code: e0?.state_code ?? '', pan: e0?.pan ?? '', payment_terms: e0?.payment_terms ?? '', material_scope: e0?.material_scope ?? '',
-    lead_time_days: e0?.lead_time_days != null ? String(e0.lead_time_days) : '', duplicate_review_note: e0?.duplicate_review_note ?? '',
-    supplier_role: e0?.supplier_role ?? 'SUPPLIER',
+    legal_name: '', display_name: '', contact_person: '', mobile: '', whatsapp: '', email: '', address: '', gstin: '', state_code: '',
+    pan: '', payment_terms: '', material_scope: '', lead_time_days: '', duplicate_review_note: '', supplier_role: 'SUPPLIER',
   });
   const [confirmed, setConfirmed] = useState(false);
   const set = (k: keyof Form) => (v: string) => setF((x) => ({ ...x, [k]: v }));
@@ -185,25 +154,23 @@ function SupplierForm({ existing, onClose, onSaved }: { existing?: Supplier; onC
   const dup = useDuplicateCheck(dupKey, () => mdApi.supplierDuplicates({
     ...(f.legal_name.trim().length >= 3 ? { legal_name: f.legal_name.trim() } : {}), ...(gstinOk ? { gstin } : {}),
     ...(PHONE_RE.test(f.mobile.trim()) ? { mobile: f.mobile.trim() } : {}), ...(EMAIL_RE.test(f.email.trim()) ? { email: f.email.trim() } : {}),
-    ...(existing ? { exclude_id: existing.id } : {}),
   }));
   const req = useRequired({
     legal_name: { label: 'Legal name', value: f.legal_name, message: 'Enter the registered legal name' },
     duplicate_review_note: { label: 'Duplicate review note', value: f.duplicate_review_note, message: 'Say what you checked and why this is a new supplier' },
     confirm: { label: 'Confirm it is a different supplier', value: confirmed ? 'yes' : null, when: dup.sameName && !dup.blocking },
   });
-  const m = useMdMutation((b: SupplierBody) => (existing ? mdApi.updateSupplier(existing.id, b) : mdApi.createSupplier(b)));
+  const m = useMdMutation((b: SupplierBody) => mdApi.createSupplier(b));
 
   function submit() {
     if (!req.ok || fmtBad || dup.blocking) { req.showAll(); return; }
-    const opt = (v: string) => (v.trim() ? v.trim() : existing ? null : undefined);
+    const opt = (v: string) => (v.trim() ? v.trim() : undefined);
     m.mutate({
       legal_name: f.legal_name.trim(), display_name: opt(f.display_name), supplier_role: f.supplier_role, contact_person: opt(f.contact_person),
       mobile: opt(f.mobile), whatsapp: opt(f.whatsapp), email: opt(f.email), address: opt(f.address),
-      pan: f.pan.trim() ? f.pan.trim().toUpperCase() : (existing ? null : undefined), payment_terms: opt(f.payment_terms),
-      material_scope: opt(f.material_scope), lead_time_days: f.lead_time_days.trim() ? Number(f.lead_time_days) : (existing ? null : undefined),
-      ...(gstin ? { gstin } : existing?.gstin ? { clear_gstin: true } : {}),
-      ...(gstin ? {} : { state_code: state || (existing ? null : undefined) }),
+      pan: f.pan.trim() ? f.pan.trim().toUpperCase() : undefined, payment_terms: opt(f.payment_terms),
+      material_scope: opt(f.material_scope), lead_time_days: f.lead_time_days.trim() ? Number(f.lead_time_days) : undefined,
+      ...(gstin ? { gstin } : { state_code: state || undefined }),
       duplicate_review_note: f.duplicate_review_note.trim(),
       ...(confirmed ? { confirm_not_duplicate: true } : {}),
     }, { onSuccess: (s) => { onSaved(s); onClose(); } });
@@ -216,15 +183,15 @@ function SupplierForm({ existing, onClose, onSaved }: { existing?: Supplier; onC
       busy={m.isPending}
       width={640}
       bodyGap={16}
-      title={existing ? `Edit ${existing.supplier_code}` : 'New supplier'}
-      subtitle={existing ? (existing.status === 'DRAFT' ? 'Saving sends it back for approval' : 'Pending approval') : 'Code SUP-##### is assigned when you save · it then waits for approval'}
+      title="New supplier"
+      subtitle="Code SUP-##### is assigned when you save · the supplier is active at once"
       onSubmit={submit}
       missing={req.missing}
       footer={(
         <>
           <Button kind="secondary" onClick={onClose} disabled={m.isPending}>Cancel</Button>
           <Button kind="primary" type="submit" busy={m.isPending} disabled={!req.ok || fmtBad || dup.blocking} icon={<Ic icon={IconCheck} size={18} />}>
-            {existing ? 'Save changes' : 'Save supplier'}
+            Save supplier
           </Button>
         </>
       )}

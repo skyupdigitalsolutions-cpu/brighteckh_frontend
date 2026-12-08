@@ -16,8 +16,8 @@ export type Page<T> = { rows: T[]; total: number; page: number; page_size: numbe
 export type DuplicateMatch = { id: string; code: string; name: string; status: string; reasons: string[]; blocking: boolean };
 
 export type MasterConfig = {
-  customer_approver_role: string | null; supplier_approver_role: string | null; item_approver_role: string;
-  can_create_customers: boolean; can_approve_customers: boolean; can_create_suppliers: boolean; can_approve_suppliers: boolean;
+  customer_approver_role: string | null; item_approver_role: string;
+  can_create_customers: boolean; can_approve_customers: boolean; can_create_suppliers: boolean;
   can_create_items: boolean; can_edit_hsn: boolean;
 };
 
@@ -125,9 +125,6 @@ export const mdApi = {
     post<Customer>(`/customers/${id}/${approve ? 'approve' : 'reject'}`, approve ? (text ? { note: text } : {}) : { reason: text }),
   supplierDuplicates: (b: Record<string, unknown>) => post<{ matches: DuplicateMatch[] }>('/suppliers/duplicate-check', b),
   createSupplier: (b: SupplierBody) => post<Supplier>('/suppliers', b),
-  updateSupplier: (id: string, b: SupplierBody) => patch<Supplier>(`/suppliers/${id}`, b),
-  decideSupplier: (id: string, approve: boolean, text?: string) =>
-    post<Supplier>(`/suppliers/${id}/${approve ? 'approve' : 'reject'}`, approve ? (text ? { note: text } : {}) : { reason: text }),
   equipmentDuplicates: (name: string) => post<{ matches: DuplicateMatch[] }>('/equipment-models/duplicate-check', { name }),
   createEquipment: (b: { assembly_name: string; repairable: boolean; saleable: boolean; duplicate_review_note: string; confirm_not_duplicate?: boolean }) =>
     post<EquipmentModel>('/equipment-models', b),

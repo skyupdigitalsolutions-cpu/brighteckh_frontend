@@ -3,24 +3,24 @@
 //     PENDING APPROVAL, so the (approved-only) picker does not offer it yet;
 //   - adding the same name again shows the duplicate review and needs "This is a different customer" ticked;
 //   - the configured approver (Management here) approves it on Masters › Customers; then Sales can pick it;
-//   - Purchase adds a supplier, the configured approver approves it;
+//   - Purchase adds a supplier: it is ACTIVE at once (no approval step, migration 037) and the approver sees no decision box;
 //   - Purchase adds an item (code issued from the class) and approves it; Finance enters its HSN code on Masters › HSN codes.
-// The customer / supplier approver roles are CLIENT-UNCONFIRMED (unset on staging). This flow sets both to MANAGEMENT for
-// the run and restores the previous values afterwards (same pattern as the jest suites).
+// The customer approver role is CLIENT-UNCONFIRMED (unset on staging). This flow sets it to MANAGEMENT for the run and
+// restores the previous value afterwards (same pattern as the jest suites).
 import { expect, test } from '@playwright/test';
 import { apiAs, closeDb, closePanels, companyId, createUser, drawer, go, openPanel, RUN, sql, step } from './fx';
 import { pickOption } from './lib/sales';
 
 test.afterAll(closeDb);
 
-test('12 · Master data: inline new customer, duplicate review, approval, supplier, item + HSN',
+test('12 · Master data: inline new customer, duplicate review, approval, supplier (no approval), item + HSN',
   { annotation: { type: 'roles', description: 'SALES,MANAGEMENT,PURCHASE,FINANCE' } },
   async ({ browser }, info) => {
     const company = await companyId();
-    const [saved] = await sql<{ c: string | null; s: string | null }>(
-      `SELECT customer_approval_authority_role AS c, supplier_approval_authority_role AS s FROM company_policy_config WHERE company_id=$1`, [company]);
+    const [saved] = await sql<{ c: string | null }>(
+      `SELECT customer_approval_authority_role AS c FROM company_policy_config WHERE company_id=$1`, [company]);
     expect(saved, 'company_policy_config row').toBeTruthy();
-    await sql(`UPDATE company_policy_config SET customer_approval_authority_role='MANAGEMENT', supplier_approval_authority_role='MANAGEMENT' WHERE company_id=$1`, [company]);
+    await sql(`UPDATE company_policy_config SET customer_approval_authority_role='MANAGEMENT' WHERE company_id=$1`, [company]);
 
     const sales = await openPanel(browser, info, await createUser('SALES', 'MD-SAL'));
     const mgmt = await openPanel(browser, info, await createUser('MANAGEMENT', 'MD-MGT'));
@@ -98,7 +98,7 @@ test('12 · Master data: inline new customer, duplicate review, approval, suppli
         await enq.getByRole('button', { name: 'Cancel' }).click();
       });
 
-      await step(pur, 'Stock › Suppliers: adds a supplier (pending approval)', async () => {
+      await step(pur, 'Stock › Suppliers: adds a supplier, active at once', async () => {
         await go(pur, '/p/stock/suppliers');
         await P.getByRole('button', { name: 'New supplier' }).click();
         const d = drawer(P, 'New supplier');
@@ -107,18 +107,20 @@ test('12 · Master data: inline new customer, duplicate review, approval, suppli
         const res = P.waitForResponse((r) => r.url().endsWith('/api/suppliers') && r.request().method() === 'POST');
         await d.getByRole('button', { name: 'Save supplier' }).click();
         const body = await (await res).json();
-        expect(body.status).toBe('PENDING');
+        expect(body).toMatchObject({ status: 'ACTIVE', approved_by_id: pur.user.id });
         expect(body.supplier_code).toMatch(/^SUP-\d{5}$/);
+        const det = drawer(P, supName);
+        await expect(det.getByText('Active', { exact: true }).first()).toBeVisible();
+        await expect(det.getByRole('button', { name: /^Edit|Approve/ })).toHaveCount(0);
       });
 
-      await step(mgmt, 'Masters › Suppliers: approves the supplier', async () => {
+      await step(mgmt, 'Masters › Suppliers: sees the supplier as Active, no approval box', async () => {
         await go(mgmt, '/mg/masters/suppliers');
         await M.getByRole('searchbox').fill(supName);
         await M.getByText(supName).first().click();
         const d = drawer(M, supName);
-        await d.getByRole('button', { name: 'Approve', exact: true }).click();
-        await d.getByRole('button', { name: 'Approve supplier' }).click();
         await expect(d.getByText('Active', { exact: true }).first()).toBeVisible();
+        await expect(d.getByTestId('decision-box')).toHaveCount(0);
       });
 
       let itemCode = '';
@@ -153,8 +155,7 @@ test('12 · Master data: inline new customer, duplicate review, approval, suppli
         expect(rows.rows.find((r) => r.item_code === itemCode)).toMatchObject({ hsn_tax: '8536', hsn_valid: true });
       });
     } finally {
-      await sql(`UPDATE company_policy_config SET customer_approval_authority_role=$2, supplier_approval_authority_role=$3 WHERE company_id=$1`,
-        [company, saved.c, saved.s]);
+      await sql(`UPDATE company_policy_config SET customer_approval_authority_role=$2 WHERE company_id=$1`, [company, saved.c]);
       await closePanels(sales, mgmt, pur, fin);
     }
   });
