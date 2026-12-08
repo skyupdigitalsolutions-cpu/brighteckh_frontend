@@ -1,6 +1,12 @@
 // No login frame exists in Figma — built from 00 · Foundations tokens + 01 · Components (Button, Text field,
 // Inline alert). POST /api/auth/login { login_id, password } → TokenPairResponse.
-import { useState, type FormEvent } from 'react';
+// Mandatory fields: both are marked required, but "Sign in" is NEVER disabled here. A browser's saved-password autofill can
+// keep the filled value away from the page (no input event) until the user interacts, so a disabled button would look broken
+// on the first screen everyone sees. Instead, submit reads the inputs' REAL values (autofill included), syncs them into state,
+// and only then shows the inline "Enter your …" errors + "Still needed" if a field is genuinely empty. The two inputs are
+// UNCONTROLLED (no value prop): React never writes their values, so a re-render can't wipe an autofilled value it hasn't seen;
+// the loginId / password state only mirrors them for the required-field messages.
+import { useRef, useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { IconEye, IconEyeOff, IconLogin2 } from '@tabler/icons-react';
 import { apiErrorMessages, apiStatus } from '../api/http';
@@ -24,6 +30,9 @@ export function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string[] | null>(null);
   const [forgot, setForgot] = useState<string | null>(null);
+  const [tried, setTried] = useState(false);
+  const loginRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
   // Both are mandatory here and in the API (LoginDto: "Login ID is required." / "Password is required.").
   const req = useRequired({
     loginId: { label: 'Login ID', value: loginId, message: 'Enter your login ID' },
@@ -34,11 +43,22 @@ export function LoginPage() {
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!req.ok) { req.showAll(); return; }
+    // The DOM value wins: autofill may have filled an input without React seeing an input event.
+    const id = loginRef.current?.value ?? loginId;
+    const pw = passwordRef.current?.value ?? password;
+    if (id !== loginId) setLoginId(id);
+    if (pw !== password) setPassword(pw);
+    if (!id.trim() || !pw) {
+      setTried(true);
+      req.showAll();
+      (!id.trim() ? loginRef : passwordRef).current?.focus();
+      return;
+    }
+    setTried(false);
     setBusy(true);
     setError(null);
     try {
-      const signedIn = await login(loginId.trim(), password);
+      const signedIn = await login(id.trim(), pw);
       if (signedIn.must_change_password) navigate('/change-password', { replace: true });
       else navigate(state?.from ?? homeFor(signedIn.role), { replace: true });
     } catch (err) {
@@ -53,9 +73,10 @@ export function LoginPage() {
   async function forgotPassword() {
     setError(null);
     setForgot(FORGOT);
-    if (!loginId.trim()) return;
+    const id = (loginRef.current?.value ?? loginId).trim();
+    if (!id) return;
     // Recorded for the admin's audit trail; the answer is the same for every login (and on a rate-limit refusal).
-    try { setForgot((await api.forgotPassword({ login_id: loginId.trim() })).message); } catch { /* same message */ }
+    try { setForgot((await api.forgotPassword({ login_id: id })).message); } catch { /* same message */ }
   }
 
   return (
@@ -85,12 +106,12 @@ export function LoginPage() {
             <label htmlFor="login-id" className="text-base font-medium leading-6"><RequiredLabel required>Login ID</RequiredLabel></label>
             <input
               id="login-id"
+              ref={loginRef}
               autoComplete="username"
               autoCapitalize="none"
               spellCheck={false}
-              value={loginId}
               onChange={(e) => setLoginId(e.target.value)}
-              onBlur={() => req.touch('loginId')}
+              onBlur={(e) => { setLoginId(e.target.value); req.touch('loginId'); }}
               maxLength={120}
               aria-required
               aria-invalid={!!req.error('loginId') || undefined}
@@ -107,11 +128,11 @@ export function LoginPage() {
             <div className="relative">
               <input
                 id="password"
+                ref={passwordRef}
                 type={show ? 'text' : 'password'}
                 autoComplete="current-password"
-                value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                onBlur={() => req.touch('password')}
+                onBlur={(e) => { setPassword(e.target.value); req.touch('password'); }}
                 maxLength={200}
                 aria-required
                 aria-invalid={!!req.error('password') || undefined}
@@ -136,8 +157,8 @@ export function LoginPage() {
             </InlineAlert>
           )}
 
-          <MissingFields missing={req.missing} />
-          <Button type="submit" block busy={busy} disabled={!req.ok} icon={<IconLogin2 size={20} />}>Sign in</Button>
+          {tried && <MissingFields missing={req.missing} />}
+          <Button type="submit" block busy={busy} icon={<IconLogin2 size={20} />}>Sign in</Button>
           <button
             type="button"
             onClick={forgotPassword}

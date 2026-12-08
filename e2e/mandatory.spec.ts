@@ -23,8 +23,7 @@ type Case = {
 };
 
 export const CASES: Case[] = [
-  // Signed out
-  { role: null, path: '/login', submit: 'Sign in', required: ['Login ID', 'Password'] },
+  // (Login is not here: "Sign in" is never disabled — see the dedicated test at the end.)
   // Service / repair (Purchase)
   { role: 'PURCHASE', path: '/p/inward', open: 'Create JIN', submit: 'Save & add equipment', required: ['Customer', 'Received at', 'Channel', 'Customer DC no.'], prefilled: ['Received at'] },
   { role: 'PURCHASE', path: '/p/sourcing', open: 'New RFQ', submit: 'Open job sourcing', required: ['Job'] },
@@ -72,3 +71,44 @@ for (const c of CASES) {
     for (const r of c.required.filter((x) => !c.prefilled?.includes(x))) expect(text, `"Still needed" should list ${r}`).toContain(r);
   });
 }
+
+// Login: the first screen everyone sees must never look broken. Browser autofill can keep the saved password away from the
+// page (no input event) until the user interacts, so "Sign in" is NEVER disabled; submit reads the inputs' real values.
+test('signed out · /login: Sign in is never disabled; empty submit shows the fields; autofilled values are sent', async ({ page }) => {
+  const posted: { login_id?: string; password?: string }[] = [];
+  await page.route('**/api/**', (r) => {
+    if (r.request().method() === 'GET') return r.continue();
+    if (r.request().url().endsWith('/api/auth/login')) posted.push(r.request().postDataJSON());
+    return r.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ statusCode: 401, message: 'Unauthorized' }) });
+  });
+  await page.goto('/login', { waitUntil: 'domcontentloaded' });
+  const form = page.locator('form');
+  const signIn = form.getByRole('button', { name: 'Sign in', exact: true });
+
+  // fresh page: enabled, both fields marked required, nothing nagging yet
+  await expect(signIn).toBeEnabled();
+  expect(await requiredLabels(form)).toEqual(expect.arrayContaining(['Login ID', 'Password']));
+  await expect(page.getByLabel('Login ID')).toHaveAttribute('aria-required', 'true');
+  await expect(form.getByTestId('missing-fields')).toHaveCount(0);
+
+  // genuinely empty: nothing is sent; inline errors + "Still needed"; focus on the first empty field
+  await signIn.click();
+  await expect(form.getByText('Enter your login ID')).toBeVisible();
+  await expect(form.getByText('Enter your password')).toBeVisible();
+  await expect(form.getByTestId('missing-fields')).toContainText('Login ID');
+  await expect(form.getByTestId('missing-fields')).toContainText('Password');
+  await expect(page.getByLabel('Login ID')).toBeFocused();
+  expect(posted).toHaveLength(0);
+
+  // autofill: values land in the DOM with NO input / change event (React state still empty) — Sign in still sends them
+  await page.evaluate(() => {
+    (document.getElementById('login-id') as HTMLInputElement).value = 'AUTOFILL-ID';
+    (document.getElementById('password') as HTMLInputElement).value = 'autofilled-secret';
+  });
+  await expect(signIn).toBeEnabled();
+  await signIn.click();
+  await expect.poll(() => posted.length).toBe(1);
+  expect(posted[0]).toEqual({ login_id: 'AUTOFILL-ID', password: 'autofilled-secret' });
+  await expect(form.getByText('Login ID or password is incorrect.')).toBeVisible();
+  await expect(form.getByTestId('missing-fields')).toHaveCount(0);
+});
