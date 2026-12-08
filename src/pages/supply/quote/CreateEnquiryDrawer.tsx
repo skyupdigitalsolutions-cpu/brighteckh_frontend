@@ -8,11 +8,16 @@
 // Deviations: kit Drawer/field boxes (h-44, kit header/footer padding) as every other drawer in the app; the line
 // editor (not drawn) is an inline form under the table: catalogue item (optional, Item Master APPROVED/ACTIVE) or
 // free description, qty, UoM, condition; each line has a remove (x) control.
+// "+ New customer" (8 Dec 2026, master-data onboarding, kit build): opens the Customer master drawer over this form (the
+// enquiry stays as typed). The new customer is PENDING APPROVAL, so it is not offered in the picker until the configured
+// approver approves it; the form says so.
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { IconCheck, IconPlus, IconX } from '@tabler/icons-react';
 import { formatQty } from '../../../lib/format';
-import { Button, Drawer, FieldRow, FormErrors, Ic, LookupPicker, MissingFields, TextInput, NumberInput, useRequired } from '../../../ui/desktop';
+import { Button, Drawer, FieldRow, FormErrors, Ic, InlineAlert, LookupPicker, MissingFields, TextInput, NumberInput, useRequired } from '../../../ui/desktop';
+import { CustomerDrawer } from '../../masters/CustomerDrawer';
+import { ROLE_NAME, useMasterConfig, type Customer } from '../../masters/api';
 import {
   ENQUIRY_CHANNELS, PRODUCT_CONDITIONS, supplyApi, useSupplyMutation, type CreateEnquiryBody, type EnquiryChannel,
 } from '../api';
@@ -32,6 +37,9 @@ export function CreateEnquiryDrawer({ open, onClose }: { open: boolean; onClose:
   const [adding, setAdding] = useState(false);
   const [tried, setTried] = useState(false);
   const evidence = useEvidence();
+  const cfg = useMasterConfig().data;
+  const [newCustomer, setNewCustomer] = useState(false);
+  const [created, setCreated] = useState<Customer | null>(null);
   const m = useSupplyMutation((b: CreateEnquiryBody) => supplyApi.createEnquiry(b));
   // Mandatory (CreateEnquiryDto + DB): customer, channel, enquiry details, at least one line (description + qty + UoM).
   const req = useRequired({
@@ -43,6 +51,7 @@ export function CreateEnquiryDrawer({ open, onClose }: { open: boolean; onClose:
 
   function reset() {
     setCustomer(null); setChannel(null); setDetails(''); setLines([]); setAdding(false); setTried(false); req.reset(); evidence.clear(); m.reset();
+    setNewCustomer(false); setCreated(null);
   }
   function close() { reset(); onClose(); }
 
@@ -66,10 +75,12 @@ export function CreateEnquiryDrawer({ open, onClose }: { open: boolean; onClose:
   }
 
   return (
+    <>
     <Drawer
       open={open}
       onClose={close}
-      busy={m.isPending}
+      // Busy while the New customer drawer is on top, so Escape / scrim close only that one.
+      busy={m.isPending || newCustomer}
       width={620}
       bodyGap={16}
       title="New enquiry"
@@ -92,6 +103,17 @@ export function CreateEnquiryDrawer({ open, onClose }: { open: boolean; onClose:
         source={approvedCustomerSource}
         {...req.bind('customer')}
       />
+      {cfg?.can_create_customers && (
+        <div className="-mt-[8px] flex w-full items-start">
+          <Button kind="ghost" icon={<Ic icon={IconPlus} size={18} />} onClick={() => setNewCustomer(true)}>New customer</Button>
+        </div>
+      )}
+      {created && (
+        <InlineAlert tone="progress" title={`${created.customer_code} ${created.customer_name} was added`}>
+          It is waiting for approval{cfg?.customer_approver_role ? ` by ${ROLE_NAME[cfg.customer_approver_role] ?? cfg.customer_approver_role}` : ' (no approver is set up yet: ask the System Admin)'}.
+          You can pick it here once it is approved; save this enquiry later or pick another customer.
+        </InlineAlert>
+      )}
       <Chips label="Channel" required options={ENQUIRY_CHANNELS} value={channel} onChange={setChannel} error={req.error('channel')} />
       <TextInput
         label="Enquiry details"
@@ -132,6 +154,14 @@ export function CreateEnquiryDrawer({ open, onClose }: { open: boolean; onClose:
       {tried && evidence.failed && <p className="text-[12px] leading-[16px] text-st-blocked-fg">Retry or remove the evidence before saving.</p>}
       <FormErrors error={m.error} title="The enquiry wasn't saved" />
     </Drawer>
+    {/* Outside the enquiry drawer: a nested portal's submit would bubble to the enquiry form. */}
+    <CustomerDrawer
+      open={open && newCustomer}
+      onClose={() => setNewCustomer(false)}
+      approverRole={cfg?.customer_approver_role}
+      onSaved={(c) => setCreated(c)}
+    />
+    </>
   );
 }
 

@@ -25,6 +25,7 @@ import { JournalTab } from '../purchase/stock/JournalTab';
 import { ItemsTab } from '../purchase/stock/ItemsTab';
 import { AssembliesTab } from '../purchase/stock/AssembliesTab';
 import { AssemblyDetail } from '../purchase/stock/AssemblyDetail';
+import { ManagementMasterDataRoutes } from '../masters/routes';
 
 export const ManagementDeskRoutes = (
   <>
@@ -54,6 +55,7 @@ export const ManagementDeskRoutes = (
       <Route index element={<ItemsTab />} />
       <Route path="assemblies" element={<AssembliesTab />} />
       <Route path="assemblies/:id" element={<AssemblyDetail />} />
+      {ManagementMasterDataRoutes}
     </Route>
   </>
 );

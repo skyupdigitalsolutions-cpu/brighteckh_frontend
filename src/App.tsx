@@ -20,6 +20,7 @@ import { JobsListRoutes } from './pages/purchase/jobs/routes';
 import { RequestsRoutes } from './pages/purchase/requests/routes';
 import { OrdersRoutes } from './pages/purchase/orders/routes';
 import { StockRoutes } from './pages/purchase/stock/routes';
+import { AdminMasterDataRoutes, FinanceMasterDataRoutes, SalesMasterDataRoutes } from './pages/masters/routes';
 import { JobOverviewTab } from './pages/purchase/jobs/JobOverviewTab';
 import { JobSourcingTab } from './pages/purchase/sourcing/JobSourcingTab';
 import { SourcingRoutes } from './pages/purchase/sourcing/routes';
@@ -149,6 +150,8 @@ export function App() {
                 {SalesOrderRoutes}
                 {/* BR-12 customer returns (no Figma frames; kit build). */}
                 {SalesReturnRoutes}
+                {/* Customer master (036; kit build). */}
+                {SalesMasterDataRoutes}
                 <Route path="*" element={<NotBuiltPage />} />
               </Route>
             </Route>
@@ -176,6 +179,7 @@ export function App() {
                 {AdminRoutes}
                 {AdminSalesPolicyRoutes}
                 {AdminSettingsRoutes}
+                {AdminMasterDataRoutes}
                 <Route path="*" element={<NotBuiltPage />} />
               </Route>
             </Route>
@@ -188,6 +192,8 @@ export function App() {
                 {/* BR-12 sales-return credit notes + refunds, BR-13 supplier AP (no Figma frames; kit build). */}
                 {FinanceReturnRoutes}
                 {FinanceSupplierApRoutes}
+                {/* HSN codes + customer / supplier masters (036; kit build). */}
+                {FinanceMasterDataRoutes}
                 <Route path="*" element={<NotBuiltPage />} />
               </Route>
             </Route>

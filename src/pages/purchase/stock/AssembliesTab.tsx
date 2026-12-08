@@ -5,12 +5,15 @@
 // DATA: GET /stock/assemblies (PURCHASE) — server pagination, `status`, debounced `search`; option counts from
 // `counts_by_status` (search scope). Deviations from Figma (see the report):
 // - "Make / model" has no column in the Assembly Master: the closest field, OEM compatibility, is shown (GapNote GAP-STK-4).
-// - Read-only pill: "+ New assembly" is not shown (the Masters write exists, but its drawer needs fields Figma doesn't draw).
+// - Purchase (8 Dec 2026): "+ New assembly" (NewMasterDrawer, kit build: no Figma frame) and Approve on the assembly page.
+//   Management stays view-only.
 // - The toolbar gains a count, search and Status menu (not drawn) so the list can page and filter like Items.
 import { useState } from 'react';
-import { IconSearch, IconStack2 } from '@tabler/icons-react';
+import { IconPlus, IconSearch, IconStack2 } from '@tabler/icons-react';
+import { useMe } from '../../../auth/AuthProvider';
+import { NewMasterDrawer } from '../../masters/NewMasterDrawer';
 import {
-  EmptyState, ErrorState, FilterMenu, GapNote, PageContent, Pagination, SearchField, SkeletonRows, StatusPill, TD, TH, TR,
+  Button, EmptyState, ErrorState, FilterMenu, Ic, GapNote, PageContent, Pagination, SearchField, SkeletonRows, StatusPill, TD, TH, TR,
   TableCard, ToolbarCard, ToolbarSpacer, errorBody, type FilterOption,
 } from '../../../ui/desktop';
 import { useDebouncedValue } from '../../../lib/useDebouncedValue';
@@ -28,6 +31,8 @@ export function AssembliesTab() {
   const [text, setText] = useState('');
   const search = useDebouncedValue(text.trim());
   const [page, setPage] = useState(1);
+  const [creating, setCreating] = useState(false);
+  const canWrite = useMe().role === 'PURCHASE';
   const q = useStockAssemblies({ page, page_size: PAGE_SIZE, ...(status === 'ALL' ? {} : { status }), ...(search ? { search } : {}) });
   const data = q.data;
   const total = data?.total ?? 0;
@@ -40,7 +45,12 @@ export function AssembliesTab() {
 
   return (
     <>
-      <StockHeader group="masters" meta="Only approved items can be requested by engineers." />
+      <StockHeader
+        group="masters"
+        meta="Only approved items can be requested by engineers."
+        action={canWrite ? <Button kind="primary" icon={<Ic icon={IconPlus} size={18} />} onClick={() => setCreating(true)}>New assembly</Button> : undefined}
+      />
+      {creating && <NewMasterDrawer kind="ASSEMBLY" onClose={() => setCreating(false)} />}
       <PageContent className="flex-1">
         <StockTabs group="masters" />
         <ToolbarCard className="pl-[20px]">

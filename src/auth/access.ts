@@ -57,6 +57,7 @@ const NAV: Record<Role, NavItem[]> = {
     { to: '/s/orders', label: 'Orders', built: true },
     // BR-12: Sales registers customer returns against BR-11 sales orders (kit build).
     { to: '/s/returns', label: 'Returns', built: true },
+    { to: '/s/customers', label: 'Customers', built: true },
   ],
   // Figma "Shell / Top nav · Stores" (ST-D panel 177:139285), routed under /st. Create GRN (/st/receive/:poId) keeps
   // Receive active; GRN detail keeps GRNs active. Dashboard (STD0) is the Stores landing page.
@@ -92,6 +93,7 @@ const NAV: Record<Role, NavItem[]> = {
     // invoices · supplier returns). Kit builds, no Figma frames.
     { to: '/f/returns', label: 'Returns & credits', built: true },
     { to: '/f/supplier-ap', label: 'Supplier AP', built: true },
+    { to: '/f/masters', label: 'Masters', built: true },
   ],
   // BR-10 RBAC admin under /a (no Figma frames; kit build).
   SYSTEM_ADMIN: [
@@ -103,6 +105,7 @@ const NAV: Record<Role, NavItem[]> = {
     // the existing /a shell (BR-10 RBAC admin) instead.
     { to: '/a/sales-policy', label: 'Sales policy', built: true },
     // AST-D · System admin · Settings (293:59592; top nav 235:940): Company & tax · Authorisers · Policies · Calendar · Numbering.
+    { to: '/a/masters', label: 'Masters', built: true },
     { to: '/a/settings', label: 'Settings', built: true },
     // Users: logins of the admin's company + Reset password (migration 035; no Figma frame, kit build).
     { to: '/a/users', label: 'Users', built: true },

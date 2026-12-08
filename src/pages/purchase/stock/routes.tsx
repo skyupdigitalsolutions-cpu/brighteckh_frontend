@@ -6,6 +6,7 @@ import { JournalTab } from './JournalTab';
 import { ItemsTab } from './ItemsTab';
 import { AssembliesTab } from './AssembliesTab';
 import { AssemblyDetail } from './AssemblyDetail';
+import { PurchaseMasterDataRoutes } from '../../masters/routes';
 
 export const StockRoutes = (
   <>
@@ -14,5 +15,7 @@ export const StockRoutes = (
     <Route path="items" element={<ItemsTab />} />
     <Route path="assemblies" element={<AssembliesTab />} />
     <Route path="assemblies/:id" element={<AssemblyDetail />} />
+    {/* Master-data onboarding (036): equipment models, HSN codes, suppliers, customers. */}
+    {PurchaseMasterDataRoutes}
   </>
 );

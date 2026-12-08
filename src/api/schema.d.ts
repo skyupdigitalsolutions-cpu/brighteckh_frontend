@@ -184,6 +184,10 @@ export interface paths {
         /** List items by status (ordered by item_code), optionally searched */
         get: operations["MastersController_listItems"];
         put?: never;
+        /**
+         * Create an Item Master record (PURCHASE): DRAFT until approved
+         * @description item_code omitted = the system issues the next code of the CC/SS/TT class (must be an active code-dictionary row). Same name as a live item = 409 DUPLICATE_SUSPECTED unless confirm_not_duplicate (BR-01B IM-030). hsn_tax optional, 4-8 digits.
+         */
         post: operations["MastersController_createItem"];
         delete?: never;
         options?: never;
@@ -191,7 +195,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/masters/items/{id}/approve": {
+    "/api/masters/duplicate-check": {
         parameters: {
             query?: never;
             header?: never;
@@ -200,7 +204,45 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["MastersController_approveItem"];
+        /** Possible duplicates of an item / assembly name (exact, alias, similar) */
+        post: operations["MastersController_duplicateCheck"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/masters/code-dictionary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Active BR-01A code-dictionary classes (CC / SS / TT) for ITEM or ASSEMBLY */
+        get: operations["MastersController_codeDictionary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/masters/items-hsn": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Items with their HSN codes (Purchase / Finance HSN screen)
+         * @description `search`, `status`, `missing_hsn=true`, paging. `live_items_missing_hsn` = APPROVED / ACTIVE items without a valid HSN (product invoicing refuses those lines).
+         */
+        get: operations["MastersController_hsnList"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -221,6 +263,26 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
+        /**
+         * Edit an item HSN code and operational fields
+         * @description PURCHASE: hsn_tax, short_description, reorder_min_qty, lead_time_days, storage_instructions, inspection_criteria. FINANCE: hsn_tax only (BR-01B IM-026 owner Finance / Purchase). Code, class, name and UOM never change here. Audited.
+         */
+        patch: operations["MastersController_updateItem"];
+        trace?: never;
+    };
+    "/api/masters/items/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MastersController_approveItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
         patch?: never;
         trace?: never;
     };
@@ -234,6 +296,7 @@ export interface paths {
         /** List assemblies by status (ordered by assembly_code) */
         get: operations["MastersController_listAssemblies"];
         put?: never;
+        /** Create an Assembly Master record (PURCHASE): DRAFT until approved; assembly_code omitted = system-issued */
         post: operations["MastersController_createAssembly"];
         delete?: never;
         options?: never;
@@ -267,6 +330,285 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["MastersController_addBom"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/master-data/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who creates / approves each master in the caller's company, and what the caller may do */
+        get: operations["MasterDataController_config"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/customers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Customer master of the caller's company (pending first) + counts_by_status (search only)
+         * @description `status` csv, `search` (name, code, trade name, GSTIN, mobile, WhatsApp, email), paging.
+         */
+        get: operations["MasterDataController_listCustomers"];
+        put?: never;
+        /**
+         * Create a customer (SALES): PENDING_APPROVAL, code CUST-<CODE>-000001
+         * @description Mandatory: customer_name, duplicate_review_note. GSTIN (if given) sets the state. Same GSTIN in the company = 409 DUPLICATE; same name = 409 DUPLICATE_SUSPECTED unless confirm_not_duplicate. A pending customer can be used on a JIN or enquiry; a product quote, sales order or invoice needs APPROVED.
+         */
+        post: operations["MasterDataController_createCustomer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/customers/duplicate-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Possible duplicates of a customer being entered (same company)
+         * @description Matches: SAME_GSTIN (blocking: a new record is refused), SAME_NAME (needs confirm_not_duplicate), SIMILAR_NAME, SAME_MOBILE, SAME_EMAIL (shown for review only). Max 20.
+         */
+        post: operations["MasterDataController_customerDuplicates"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/customers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MasterDataController_getCustomer"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Edit a PENDING_APPROVAL or REJECTED customer (SALES); a rejected one goes back to PENDING_APPROVAL
+         * @description Omitted = unchanged; null = clear (optional fields). clear_gstin = not GST-registered.
+         */
+        patch: operations["MasterDataController_updateCustomer"];
+        trace?: never;
+    };
+    "/api/customers/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve a pending customer (the company's configured customer approver only; unset = 403) */
+        post: operations["MasterDataController_approveCustomer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/customers/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject a pending customer with a reason (configured approver only). Sales can fix it and resubmit. */
+        post: operations["MasterDataController_rejectCustomer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/suppliers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Supplier master (global; pending first) + counts_by_status
+         * @description `status` csv (DRAFT = returned for changes, PENDING, ACTIVE, SUSPENDED), `search`, paging.
+         */
+        get: operations["MasterDataController_listSuppliers"];
+        put?: never;
+        /**
+         * Create a supplier (PURCHASE): PENDING, code SUP-00001
+         * @description Mandatory: legal_name, duplicate_review_note. Same GSTIN = 409 DUPLICATE; same name = 409 DUPLICATE_SUSPECTED unless confirm_not_duplicate. Only an ACTIVE supplier counts for BR-13 formal claims.
+         */
+        post: operations["MasterDataController_createSupplier"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/suppliers/duplicate-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Possible duplicates of a supplier being entered
+         * @description Matches: SAME_GSTIN (blocking: a new record is refused), SAME_NAME (needs confirm_not_duplicate), SIMILAR_NAME, SAME_MOBILE, SAME_EMAIL (shown for review only). Max 20.
+         */
+        post: operations["MasterDataController_supplierDuplicates"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/suppliers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MasterDataController_getSupplier"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit a PENDING or returned (DRAFT) supplier (PURCHASE); a returned one goes back to PENDING */
+        patch: operations["MasterDataController_updateSupplier"];
+        trace?: never;
+    };
+    "/api/suppliers/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve a pending supplier -> ACTIVE (configured supplier approver only; unset = 403) */
+        post: operations["MasterDataController_approveSupplier"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/suppliers/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Return a pending supplier for changes (-> DRAFT) with a reason (configured approver only) */
+        post: operations["MasterDataController_rejectSupplier"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/equipment-models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Equipment models (the `assemblies` a JIN group picks), pending first + counts_by_status */
+        get: operations["MasterDataController_listEquipment"];
+        put?: never;
+        /**
+         * Create an equipment model (PURCHASE): PENDING_APPROVAL (usable on a JIN at once), code EQM-000001
+         * @description Mandatory: assembly_name, duplicate_review_note. Same name = 409 DUPLICATE_SUSPECTED unless confirm_not_duplicate. An invoice needs the model APPROVED (D6).
+         */
+        post: operations["MasterDataController_createEquipment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/equipment-models/duplicate-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MasterDataController_equipmentDuplicates"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/equipment-models/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MasterDataController_approveEquipment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/equipment-models/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MasterDataController_rejectEquipment"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5438,7 +5780,7 @@ export interface components {
             password_reset_at: string;
         };
         CreateItemDto: {
-            item_code: string;
+            item_code?: string;
             /** @enum {string} */
             record_type: "ITEM" | "COMPONENT" | "CONSUMABLE";
             standard_name: string;
@@ -5457,6 +5799,8 @@ export interface components {
             batch_tracking?: boolean;
             serial_tracking?: boolean;
             duplicate_review_note: string;
+            hsn_tax?: string;
+            confirm_not_duplicate?: boolean;
         };
         FdnItemMasterRow: {
             /** Format: uuid */
@@ -5517,8 +5861,28 @@ export interface components {
             /** Format: date-time */
             updated_at: string;
         };
+        ItemDuplicateCheckDto: {
+            name: string;
+            /**
+             * @default ITEM
+             * @enum {string}
+             */
+            kind: "ITEM" | "ASSEMBLY";
+        };
+        UpdateItemDto: {
+            /**
+             * @description IM-026 HSN code, 4-8 digits; null = clear
+             * @example 85322200
+             */
+            hsn_tax?: string | null;
+            short_description?: string | null;
+            reorder_min_qty?: number | null;
+            lead_time_days?: number | null;
+            storage_instructions?: string | null;
+            inspection_criteria?: string | null;
+        };
         CreateAssemblyDto: {
-            assembly_code: string;
+            assembly_code?: string;
             standard_name: string;
             cc: string;
             ss: string;
@@ -5532,6 +5896,7 @@ export interface components {
             repairable: boolean;
             saleable: boolean;
             duplicate_review_note: string;
+            confirm_not_duplicate?: boolean;
         };
         FdnAssemblyMasterRow: {
             /** Format: uuid */
@@ -5603,6 +5968,189 @@ export interface components {
             uom: string;
             /** Format: date-time */
             created_at: string;
+        };
+        MasterDataConfigResponse: {
+            /** @description company_policy_config.customer_approval_authority_role (null = approval BLOCKED) */
+            customer_approver_role: string | null;
+            supplier_approver_role: string | null;
+            /** @description Item / Assembly Master + equipment-model approver (fixed) */
+            item_approver_role: string;
+            can_create_customers: boolean;
+            can_approve_customers: boolean;
+            can_create_suppliers: boolean;
+            can_approve_suppliers: boolean;
+            can_create_items: boolean;
+            can_edit_hsn: boolean;
+        };
+        CustomerDuplicateCheckDto: {
+            customer_name?: string;
+            gstin?: string;
+            mobile?: string;
+            whatsapp?: string;
+            primary_email?: string;
+            /**
+             * Format: uuid
+             * @description Leave this record out (when editing it)
+             */
+            exclude_id?: string;
+        };
+        DuplicateMatch: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+            status: string;
+            /** @description SAME_GSTIN | SAME_NAME | SIMILAR_NAME | SAME_MOBILE | SAME_EMAIL | SAME_ALIAS */
+            reasons: string[];
+            /** @description true = the server refuses a new record with this match (same GSTIN); SAME_NAME needs confirm_not_duplicate */
+            blocking: boolean;
+        };
+        DuplicateCheckResponse: {
+            matches: components["schemas"]["DuplicateMatch"][];
+        };
+        CreateCustomerDto: {
+            /** @description Trade / display name (BR-01C) */
+            trade_name?: string;
+            contact_person?: string;
+            /** @example +91 98450 12345 */
+            mobile?: string;
+            /** @example +91 98450 12345 */
+            whatsapp?: string;
+            primary_email?: string;
+            /** @description Billing address (printed on invoices) */
+            billing_address?: string;
+            /**
+             * @description GST-registered customers only. The state is taken from its first two digits.
+             * @example 29AABCB1234C1Z5
+             */
+            gstin?: string;
+            /**
+             * @description GST state code (2 digits). Must match the GSTIN when one is given.
+             * @example 29
+             */
+            state_code?: string;
+            /** @example AABCB1234C */
+            pan?: string;
+            /** @description Credit days for invoices (default 30) */
+            credit_days?: number;
+            /** @description Legal / registered name */
+            customer_name: string;
+            /** @description Duplicate review (BR-01): what was searched and why this is not an existing customer */
+            duplicate_review_note: string;
+            /** @description true = the user has seen the similar-name matches and confirms this is a different customer */
+            confirm_not_duplicate?: boolean;
+        };
+        UpdateCustomerDto: {
+            /** @description Trade / display name (BR-01C) */
+            trade_name?: string;
+            contact_person?: string;
+            /** @example +91 98450 12345 */
+            mobile?: string;
+            /** @example +91 98450 12345 */
+            whatsapp?: string;
+            primary_email?: string;
+            /** @description Billing address (printed on invoices) */
+            billing_address?: string;
+            /**
+             * @description GST-registered customers only. The state is taken from its first two digits.
+             * @example 29AABCB1234C1Z5
+             */
+            gstin?: string;
+            /**
+             * @description GST state code (2 digits). Must match the GSTIN when one is given.
+             * @example 29
+             */
+            state_code?: string;
+            /** @example AABCB1234C */
+            pan?: string;
+            /** @description Credit days for invoices (default 30) */
+            credit_days?: number;
+            customer_name?: string;
+            duplicate_review_note?: string;
+            confirm_not_duplicate?: boolean;
+            /** @description true = clear the GSTIN (customer is not GST-registered) */
+            clear_gstin?: boolean;
+        };
+        ApproveMasterDto: {
+            note?: string;
+        };
+        RejectMasterDto: {
+            /** @description Why it is rejected / returned (shown to the creator) */
+            reason: string;
+        };
+        SupplierDuplicateCheckDto: {
+            legal_name?: string;
+            gstin?: string;
+            mobile?: string;
+            email?: string;
+            /** Format: uuid */
+            exclude_id?: string;
+        };
+        CreateSupplierDto: {
+            /** @description Trade name */
+            display_name?: string;
+            /**
+             * @description SUPPLIER_CUSTOMER = the same legal party also buys from us
+             * @enum {string}
+             */
+            supplier_role?: "SUPPLIER" | "SUPPLIER_CUSTOMER";
+            gstin?: string;
+            state_code?: string;
+            pan?: string;
+            payment_terms?: string;
+            contact_person?: string;
+            mobile?: string;
+            whatsapp?: string;
+            email?: string;
+            address?: string;
+            /** @description Material / service scope */
+            material_scope?: string;
+            lead_time_days?: number;
+            /** @description Registered legal name */
+            legal_name: string;
+            duplicate_review_note: string;
+            confirm_not_duplicate?: boolean;
+        };
+        UpdateSupplierDto: {
+            /** @description Trade name */
+            display_name?: string;
+            /**
+             * @description SUPPLIER_CUSTOMER = the same legal party also buys from us
+             * @enum {string}
+             */
+            supplier_role?: "SUPPLIER" | "SUPPLIER_CUSTOMER";
+            gstin?: string;
+            state_code?: string;
+            pan?: string;
+            payment_terms?: string;
+            contact_person?: string;
+            mobile?: string;
+            whatsapp?: string;
+            email?: string;
+            address?: string;
+            /** @description Material / service scope */
+            material_scope?: string;
+            lead_time_days?: number;
+            legal_name?: string;
+            duplicate_review_note?: string;
+            confirm_not_duplicate?: boolean;
+            /** @description true = clear the GSTIN */
+            clear_gstin?: boolean;
+        };
+        NameDuplicateCheckDto: {
+            name: string;
+            /** Format: uuid */
+            exclude_id?: string;
+        };
+        CreateEquipmentModelDto: {
+            /** @example AC Drive 7.5 kW */
+            assembly_name: string;
+            /** @default true */
+            repairable: boolean;
+            /** @default false */
+            saleable: boolean;
+            duplicate_review_note: string;
+            confirm_not_duplicate?: boolean;
         };
         LocationBalance: {
             /**
@@ -7986,7 +8534,9 @@ export interface components {
             selected_rank: number;
             /** @description Employee who gave MD approval (required when selected_rank > 1) */
             md_approved_by_id?: string;
+            /** @description Required when selected_rank > 1 */
             md_approved_at?: string;
+            /** @description Required when selected_rank > 1 */
             md_approval_evidence_uri?: string;
         };
         Br06SalesSourcingAuthorisationsRow: {
@@ -10064,6 +10614,10 @@ export interface components {
             canonical_supplier_master_live: boolean | null;
             /** @enum {string|null} */
             supplier_writeoff_authority_role: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN" | null;
+            /** @enum {string|null} */
+            customer_approval_authority_role: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN" | null;
+            /** @enum {string|null} */
+            supplier_approval_authority_role: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN" | null;
         };
         CompanyConfigResponse: {
             policy: components["schemas"]["CompanyPolicyConfigRow"] | null;
@@ -10142,6 +10696,16 @@ export interface components {
              * @enum {string|null}
              */
             cross_company_custody_authority_role?: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN" | null;
+            /**
+             * @description Master data (036): approves new customers (Sales creates them). CLIENT-UNCONFIRMED (BR-01 D02/D03): unset = customer approval BLOCKED
+             * @enum {string|null}
+             */
+            customer_approval_authority_role?: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN" | null;
+            /**
+             * @description Master data (036): approves new suppliers (Purchase creates them; BR-01C proposes Management). CLIENT-UNCONFIRMED: unset = supplier approval BLOCKED
+             * @enum {string|null}
+             */
+            supplier_approval_authority_role?: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN" | null;
             note?: string;
         };
         RegisterCaseDto: {
@@ -11847,9 +12411,9 @@ export interface components {
              * @enum {string}
              */
             advance_kind: "NOT_REQUIRED" | "FIXED_AMOUNT" | "PERCENTAGE" | "FULL";
-            /** @description Advance amount the accepted terms require (integer paise). Required unless NOT_REQUIRED. */
+            /** @description Advance amount the accepted terms require (integer paise). Required unless NOT_REQUIRED (then omit it). */
             required_amount_paise?: number;
-            /** @description PERCENTAGE only: the % stated in the terms (recorded, not used to compute) */
+            /** @description PERCENTAGE only (required then): the % stated in the terms (recorded, not used to compute) */
             required_percent?: number;
             accepted_terms_evidence_uri: string;
         };
@@ -12086,11 +12650,13 @@ export interface components {
         DeliveryEvidenceDto: {
             /** @enum {string} */
             delivery_status: "DELIVERED" | "FAILED" | "DAMAGED";
-            /** @description DELIVERED: quantity confirmed by the POD (<= shipped) */
+            /** @description DELIVERED (required): quantity confirmed by the POD (> 0, <= shipped). FAILED / DAMAGED: omit or 0. */
             delivered_qty?: number;
+            /** @description DELIVERED: required */
             received_by_name?: string;
+            /** @description DELIVERED: required */
             delivered_at?: string;
-            /** @description DELIVERED: line-specific POD / customer receipt (11C-04) */
+            /** @description DELIVERED (required): line-specific POD / customer receipt (11C-04) */
             pod_uri?: string;
             /** @description Required for FAILED / DAMAGED */
             remarks?: string;
@@ -12747,7 +13313,7 @@ export interface components {
              * @description REPLACE: the approved ADVANCE replacement request this unit settles
              */
             replacement_request_id?: string;
-            /** @description REJECT: how the goods go back to the customer (DC / courier ref) */
+            /** @description REJECT (required): how the goods go back to the customer (DC / courier ref) */
             return_to_customer_ref?: string;
         };
         AdvanceReplacementDto: {
@@ -13630,12 +14196,12 @@ export interface components {
             file_name?: string;
             /**
              * Format: uuid
-             * @description Case line (lines[].id)
+             * @description Case line (lines[].id); required for DEFECT_PHOTO
              */
             case_line_id?: string;
             /**
              * Format: uuid
-             * @description Outward line (outwards[].lines[].id)
+             * @description Outward line (outwards[].lines[].id); required for PACKING_PHOTO
              */
             outward_line_id?: string;
         };
@@ -13705,6 +14271,7 @@ export interface components {
             acknowledged_on: string;
             supplier_reference?: string;
             evidence_uri: string;
+            /** @description Required when disputed_qty > 0 */
             dispute_note?: string;
         };
         RaiseDisputeDto: {
@@ -16126,6 +16693,16 @@ export interface components {
             kpi_signoff_authority_role?: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN" | null;
             /** @enum {string|null} */
             supplier_return_authority_role?: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN" | null;
+            /**
+             * @description Approves new customers (036). Unset = blocked
+             * @enum {string|null}
+             */
+            customer_approval_authority_role?: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN" | null;
+            /**
+             * @description Approves new suppliers (036). Unset = blocked
+             * @enum {string|null}
+             */
+            supplier_approval_authority_role?: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN" | null;
         };
         AdminAuthorisersDto: {
             /** @description BR-09 decision authorities (CLAIM_DECISION, GOODWILL_APPROVAL, ...) */
@@ -16169,7 +16746,7 @@ export interface components {
              */
             quote_line_type: "REPAIR_SERVICE" | "MATERIAL" | "LABOUR" | "INSPECTION" | "TESTING" | "EXTERNAL" | "FREIGHT" | "OTHER" | "PRODUCT_SALE" | null;
             /**
-             * @description Omitted = keep the current HSN/SAC. Required unless PRODUCT_SALE (item HSN applies).
+             * @description Omitted = keep the current HSN/SAC. Required unless PRODUCT_SALE (item HSN applies): null / blank is refused for every other line type (DB check br08_gst_rate_config).
              * @example 998732
              */
             hsn_sac?: string | null;
@@ -16726,6 +17303,300 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    MastersController_duplicateCheck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemDuplicateCheckDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE | MANAGEMENT | FINANCE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    MastersController_codeDictionary: {
+        parameters: {
+            query: {
+                kind: "ITEM" | "ASSEMBLY";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>[];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE | MANAGEMENT | FINANCE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    MastersController_hsnList: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+                /** @description Case-insensitive substring match (see each endpoint for the fields searched) */
+                search?: string;
+                /** @description true = only items with no valid HSN code */
+                missing_hsn?: boolean;
+                /** @description Item Master status (one value); omitted = all */
+                status?: "DRAFT" | "UNDER_REVIEW" | "APPROVED" | "ACTIVE" | "ON_HOLD" | "INACTIVE" | "SUPERSEDED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE | FINANCE | MANAGEMENT */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    MastersController_getItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FdnItemMasterRow"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    MastersController_updateItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateItemDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FdnItemMasterRow"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE | FINANCE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Referenced record not found */
             404: {
                 headers: {
@@ -16776,54 +17647,6 @@ export interface operations {
             };
             /** @description Requires role: PURCHASE */
             403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    MastersController_getItem: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FdnItemMasterRow"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -16923,6 +17746,15 @@ export interface operations {
             };
             /** @description Missing, invalid or expired access token */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -17032,6 +17864,1197 @@ export interface operations {
             };
             /** @description Missing, invalid or expired access token */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    MasterDataController_config: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MasterDataConfigResponse"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: SALES | PURCHASE | FINANCE | MANAGEMENT | SYSTEM_ADMIN | STORES_QUALITY | ENGINEER */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    MasterDataController_listCustomers: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+                /** @description Case-insensitive substring match (see each endpoint for the fields searched) */
+                search?: string;
+                /** @description One or more of PENDING_APPROVAL, APPROVED, REJECTED, INACTIVE (comma-separated) */
+                status?: "PENDING_APPROVAL" | "APPROVED" | "REJECTED" | "INACTIVE";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: SALES | PURCHASE | FINANCE | MANAGEMENT | SYSTEM_ADMIN | STORES_QUALITY */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    MasterDataController_createCustomer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCustomerDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: SALES */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    MasterDataController_customerDuplicates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerDuplicateCheckDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DuplicateCheckResponse"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: SALES | PURCHASE | FINANCE | MANAGEMENT | SYSTEM_ADMIN | STORES_QUALITY */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    MasterDataController_getCustomer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: SALES | PURCHASE | FINANCE | MANAGEMENT | SYSTEM_ADMIN | STORES_QUALITY */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    MasterDataController_updateCustomer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCustomerDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: SALES */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    MasterDataController_approveCustomer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveMasterDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: SALES | PURCHASE | FINANCE | MANAGEMENT | SYSTEM_ADMIN | STORES_QUALITY */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    MasterDataController_rejectCustomer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectMasterDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: SALES | PURCHASE | FINANCE | MANAGEMENT | SYSTEM_ADMIN | STORES_QUALITY */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    MasterDataController_listSuppliers: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+                /** @description Case-insensitive substring match (see each endpoint for the fields searched) */
+                search?: string;
+                /** @description One or more of DRAFT, PENDING, ACTIVE, SUSPENDED */
+                status?: "DRAFT" | "PENDING" | "ACTIVE" | "SUSPENDED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: SALES | PURCHASE | FINANCE | MANAGEMENT | SYSTEM_ADMIN | STORES_QUALITY */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    MasterDataController_createSupplier: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSupplierDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    MasterDataController_supplierDuplicates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierDuplicateCheckDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DuplicateCheckResponse"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: SALES | PURCHASE | FINANCE | MANAGEMENT | SYSTEM_ADMIN | STORES_QUALITY */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    MasterDataController_getSupplier: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: SALES | PURCHASE | FINANCE | MANAGEMENT | SYSTEM_ADMIN | STORES_QUALITY */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    MasterDataController_updateSupplier: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSupplierDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    MasterDataController_approveSupplier: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveMasterDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: SALES | PURCHASE | FINANCE | MANAGEMENT | SYSTEM_ADMIN | STORES_QUALITY */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    MasterDataController_rejectSupplier: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectMasterDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: SALES | PURCHASE | FINANCE | MANAGEMENT | SYSTEM_ADMIN | STORES_QUALITY */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    MasterDataController_listEquipment: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+                /** @description Case-insensitive substring match (see each endpoint for the fields searched) */
+                search?: string;
+                /** @description One or more of PENDING_APPROVAL, APPROVED, REJECTED, INACTIVE */
+                status?: "PENDING_APPROVAL" | "APPROVED" | "REJECTED" | "INACTIVE";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE | MANAGEMENT */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    MasterDataController_createEquipment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateEquipmentModelDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    MasterDataController_equipmentDuplicates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NameDuplicateCheckDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DuplicateCheckResponse"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE | MANAGEMENT */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    MasterDataController_approveEquipment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveMasterDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    MasterDataController_rejectEquipment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectMasterDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

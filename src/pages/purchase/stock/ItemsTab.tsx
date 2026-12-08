@@ -8,11 +8,15 @@
 //
 // DATA: GET /stock/items (PURCHASE) — server pagination, `status` / `record_type`, debounced `search`, option counts from
 // `counts_by_status` / `counts_by_record_type` (search scope); drawer = GET /stock/items/{id}.
-// Read-only pill (product owner, 23 Nov 2026): "+ New item", "Use in BOM" and the drawer's Approve / Save draft are not
-// shown here. Loading / empty / error states are the kit's (not drawn).
+// Purchase (8 Dec 2026, master-data onboarding): "+ New item" (NewMasterDrawer: draft, server-issued code, duplicate review)
+// and the drawer's Approve (DRAFT / UNDER_REVIEW -> APPROVED). Management stays view-only. "Use in BOM" is still not shown.
+// Loading / empty / error states are the kit's (not drawn).
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { IconBox, IconChartBar, IconCopy, IconEye, IconSearch } from '@tabler/icons-react';
+import { IconBox, IconChartBar, IconCheck, IconCopy, IconEye, IconPlus, IconSearch } from '@tabler/icons-react';
+import { useMe } from '../../../auth/AuthProvider';
+import { NewMasterDrawer } from '../../masters/NewMasterDrawer';
+import { mdApi, useMdMutation } from '../../masters/api';
 import {
   Badge, Button, Drawer, EmptyState, ErrorState, FilterMenu, Ic, PageContent, Pagination, RowMenuTrigger, SearchField,
   SkeletonRows, StatusPill, TD, TH, TR, TableCard, ToolbarCard, ToolbarSpacer, errorBody, useToast, type FilterOption,
@@ -39,6 +43,8 @@ export function ItemsTab() {
   const search = useDebouncedValue(text.trim());
   const [page, setPage] = useState(1);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
+  const canWrite = useMe().role === 'PURCHASE';
 
   const q = useStockItems({
     page, page_size: PAGE_SIZE,
@@ -60,7 +66,11 @@ export function ItemsTab() {
 
   return (
     <>
-      <StockHeader group="masters" meta="Only approved items can be requested by engineers." />
+      <StockHeader
+        group="masters"
+        meta="Only approved items can be requested by engineers."
+        action={canWrite ? <Button kind="primary" icon={<Ic icon={IconPlus} size={18} />} onClick={() => setCreating(true)}>New item</Button> : undefined}
+      />
       <PageContent className="flex-1">
         <StockTabs group="masters" />
         <ToolbarCard className="pl-[20px]">
@@ -104,7 +114,8 @@ export function ItemsTab() {
         {pages > 1 && <Pagination page={Math.min(page, pages)} pages={pages} onChange={setPage} />}
       </PageContent>
 
-      <ItemDrawer id={openId} onClose={() => setOpenId(null)} />
+      <ItemDrawer id={openId} canApprove={canWrite} onClose={() => setOpenId(null)} />
+      {creating && <NewMasterDrawer kind="ITEM" onClose={() => setCreating(false)} onSaved={(id) => setOpenId(id)} />}
     </>
   );
 }
@@ -148,8 +159,10 @@ function FactRow({ label, children }: { label: string; children: React.ReactNode
   );
 }
 
-function ItemDrawer({ id, onClose }: { id: string | null; onClose: () => void }) {
+function ItemDrawer({ id, canApprove, onClose }: { id: string | null; canApprove: boolean; onClose: () => void }) {
   const navigate = useNavigate();
+  const toast = useToast();
+  const approve = useMdMutation((itemId: string) => mdApi.approveItem(itemId));
   const nav = useStockNav();
   const q = useStockItem(id);
   const it = q.data;
@@ -163,8 +176,24 @@ function ItemDrawer({ id, onClose }: { id: string | null; onClose: () => void })
       variant="side"
       title={<span className="font-mono">{it?.item_code ?? 'Item'}</span>}
       subtitle={it?.standard_name}
+      busy={approve.isPending}
       footer={it && (
-        <Button kind="secondary" icon={<Ic icon={IconChartBar} size={18} />} onClick={() => navigate(nav.availabilityOf(it.id))}>Check availability</Button>
+        <>
+          <Button kind="secondary" icon={<Ic icon={IconChartBar} size={18} />} onClick={() => navigate(nav.availabilityOf(it.id))}>Check availability</Button>
+          {canApprove && (it.status === 'DRAFT' || it.status === 'UNDER_REVIEW') && (
+            <Button
+              kind="primary"
+              busy={approve.isPending}
+              icon={<Ic icon={IconCheck} size={18} />}
+              onClick={() => approve.mutate(it.id, {
+                onSuccess: () => { toast({ tone: 'success', title: `${it.item_code} approved` }); void q.refetch(); },
+                onError: (e) => toast({ tone: 'blocked', title: "The item wasn't approved", body: errorBody(e) }),
+              })}
+            >
+              Approve item
+            </Button>
+          )}
+        </>
       )}
     >
       {q.isPending ? <SkeletonRows rows={5} /> : q.isError || !it ? (

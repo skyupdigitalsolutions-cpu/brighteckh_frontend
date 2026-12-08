@@ -6,6 +6,8 @@
 //   Inventory /mg/inventory (MI0 Availability 177:142296 · MI1 Journal 177:142357), header "Inventory";
 //   Masters /mg/masters (MM0 Items 177:142520 · MM1 Assemblies 177:142645), header "Item master";
 //   meta gains " · view only". /stock/* is PURCHASE + MANAGEMENT (product owner 28 Nov 2026); nothing on these screens writes.
+// Master data (036): Purchase adds Equipment models · HSN codes · Suppliers · Customers; Management Masters adds Customers ·
+// Suppliers (it can approve them when Settings names Management the approver).
 import type { ReactNode } from 'react';
 import { PageHeader, TabBar, TabLink } from '../../../ui/desktop';
 import { useStockNav } from './stockNav';
@@ -32,6 +34,8 @@ export function StockTabs({ group }: { group: StockGroup }) {
       <TabBar shadow label="Master sections">
         <TabLink to={nav.items} end label="Items" />
         <TabLink to={nav.assemblies} label="Assemblies" />
+        <TabLink to={nav.customers} label="Customers" />
+        <TabLink to={nav.suppliers} label="Suppliers" />
       </TabBar>
     );
   }
@@ -41,6 +45,10 @@ export function StockTabs({ group }: { group: StockGroup }) {
       <TabLink to={nav.journal} label="Journal" />
       <TabLink to={nav.items} label="Items" />
       <TabLink to={nav.assemblies} label="Assemblies" />
+      {nav.equipment && <TabLink to={nav.equipment} label="Equipment models" />}
+      {nav.hsn && <TabLink to={nav.hsn} label="HSN codes" />}
+      <TabLink to={nav.suppliers} label="Suppliers" />
+      <TabLink to={nav.customers} label="Customers" />
     </TabBar>
   );
 }

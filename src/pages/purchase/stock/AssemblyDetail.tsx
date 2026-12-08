@@ -11,10 +11,12 @@
 //   compatibility (GAP-STK-4).
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { IconAlertTriangle, IconListDetails } from '@tabler/icons-react';
+import { IconAlertTriangle, IconCheck, IconListDetails } from '@tabler/icons-react';
+import { useMe } from '../../../auth/AuthProvider';
+import { mdApi, useMdMutation } from '../../masters/api';
 import {
-  EmptyState, ErrorState, FilterMenu, GapNote, Ic, PageContent, SkeletonRows, StateCard, StatusPill, TD, TH, TR,
-  TableCard, errorBody,
+  Button, EmptyState, ErrorState, FilterMenu, GapNote, Ic, PageContent, SkeletonRows, StateCard, StatusPill, TD, TH, TR,
+  TableCard, errorBody, useToast,
 } from '../../../ui/desktop';
 import { enumLabel, formatQty } from '../../../lib/format';
 import { Fact, TabCard } from '../jobtabs/ui';
@@ -30,6 +32,9 @@ export function AssemblyDetail() {
   const [revision, setRevision] = useState<number | undefined>(undefined);
   const q = useStockAssembly(id, revision);
   const a = q.data;
+  const canApprove = useMe().role === 'PURCHASE' && !!a && (a.status === 'DRAFT' || a.status === 'UNDER_REVIEW');
+  const toast = useToast();
+  const approve = useMdMutation((aid: string) => mdApi.approveAssembly(aid));
   const blocked = a?.bom.filter((l) => !l.item_requestable) ?? [];
   const blockedStatuses = [...new Set(blocked.map((l) => enumLabel(l.item_status)))].join(' / ');
   const revOptions = (a?.bom_revisions ?? []).map((r) => ({ value: String(r), label: `Revision ${r}${r === a?.latest_bom_revision ? ' (latest)' : ''}` }));
@@ -40,7 +45,24 @@ export function AssemblyDetail() {
         group="masters"
         title={<span className="font-mono">{a?.assembly_code ?? 'Assembly'}</span>}
         meta={a ? `${a.standard_name}${a.bom_revision !== null ? ` · BOM revision ${a.bom_revision}` : ' · no BOM yet'}` : q.isError ? 'Assembly' : 'Loading…'}
-        action={<Link to={nav.assemblies} className="whitespace-nowrap text-[14px] font-medium leading-[20px] text-fg-2 hover:text-fg">← All assemblies</Link>}
+        action={(
+          <div className="flex items-center gap-[16px]">
+            <Link to={nav.assemblies} className="whitespace-nowrap text-[14px] font-medium leading-[20px] text-fg-2 hover:text-fg">← All assemblies</Link>
+            {canApprove && a && (
+              <Button
+                kind="primary"
+                busy={approve.isPending}
+                icon={<Ic icon={IconCheck} size={18} />}
+                onClick={() => approve.mutate(a.id, {
+                  onSuccess: () => { toast({ tone: 'success', title: `${a.assembly_code} approved` }); void q.refetch(); },
+                  onError: (e) => toast({ tone: 'blocked', title: "The assembly wasn't approved", body: errorBody(e) }),
+                })}
+              >
+                Approve assembly
+              </Button>
+            )}
+          </div>
+        )}
       />
       <PageContent className="flex-1">
         <StockTabs group="masters" />

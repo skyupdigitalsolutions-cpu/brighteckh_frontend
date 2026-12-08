@@ -10,6 +10,7 @@
 //   Supplier return                → company supplier_return_authority_role (027, stored only)
 //   Management KPI sign-off        → company kpi_signoff_authority_role (stored only)
 //   Finance-report access          → BR-10 FINANCIAL_GRANT approver
+//   New customer / New supplier    → company customer_ / supplier_approval_authority_role (036, ENFORCED: unset = blocked)
 // Save = PUT /admin/settings/companies/:id/authorisers with the changed rows only.
 // Deviations:
 // - The frame says "Applies to all companies"; the API stores authorisers per company, so the company switcher is shown.
@@ -27,7 +28,8 @@ import { TabFrame } from './TabFrame';
 type Src =
   | { kind: 'support'; code: 'CLAIM_DECISION' | 'GOODWILL_APPROVAL' | 'REFUND_REPLACEMENT_REVIEW' | 'REPLACEMENT_APPROVAL' }
   | { kind: 'mis'; code: 'FINANCIAL_GRANT' }
-  | { kind: 'role'; code: 'customer_return_authority_role' | 'supplier_refund_authority_role' | 'kpi_signoff_authority_role' | 'supplier_return_authority_role' };
+  | { kind: 'role'; code: 'customer_return_authority_role' | 'supplier_refund_authority_role' | 'kpi_signoff_authority_role' | 'supplier_return_authority_role'
+    | 'customer_approval_authority_role' | 'supplier_approval_authority_role' };
 
 const ROWS: { key: string; label: string; src: Src; stored?: boolean }[] = [
   { key: 'cust_refund', label: 'Customer refund / credit note', src: { kind: 'support', code: 'REFUND_REPLACEMENT_REVIEW' } },
@@ -39,6 +41,9 @@ const ROWS: { key: string; label: string; src: Src; stored?: boolean }[] = [
   { key: 'adv_repl', label: 'Advance replacement', src: { kind: 'support', code: 'REPLACEMENT_APPROVAL' } },
   { key: 'kpi', label: 'Management KPI sign-off', src: { kind: 'role', code: 'kpi_signoff_authority_role' }, stored: true },
   { key: 'fin_report', label: 'Finance-report access', src: { kind: 'mis', code: 'FINANCIAL_GRANT' } },
+  // Master data (036): Sales creates customers, Purchase creates suppliers; the approver is not defined in BR-01 (D02/D03).
+  { key: 'cust_approve', label: 'New customer approval', src: { kind: 'role', code: 'customer_approval_authority_role' } },
+  { key: 'supp_approve', label: 'New supplier approval', src: { kind: 'role', code: 'supplier_approval_authority_role' } },
 ];
 
 type SupportRole = NonNullable<AuthorisersBody['support']>[number]['approver_role_code'];
