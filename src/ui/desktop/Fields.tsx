@@ -10,12 +10,13 @@
 // `mono="number"` = Data/Number (14/20 mono Regular) values, as in the Record offer price / days boxes (177:122287).
 // PhotoPicker: Figma "Photo capture" desktop states 6:416 (empty) / 6:427 (uploading) / 6:447 (uploaded) / 6:475 (failed).
 import {
-  forwardRef, useId, useRef, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes,
+  forwardRef, useId, useRef, useState, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes,
 } from 'react';
-import { IconAlertTriangle, IconCalendar, IconChevronDown, IconLock, IconPhoto, IconPlus, IconRefresh, IconUpload } from '@tabler/icons-react';
+import { IconAlertTriangle, IconCalendar, IconLock, IconPhoto, IconPlus, IconRefresh, IconUpload } from '@tabler/icons-react';
 import { cx, Ic } from './Icon';
 import { Button } from './Button';
 import { RequiredLabel, isRequiredLabel } from '../forms/required';
+import { Select, optionsFromChildren } from './Select';
 
 // ---------------------------------------------------------------- Field wrapper
 export function Field({ label, helper, error, children, htmlFor, className, required }: {
@@ -100,25 +101,44 @@ export function TextAreaField({ label, helper, error, className, id, disabled, r
   );
 }
 
-// ---------------------------------------------------------------- Select (native, styled as the drawer box)
-export function SelectField({ label, helper, error, className, id, disabled, placeholder, children, required, ...rest }: Omit<BaseProps, 'mono'> & SelectHTMLAttributes<HTMLSelectElement> & { placeholder?: string }) {
+// ---------------------------------------------------------------- Select (themed listbox in the drawer box; see Select.tsx)
+// Same call shape as the native <select> it replaced: `<option>` children, `value`, and `onChange(e)` with
+// `e.target.value`, so call sites did not change. The OS-drawn native list could not follow the dark theme.
+export type SelectChange = { target: { value: string }; currentTarget: { value: string } };
+export function SelectField({ label, helper, error, className, id, disabled, placeholder, children, required, value, onChange, name, ...aria }: Omit<BaseProps, 'mono'> & {
+  value: string | number | readonly string[] | undefined;
+  onChange?: (e: SelectChange) => void;
+  placeholder?: string;
+  disabled?: boolean;
+  id?: string;
+  name?: string;
+  children?: ReactNode;
+  onBlur?: () => void;
+  'aria-label'?: string;
+  'aria-describedby'?: string;
+}) {
   const auto = useId();
   const fid = id ?? auto;
+  const [open, setOpen] = useState(false);
+  const v = value == null ? '' : String(value);
   return (
     <Field label={label} helper={helper} error={error} htmlFor={fid} className={className} required={required}>
-      <div className={cx(boxState(!!error, disabled), 'relative')}>
-        <select
+      <div className={cx(boxState(!!error, disabled), 'px-0', open && 'ring-inside-brand')}>
+        <Select
           id={fid}
+          name={name}
+          value={v}
+          options={optionsFromChildren(children)}
+          placeholder={placeholder}
           disabled={disabled}
-          aria-invalid={!!error || undefined}
-          aria-required={isRequiredLabel(label, required) || undefined}
-          {...rest}
-          className={cx(inputText(false), 'appearance-none pr-[26px]', rest.value === '' && 'text-fg-muted')}
-        >
-          {placeholder !== undefined && <option value="" disabled>{placeholder}</option>}
-          {children}
-        </select>
-        <Ic icon={IconChevronDown} size={18} className="pointer-events-none absolute right-[14px] text-fg-2" />
+          invalid={!!error}
+          required={isRequiredLabel(label, required)}
+          onChange={(x) => onChange?.({ target: { value: x }, currentTarget: { value: x } })}
+          onOpenChange={setOpen}
+          className="h-full w-full gap-[8px] px-[14px]"
+          valueClassName={cx('text-[14px] leading-[20px]', disabled ? 'text-fg-disabled' : 'text-fg')}
+          {...aria}
+        />
       </div>
     </Field>
   );

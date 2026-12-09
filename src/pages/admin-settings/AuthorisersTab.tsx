@@ -19,8 +19,7 @@
 // - Composite approvers ("MD & Accounts") don't exist: each authority is ONE role.
 // - "Refunds above a limit need higher approval": no backend rule → shown BLOCKED with a GapNote.
 import { useMemo, useState } from 'react';
-import { IconChevronDown } from '@tabler/icons-react';
-import { Badge, FormErrors, GapNote, Ic, cx } from '../../ui/desktop';
+import { Badge, FormErrors, GapNote, Select, cx } from '../../ui/desktop';
 import { ROLE_CODES, settingsApi, useSettingsSave, type AuthorisersBody, type CompanySettings } from './api';
 import { ROLE_OPTION_LABEL, SCard, SavedAlert, SettingsToolbar } from './local';
 import { useSettingsCtx } from './SettingsLayout';
@@ -149,18 +148,23 @@ function AuthorisersForm({ data, justSaved, onSaved }: { data: CompanySettings; 
 }
 
 function RoleSelect({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  const [open, setOpen] = useState(false);
   return (
-    <div className={cx('relative flex h-[36px] w-full items-center rounded-[12px] border border-line-strong bg-surface focus-within:ring-inside-brand')}>
-      <select
+    <div className={cx('flex h-[36px] w-full items-center rounded-[12px] border border-line-strong bg-surface', open && 'ring-inside-brand')}>
+      <Select
         aria-label={`${label} approver`}
         value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className={cx('h-full w-full appearance-none bg-transparent pl-[12px] pr-[36px] font-mono text-[14px] leading-[20px] focus:outline-none', value ? 'text-fg' : 'text-fg-muted')}
-      >
-        <option value="">Not set</option>
-        {ROLE_CODES.map((c) => <option key={c} value={c}>{ROLE_OPTION_LABEL[c]}</option>)}
-      </select>
-      <Ic icon={IconChevronDown} size={18} className="pointer-events-none absolute right-[10px] text-fg-2" />
+        onChange={onChange}
+        onOpenChange={setOpen}
+        options={ROLE_OPTIONS}
+        className="h-full w-full gap-[8px] pl-[12px] pr-[10px] focus-visible:ring-inside-brand rounded-[12px]"
+        valueClassName={cx('font-mono text-[14px] leading-[20px]', value ? 'text-fg' : 'text-fg-muted')}
+      />
     </div>
   );
 }
+
+const ROLE_OPTIONS = [
+  { value: '', label: 'Not set', text: 'Not set' },
+  ...ROLE_CODES.map((c) => ({ value: c, label: ROLE_OPTION_LABEL[c], text: ROLE_OPTION_LABEL[c] })),
+];

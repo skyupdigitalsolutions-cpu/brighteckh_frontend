@@ -31,7 +31,7 @@ export function SettingsToolbar({ companies, companyId, onCompany, saved, savedJ
   return (
     <div className="flex w-full items-center gap-[10px] overflow-clip rounded-[30px] border border-glass-border glass-strong px-[10px] py-[8px]">
       {left ?? (
-        <div role="radiogroup" aria-label="Company" className="flex items-start gap-[6px] overflow-clip">
+        <div role="radiogroup" aria-label="Company" className="flex min-w-0 items-start gap-[6px] overflow-clip">
           {(companies ?? []).filter((c) => c.is_active).map((c) => {
             const on = c.id === companyId;
             return (
@@ -42,21 +42,21 @@ export function SettingsToolbar({ companies, companyId, onCompany, saved, savedJ
                 aria-checked={on}
                 onClick={() => onCompany?.(c.id)}
                 className={cx(
-                  'flex shrink-0 items-center gap-[8px] overflow-clip rounded-[20px] border px-[14px] py-[8px] text-[14px] font-medium leading-[20px] whitespace-nowrap',
+                  'flex min-w-0 items-center gap-[8px] overflow-clip rounded-[20px] border px-[14px] py-[8px] text-[14px] font-medium leading-[20px] whitespace-nowrap',
                   on ? 'border-brand-border bg-brand-subtle text-fg' : 'border-line bg-subtle text-fg-2 hover:bg-surface',
                 )}
               >
                 <Ic icon={IconBuilding} size={16} className={on ? 'text-brand-logo' : 'text-fg-2'} />
-                {c.entity_code} · {c.legal_name ?? c.name}
+                <span className="min-w-0 truncate" title={`${c.entity_code} · ${c.legal_name ?? c.name}`}>{c.entity_code} · {c.legal_name ?? c.name}</span>
               </button>
             );
           })}
         </div>
       )}
-      <div className="h-px min-w-px flex-1" />
+      <div className="h-px min-w-0 flex-1" />
       {onSave && (
         <>
-          <p className="whitespace-nowrap text-[12px] leading-[16px] text-fg-2">
+          <p className="min-w-0 shrink truncate whitespace-nowrap text-[12px] leading-[16px] text-fg-2">
             {savedJustNow && saved ? `Saved just now · ${saved.by_name}`
               : saved ? `Last saved ${formatDateTime(saved.at)} · ${saved.by_name}` : 'Not saved from Settings yet'}
           </p>

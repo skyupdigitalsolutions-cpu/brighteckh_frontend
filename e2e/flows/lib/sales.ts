@@ -93,6 +93,20 @@ export async function pickOption(scope: Locator | Page, page: Page, label: strin
   await opt.click();
 }
 
+/** Chooses an option of a themed Select (the kit's dropdown; no native <select>): by its text, or by index. */
+export async function chooseOption(scope: Locator | Page, page: Page, label: string, option: string | RegExp | { index: number }) {
+  const box = scope.getByRole('combobox', { name: label, exact: true });
+  await box.click();
+  const list = page.getByRole('listbox');
+  await expect(list, `options of ${label}`).toBeVisible();
+  const opt = typeof option === 'object' && 'index' in option
+    ? list.getByRole('option').nth(option.index)
+    : list.getByRole('option').filter({ hasText: option });
+  await expect(opt, `option ${String(typeof option === 'object' && 'index' in option ? option.index : option)} in ${label}`).toHaveCount(1);
+  await opt.click();
+  await expect(list).toHaveCount(0);
+}
+
 /** Puts a tiny PNG into a (hidden) file input and waits for the write it triggers (POST /uploads, then any follow-up). */
 export async function attachPng(page: Page, input: Locator, name: string, waitFor: RegExp = /\/api\/uploads$/) {
   const done = page.waitForResponse((r) => waitFor.test(new URL(r.url()).pathname) && r.request().method() === 'POST');

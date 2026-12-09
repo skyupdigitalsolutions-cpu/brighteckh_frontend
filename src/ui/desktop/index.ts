@@ -23,3 +23,4 @@ export { Avatar, AvatarStack, initials } from './Avatar';
 export { PageHeader } from './PageHeader';
 export { LookupPicker, LookupRadioList, type LookupSource, type LookupQueryLike } from './LookupPicker';
 export { RequiredLabel, MissingFields, useRequired, isEmptyValue, type RequiredSpec } from '../forms/required';
+export { Select, optionsFromChildren, type SelectOption } from './Select';

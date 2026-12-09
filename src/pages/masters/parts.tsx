@@ -51,8 +51,8 @@ export function ApproverNotice({ noun, role, canApprove }: { noun: string; role:
   if (role === undefined) return null;
   if (!role) {
     return (
-      <InlineAlert tone="progress" title={`${noun[0].toUpperCase()}${noun.slice(1)} approval isn't set up yet`}>
-        A System Admin must choose who approves new {noun}s (Settings › Authorisers). Until then new {noun}s stay pending approval.
+      <InlineAlert tone="progress" title={`No approver is set for new ${noun}s yet`}>
+        A System Admin can set it in Settings › Authorisers. Until then new {noun}s are saved but stay pending approval.
       </InlineAlert>
     );
   }

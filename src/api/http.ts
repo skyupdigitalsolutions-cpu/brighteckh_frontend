@@ -103,17 +103,63 @@ http.interceptors.response.use(undefined, async (err: AxiosError) => {
   throw err;
 });
 
+/**
+ * Server text that must never reach a client: framework routing errors ("Cannot GET /api/customers?..."), validation
+ * errors that name a request property ("roles.property x should not exist"), URLs / API paths, stack frames, raw
+ * database errors and generic framework phrases. Anything matching is replaced by a plain sentence (by status).
+ */
+const TECHNICAL = [
+  /\bCannot (?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\b/i,
+  /https?:\/\//i,
+  /(?:^|[\s"'(])\/api\//i,
+  /\bshould not exist\b/i,
+  /^\s*[\w.]+\.property\b/i,
+  /\binternal server error\b/i,
+  /\bat\s+\S+\s+\(?[^\s)]+:\d+:\d+\)?/,
+  /\b[A-Z][A-Za-z]+(?:Exception|Error):/,
+  /\bstatusCode\b/,
+  /\b(?:relation|column|table|constraint)\s+"[^"]+"/i,
+  /\bviolates (?:not-null|check|foreign key|unique) constraint\b/i,
+  /\bsyntax error at or near\b/i,
+  /\b(?:ECONNREFUSED|ETIMEDOUT|ECONNRESET|EAI_AGAIN)\b/,
+  /\bunexpected token\b.*\bjson\b/i,
+];
+export const isTechnicalText = (t: string) => TECHNICAL.some((re) => re.test(t));
+
+/** Plain replacement for a technical / empty error, by HTTP status (and the raw text when it tells us the cause). */
+export function plainFailure(status: number | undefined, raw = ''): string {
+  if (/\bCannot (?:GET|POST|PUT|PATCH|DELETE)\b/i.test(raw)) {
+    return "This part of the app isn't available on the server yet. Please try again later; if it keeps happening, tell your System Admin the server may need updating.";
+  }
+  if (/should not exist/i.test(raw)) {
+    return "The server didn't recognise part of this form, so nothing was saved. Refresh the page and try again; if it keeps happening, tell your System Admin the server may need updating.";
+  }
+  if (status === 401) return 'Your session has ended. Please sign in again.';
+  if (status === 403) return "You don't have permission to do this. Ask your System Admin if you need access.";
+  if (status === 404) return "We couldn't find this record. It may have been removed; go back and try again.";
+  if (status === 408 || status === 504) return 'The server took too long to answer. Please try again.';
+  if (status === 413) return 'That file is too large to upload.';
+  if (status === 429) return 'Too many attempts. Please wait a few minutes and try again.';
+  if (status && status >= 500) return 'Something went wrong on the server. Please try again; if it keeps happening, tell your System Admin.';
+  return 'The request could not be completed. Please try again; if it keeps happening, tell your System Admin.';
+}
+
 /** NestJS error body is { statusCode, message: string | string[], error }; DB trigger text arrives in `message`. */
 export function apiErrorMessages(e: unknown): string[] {
   if (axios.isAxiosError(e)) {
     if (!e.response) return ["Can't reach the server. Check your connection, then try again."];
-    const m = (e.response.data as { message?: string | string[] } | undefined)?.message;
+    const status = e.response.status;
+    const data = e.response.data as { message?: unknown } | string | undefined;
+    const m = typeof data === 'object' && data ? data.message : undefined;
+    const raw = (Array.isArray(m) ? m.filter((x): x is string => typeof x === 'string') : typeof m === 'string' && m ? [m] : []);
+    // never show framework / stack / URL text; a 5xx's message is never meant for users
+    if (!raw.length || status >= 500 || raw.some(isTechnicalText)) return [plainFailure(status, raw.join(' '))];
     // shown to users: the server's developer phrasing ("BR08: ... -- ... (11C-07)") is cleaned for display only
-    if (Array.isArray(m)) return m.map(humanizeServerText);
-    if (typeof m === 'string' && m) return [humanizeServerText(m)];
-    return [`Request failed (${e.response.status})`];
+    const out = [...new Set(raw.map(humanizeServerText))];
+    return out.some(isTechnicalText) ? [plainFailure(status, raw.join(' '))] : out;
   }
-  return [e instanceof Error ? e.message : 'Something went wrong'];
+  if (e instanceof Error && e.message && !isTechnicalText(e.message) && !/^Request failed with status code/i.test(e.message)) return [e.message];
+  return ['Something went wrong. Please try again.'];
 }
 export const apiErrorText = (e: unknown) => apiErrorMessages(e).join(' · ');
 export const apiStatus = (e: unknown) => (axios.isAxiosError(e) ? e.response?.status : undefined);

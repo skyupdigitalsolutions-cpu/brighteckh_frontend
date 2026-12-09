@@ -43,7 +43,7 @@ import { IconAlertTriangle, IconFilePlus, IconLock, IconPlus, IconSend, IconShie
 import type { Job, Quote, RepairQuoteLineBody } from '../api';
 import { employeeSource, useCreateQuote, useJobProgress, useReleaseToSales, useReviseQuote } from '../api';
 import {
-  Badge, Button, ButtonLink, DateField, Drawer, FormErrors, GapNote, InlineAlert, LookupPicker, MissingFields, SelectField,
+  Badge, Button, ButtonLink, DateField, Drawer, FormErrors, GapNote, InlineAlert, LookupPicker, MissingFields, Select, SelectField,
   StatusPill, TextInput, cx, Ic, useRequired, useToast, type RequiredSpec,
 } from '../../../ui/desktop';
 import { apiErrorText } from '../../../api/http';
@@ -124,14 +124,15 @@ function BadgeSelect<V extends string>({ value, options, onChange, label }: { va
   return (
     <span className="relative inline-flex shrink-0 items-center gap-[6px] rounded-t-sm border border-st-neutral-bd bg-st-neutral-bg px-[8px] py-[3px] text-st-neutral-fg">
       <span className="h-[6px] w-[6px] shrink-0 rounded-full bg-current" aria-hidden />
-      <select
+<Select
         aria-label={label}
         value={value}
-        onChange={(e) => onChange(e.target.value as V)}
-        className="cursor-pointer appearance-none bg-transparent text-[11px] font-semibold leading-[14px] tracking-[0.44px] focus:outline-none"
-      >
-        {options.map((o) => <option key={o} value={o}>{enumLabel(o)}</option>)}
-      </select>
+        onChange={(v) => onChange(v as V)}
+        options={options.map((o) => ({ value: o, label: enumLabel(o), text: enumLabel(o) }))}
+        chevron={{ size: 12 }}
+        className="gap-[4px] rounded-[4px] focus-visible:ring-inside-brand"
+        valueClassName="text-[11px] font-semibold leading-[14px] tracking-[0.44px] text-st-neutral-fg"
+      />
     </span>
   );
 }

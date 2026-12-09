@@ -3,6 +3,10 @@
 //   - uncaught page errors, console errors, the error-boundary card, a blank #root, a redirect to /login;
 //   - an API call that failed (>= 400) — the screen asked for something the server refused or could not serve;
 //   - garbage in the visible text: "undefined", "NaN", "[object Object]", "Invalid Date", "null";
+//   - raw server / technical text a client must never read (RAW_ERROR): framework routing errors ("Cannot GET /api/…"),
+//     API paths and localhost URLs, validation text naming a request property ("… should not exist"), stack frames,
+//     database errors, "Internal server error", axios's "Request failed with status code …";
+//   - a browser-native <select> (its option list is drawn by the OS and ignores the dark theme: use the kit's Select);
 //   - layout (e2e/layout-check.ts): the page scrolling sideways, any element whose content overflows its box (outside a
 //     contained scroll region), and text drawn over other text.
 // Drawers: on each page it clicks the page's buttons (not the top nav, tabs, pagination or sign-out); every drawer that opens
@@ -15,6 +19,7 @@ import { expect, test, type Page } from '@playwright/test';
 import type { Role } from '../src/api/types';
 import { apiLogin, DEMO_LOGINS, pillsFor, seedSession } from './support';
 import { layoutIssues } from './layout-check';
+import { RAW_ERROR } from './raw-text';
 
 type Issue = { page: string; kind: string; detail: string };
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
@@ -150,7 +155,9 @@ async function inspect(page: Page, path: string, issues: Issue[], mobile: boolea
   const main = mobile ? root : (await page.locator('body').innerText().catch(() => ''));
   for (const line of main.split('\n')) {
     if (GARBAGE.test(line)) { issues.push({ page: path, kind: 'garbage text', detail: line.trim().slice(0, 200) }); }
+    if (RAW_ERROR.test(line)) { issues.push({ page: path, kind: 'raw error text', detail: line.trim().slice(0, 200) }); }
   }
+  for (const d of await nativeSelects(page, 'body')) issues.push({ page: path, kind: 'native select', detail: d });
   for (const l of await layoutIssues(page, null).catch(() => [])) issues.push({ page: path, kind: l.kind, detail: l.detail });
 }
 
@@ -214,11 +221,22 @@ async function inspectDrawer(page: Page, where: string, issues: Issue[]) {
   const text = await page.locator(DIALOG).first().innerText().catch(() => '');
   for (const line of text.split('\n')) {
     if (GARBAGE.test(line)) issues.push({ page: where, kind: 'garbage text', detail: line.trim().slice(0, 200) });
+    if (RAW_ERROR.test(line)) issues.push({ page: where, kind: 'raw error text', detail: line.trim().slice(0, 200) });
   }
+  for (const d of await nativeSelects(page, DIALOG)) issues.push({ page: where, kind: 'native select', detail: d });
   for (const l of await layoutIssues(page, DIALOG).catch(() => [])) issues.push({ page: where, kind: l.kind, detail: l.detail });
 }
 
-/** Pick the first option of the drawer's first picker (combobox) or select — local state only, nothing is saved. */
+/** Every native <select> inside the scope, described by its accessible name (none should exist: the kit's Select is themed). */
+async function nativeSelects(page: Page, scope: string): Promise<string[]> {
+  return page.locator(`${scope} select`).evaluateAll((els) => els.map((el) => {
+    const s = el as HTMLSelectElement;
+    const name = s.getAttribute('aria-label') || (s.id && document.querySelector(`label[for="${s.id}"]`)?.textContent) || s.name || '(unnamed)';
+    return `<select> "${name.trim()}"`;
+  })).catch(() => []);
+}
+
+/** Pick the first option of the drawer's first picker / select (both are role=combobox) — local state only, nothing is saved. */
 async function fillFirstPick(page: Page): Promise<boolean> {
   const d = page.locator(DIALOG).first();
   const combo = d.locator('[role="combobox"]').first();
@@ -231,11 +249,6 @@ async function fillFirstPick(page: Page): Promise<boolean> {
       return true;
     }
     await page.keyboard.press('Escape').catch(() => undefined); // closes the list; the drawer stays (the picker eats it)
-  }
-  const sel = d.locator('select').first();
-  if (await sel.count()) {
-    const value = await sel.evaluate((s) => Array.from((s as HTMLSelectElement).options).find((o) => o.value && !o.disabled)?.value ?? '').catch(() => '');
-    if (value) { await sel.selectOption(value).catch(() => undefined); await settle(page); return true; }
   }
   // a pick list drawn as rows (Register return: choose the order; Register supplier return: the PO, then the GRN)
   let picked = false;

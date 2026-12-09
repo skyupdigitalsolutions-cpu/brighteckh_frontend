@@ -9,7 +9,7 @@
 // restores the previous value afterwards (same pattern as the jest suites).
 import { expect, test } from '@playwright/test';
 import { apiAs, closeDb, closePanels, companyId, createUser, drawer, go, openPanel, RUN, sql, step } from './fx';
-import { pickOption } from './lib/sales';
+import { chooseOption, pickOption } from './lib/sales';
 
 test.afterAll(closeDb);
 
@@ -45,7 +45,7 @@ test('12 · Master data: inline new customer, duplicate review, approval, suppli
         await d.getByLabel('Mobile', { exact: true }).fill('9845012345');
         await d.getByLabel('Email', { exact: true }).fill(`onboard-${RUN.toLowerCase()}@example.com`);
         await d.getByLabel('Billing address', { exact: true }).fill('12 Industrial Layout, Peenya, Bengaluru');
-        await d.getByLabel('State', { exact: true }).selectOption('29');
+        await chooseOption(d, S, 'State', /^29 · /);
         await expect(d.getByTestId('duplicate-status')).toHaveText(/No existing customer matches/);
         await d.getByLabel('Duplicate review note', { exact: true }).fill('Searched name, phone and email: no existing customer');
         const res = S.waitForResponse((r) => r.url().endsWith('/api/customers') && r.request().method() === 'POST');
@@ -129,7 +129,7 @@ test('12 · Master data: inline new customer, duplicate review, approval, suppli
         await P.getByRole('button', { name: 'New item' }).click();
         const d = drawer(P, 'New item');
         await d.getByLabel('Standard name', { exact: true }).fill(itemName);
-        await d.getByLabel('Class (CC / SS / TT)', { exact: true }).selectOption({ index: 1 });
+        await chooseOption(d, P, 'Class (CC / SS / TT)', { index: 0 });
         await d.getByRole('radio', { name: 'Component' }).click();
         await d.getByRole('radio', { name: 'Stock', exact: true }).click();
         await d.getByLabel('Use case', { exact: true }).fill('Control panel interlock');

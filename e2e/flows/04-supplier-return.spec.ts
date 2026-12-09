@@ -17,6 +17,7 @@ import {
   RUN, apiAs, apiStep, closeDb, closePanels, createCustomer, createSupplier, createTeam, createUser, drawer, go, openPanel, rupees, sql, step,
 } from './fx';
 import { createItem, evidence, findOnPages, png, supplierPoWithGrn, uploadInputOf } from './lib/supplier-returns';
+import { chooseOption } from './lib/sales';
 
 test.afterAll(closeDb);
 
@@ -292,9 +293,8 @@ test('4 · Supplier return (BR-13): raise → stores → AP request → Finance 
       await p.getByRole('button', { name: `Request AP action · ${rupees(CREDIT)} left` }).click();
       const dlg = drawer(p, 'Request vendor credit');
       await expect(dlg.getByText(`remedy ${rupees(CREDIT)}`, { exact: false })).toBeVisible();
-      await dlg.getByLabel('Original supplier invoice').selectOption({
-        label: `SINV-${RUN} · total ${rupees(TOTAL)} · paid ${rupees(TOTAL)} · credited ${rupees(0)}`,
-      });
+      await chooseOption(dlg, p, 'Original supplier invoice',
+        `SINV-${RUN} · total ${rupees(TOTAL)} · paid ${rupees(TOTAL)} · credited ${rupees(0)}`);
       await expect(dlg.getByLabel('Amount (₹)')).not.toHaveValue('');
       await dlg.getByLabel('Amount (₹)').fill(rupeesInput(CREDIT));
       await dlg.getByRole('button', { name: 'Request AP action' }).click();

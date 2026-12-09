@@ -22,6 +22,7 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
+    // the technical detail goes to the console only: users never see error / stack text
     console.error('[ErrorBoundary]', error, info.componentStack);
   }
 
@@ -40,9 +41,6 @@ export class ErrorBoundary extends Component<Props, State> {
           <p className="text-[14px] leading-[20px] text-fg-2">
             Nothing was saved by the error itself. Reload to try again; if it keeps happening, tell the admin what you clicked.
           </p>
-          <code className="max-w-full break-words rounded-[8px] bg-subtle px-[8px] py-[4px] font-mono text-[12px] leading-[16px] text-fg-2">
-            {error.message || error.name}
-          </code>
           <div className="flex gap-[8px] pt-[4px]">
             <button type="button" onClick={() => window.location.reload()}
               className="inline-flex h-[40px] items-center gap-[6px] rounded-[12px] border border-line bg-surface px-[14px] text-[14px] font-medium text-fg">

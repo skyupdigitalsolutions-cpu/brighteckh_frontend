@@ -16,6 +16,7 @@ import {
   BottomSheet, Button, Card, cx, EmptyState, ErrorState, FormError, GapNote, InlineAlert, PriorityFlag, SkeletonCard, StatusBadge, TextArea,
 } from '../../ui/primitives';
 import { GatedAction } from '../../ui/mobile';
+import { Select } from '../../ui/desktop/Select';
 import { RequiredLabel, useRequired } from '../../ui/forms/required';
 import { qk, useInspectionReport, useJobMaterialRequests } from './data';
 import { JobFrame, useJobAction } from './JobFrame';
@@ -409,14 +410,17 @@ function ChangeRequestSheet({ jobId, request, open, onClose }: { jobId: string; 
   return (
     <BottomSheet open={open} onClose={onClose} title="Request a change">
       {request.lines.length > 1 && (
-        <select
+<Select
           aria-label="Line to change"
           value={lineId ?? ''}
-          onChange={(e) => setLineId(e.target.value)}
-          className="h-12 rounded-xl border border-line-strong bg-surface px-3 text-base"
-        >
-          {request.lines.map((l) => <option key={l.id} value={l.id}>…{l.item_bridge_id.slice(-8)} · {formatQty(l.quantity, l.uom_snapshot)}</option>)}
-        </select>
+          onChange={setLineId}
+          options={request.lines.map((l) => {
+            const t = `…${l.item_bridge_id.slice(-8)} · ${formatQty(l.quantity, l.uom_snapshot)}`;
+            return { value: l.id, label: t, text: t };
+          })}
+          className="h-12 w-full gap-2 rounded-xl border border-line-strong bg-surface px-3 focus-visible:ring-inside-brand"
+          valueClassName="text-base text-fg"
+        />
       )}
       {line && (
         <div className="flex flex-col gap-3 rounded-[10px] border border-line p-4">
