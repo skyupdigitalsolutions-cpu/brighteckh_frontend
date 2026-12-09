@@ -90,6 +90,7 @@ export function CustomersPage() {
         onClose={() => setCreating(false)}
         approverRole={cfg?.customer_approver_role}
         onSaved={(c) => { toast({ tone: 'success', title: `${c.customer_code} saved`, body: 'It now waits for approval.' }); setStatus('PENDING_APPROVAL'); setOpenId(c.id); }}
+        onUseExisting={(d) => setOpenId(d.id)}
       />
       <CustomerDetail id={openId} onClose={() => setOpenId(null)} />
     </>

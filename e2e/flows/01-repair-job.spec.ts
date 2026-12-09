@@ -3,11 +3,11 @@
 // UI handoffs: JIN → group → expand → unit photo + verify (Job ID) → assign engineer · engineer custody → inspection session
 // → report (+photo) · Purchase accepts · Sales sends the released quote · Purchase allocates / verifies / authorises /
 // rechecks / releases · PO create → release → acknowledge · Stores GRN → line photo → post · engineer acknowledges issued
-// parts → repair session → repair report → test cycle PASS → handoff · Purchase releases for dispatch · Finance reads the
-// tax invoice (₹ figures).
+// parts → repair session → repair report → test cycle PASS → handoff · Purchase releases for dispatch → Dispatch screen:
+// batch → dispatch (challan) → print challan → proof of delivery · Finance: Repair invoices queue → preview → issue tax invoice
+// (₹ figures) → print 3 copies → record payment → invoice PAID, job CLOSED.
 // API fast-forwards (no UI in the listed flow, or [connective] steps): material request, stock check / RFQ / offer / quote /
-// release to Sales, customer response + authority, post-GRN re-authorise / recheck / release / reserve / issue, and the
-// BR-08 dispatch batch + challan + tax invoice (no repair-dispatch or repair-invoice screen: annotated gaps).
+// release to Sales, customer response + authority, post-GRN re-authorise / recheck / release / reserve / issue.
 import { expect, test } from '@playwright/test';
 import {
   RUN, apiAs, apiStep, closeDb, closePanels, createCustomer, createSupplier, createTeam, drawer, go, openPanel, rupees,
@@ -36,7 +36,6 @@ const TOTAL_PAISE = SUB_PAISE + 2 * CGST_PAISE;
 const NO_REPORT_YET = /^GET \/api\/jobs\/[0-9a-f-]{36}\/inspection-report -> 404$/;
 // RepairReportPage.tsx:34 reads GET /jobs/:id/repair-report the same way (404 -> null = not submitted yet).
 const NO_REPAIR_REPORT_YET = /^GET \/api\/jobs\/[0-9a-f-]{36}\/repair-report -> 404$/;
-const gap = (description: string) => test.info().annotations.push({ type: 'gap', description });
 
 test('1 · Repair job: intake → inspect → authorise → PO → receive → repair/test → dispatch → invoice',
   { annotation: { type: 'roles', description: 'PURCHASE,ENGINEER,SALES,STORES_QUALITY,FINANCE' } },
@@ -364,55 +363,89 @@ test('1 · Repair job: intake → inspect → authorise → PO → receive → r
       await expect(P.getByText(/^Released \d/)).toBeVisible();
     });
 
-    // ================================================================== BR-08 dispatch → invoice
-    await apiStep(t.purchase, 'dispatch batch + Job Work challan (no repair dispatch screen)', async () => {
-      gap('No UI for the BR-08 repair dispatch batch / delivery challan: the frontend never calls /api/dispatch-batches '
-        + '(only src/api/schema.d.ts:1702) and the Repair & test tab stops at dispatch release ("Dispatch, challan and '
-        + 'invoice are BR-08 (Figma: not in scope)", src/pages/purchase/jobtabs/RepairTestTab.tsx:16).');
-      const b = await apiAs(t.purchase, 'POST', '/dispatch-batches', {
-        customer_id: cust.id, carrier_name: 'Flow Carrier', destination_address: 'Flow customer site', job_ids: [s.job],
-      });
-      const d = await apiAs(t.purchase, 'POST', `/dispatch-batches/${b.id}/dispatch`, { carrier_reference: `AWB-RJ-${RUN}` });
-      expect(d.batch.batch_status).toBe('DISPATCHED');
-      expect(d.delivery_challan.challan_type).toBe('JOB_WORK');
+    // ================================================================== BR-08 dispatch → POD → invoice → payment → CLOSED (UI, 9 Dec 2026)
+    await step(pur, 'goes from Repair & test to Dispatch and creates a batch for the released job', async () => {
+      await P.getByRole('link', { name: 'Go to dispatch' }).click();
+      await expect(P).toHaveURL(/\/p\/dispatch$/);
+      const row = P.getByRole('row').filter({ hasText: s.jobNumber });
+      await expect(row).toHaveCount(1);
+      await row.getByRole('checkbox', { name: `Select ${s.jobNumber}` }).check();
+      await P.getByRole('button', { name: /^Create batch · 1 job$/ }).click();
+      const d = drawer(P, 'Create dispatch batch');
+      await d.getByLabel(/^Carrier/).first().fill('Flow Carrier');
+      const dest = d.getByLabel(/^Destination address/);
+      if (!(await dest.inputValue())) await dest.fill('Flow customer site');
+      await d.getByRole('button', { name: 'Create batch' }).click();
+      await expect(P).toHaveURL(/\/p\/dispatch\/[0-9a-f-]{36}$/);
+      s.batch = P.url().split('/').pop()!;
     });
 
-    await apiStep(t.finance, 'issues the repair tax invoice (no repair invoice screen)', async () => {
-      gap('No UI to preview / issue a repair (BR-08) tax invoice: Finance "Product invoices" lists BR-11 sales orders only '
-        + '(src/pages/supply/outward/invoice/InvoiceQueuePage.tsx:100 links /f/invoices/preview/<sales_order_id>); nothing '
-        + 'calls POST /api/invoices/preview or POST /api/invoices with job_ids.');
-      const inv = await apiAs(t.finance, 'POST', '/invoices', { job_ids: [s.job] });
-      expect(inv).toMatchObject({
-        tax_regime: 'INTRA_STATE', invoice_status: 'ISSUED', sub_total_paise: String(SUB_PAISE), cgst_paise: String(CGST_PAISE),
-        sgst_paise: String(CGST_PAISE), igst_paise: '0', total_paise: String(TOTAL_PAISE),
-      });
-      s.invoice = inv.id; s.invoiceNumber = inv.invoice_number;
+    await step(pur, 'dispatches the batch: the Job Work delivery challan is issued', async () => {
+      await P.getByRole('button', { name: 'Dispatch', exact: true }).click();
+      const d = drawer(P, 'Dispatch batch');
+      await d.getByLabel(/^Carrier reference/).fill(`AWB-RJ-${RUN}`);
+      await d.getByRole('button', { name: 'Dispatch and issue challan' }).click();
+      await expect(P.getByRole('heading', { level: 1 })).toHaveText(/\/NA\/\d{4}-\d{2}$/);
+      s.challan = (await P.getByRole('heading', { level: 1 }).textContent())!.trim();
+      await P.getByRole('link', { name: 'Print challan' }).click();
+      await expect(P.getByRole('heading', { name: 'DELIVERY CHALLAN' })).toBeVisible();
+      await expect(P.getByText(s.jobNumber).first()).toBeVisible();
+      await P.goBack();
     });
 
-    await step(fin, 'opens the repair invoice and reads the ₹ totals', async () => {
-      await go(fin, `/f/invoices/${s.invoice}`);
-      await expect(F.getByRole('heading', { level: 1 })).toHaveText(s.invoiceNumber);
-      await expect(F.getByText(cust.customer_name)).toBeVisible();
-      await expect(totalValue(F, 'Taxable value')).toHaveText(rupees(SUB_PAISE)); // ₹12,450.00
-      await expect(totalValue(F, /^CGST/)).toHaveText(rupees(CGST_PAISE)); // ₹1,120.50
-      await expect(totalValue(F, /^SGST/)).toHaveText(rupees(CGST_PAISE));
-      await expect(totalValue(F, 'Invoice total')).toHaveText(rupees(TOTAL_PAISE)); // ₹14,691.00
-      const shownLines = await F.getByText('Drive repair and load test').count();
-      if (shownLines === 0) {
-        gap('The invoice page (FI2) renders only BR-11 sales_lines, so a repair invoice shows an empty line table: '
-          + 'src/pages/supply/outward/invoice/InvoiceDetailPage.tsx:67 maps inv.sales_lines; the repair lines are in inv.lines.');
-      }
+    await step(pur, 'records proof of delivery', async () => {
+      await P.getByRole('button', { name: 'Record delivery' }).click();
+      const d = drawer(P, 'Record proof of delivery');
+      await d.getByLabel(/^Received by/).fill('Customer stores');
+      await d.getByRole('button', { name: 'Record delivery' }).click();
+      await expect(P.getByText('Customer stores')).toBeVisible();
+    });
+
+    await step(fin, 'sees the batch in Repair invoices, previews and issues the tax invoice', async () => {
+      await go(fin, '/f/repair-invoices');
+      const row = F.getByRole('row').filter({ hasText: s.challan });
+      await expect(row).toHaveCount(1);
+      await expect(row).toContainText('Tax invoice');
+      await row.click();
+      await expect(totalValue(F, 'Taxable value')).toHaveText(rupees(SUB_PAISE));
+      await expect(totalValue(F, /^CGST/)).toHaveText(rupees(CGST_PAISE));
+      await expect(totalValue(F, 'Invoice total')).toHaveText(rupees(TOTAL_PAISE));
+      await F.getByRole('button', { name: 'Issue invoice' }).click();
+      await expect(F).toHaveURL(/\/f\/repair-invoices\/[0-9a-f-]{36}$/);
+      s.invoice = F.url().split('/').pop()!;
+      s.invoiceNumber = (await F.getByRole('heading', { level: 1 }).textContent())!.trim();
+      await expect(F.getByText('Drive repair and load test').first()).toBeVisible();
+      await expect(totalValue(F, 'Invoice total')).toHaveText(rupees(TOTAL_PAISE));
+    });
+
+    await step(fin, 'prints the invoice (3 copies)', async () => {
+      await F.getByRole('link', { name: 'Print' }).click();
+      await expect(F.getByRole('heading', { name: 'TAX INVOICE', exact: true })).toHaveCount(3);
+      await F.goBack();
+    });
+
+    await step(fin, 'records the full payment against the invoice: invoice PAID, job CLOSED', async () => {
+      await F.getByRole('button', { name: 'Record payment' }).click();
+      const d = drawer(F, 'Record receipt');
+      await expect(d.getByLabel(/^Amount received/)).toHaveValue(/^\d+\.\d{2}$/);
+      await d.getByRole('combobox', { name: /^Payment mode/ }).click();
+      await F.getByRole('listbox').getByRole('option', { name: 'NEFT', exact: true }).click();
+      await d.getByLabel(/^Bank \/ UTR/).fill(`UTR-RJ-${RUN}`);
+      await d.getByRole('button', { name: 'Record receipt' }).click();
+      await expect.poll(async () => (await sql<{ st: string }>(`SELECT invoice_status AS st FROM br08_invoices WHERE id=$1`, [s.invoice]))[0].st).toBe('PAID');
+      await expect(F.getByRole('button', { name: 'Record payment' })).toHaveCount(0); // no balance left
+      await expect.poll(async () => (await sql<{ status: string }>(`SELECT status FROM service_jobs WHERE id=$1`, [s.job]))[0].status).toBe('CLOSED');
     });
 
     await step(eng, 'boundary: the engineer cannot open the invoice', async () => {
-      await go(eng, `/f/invoices/${s.invoice}`);
+      await go(eng, `/f/repair-invoices/${s.invoice}`);
       await expect(E).not.toHaveURL(/\/f\//);
       await expect(E.getByText('Invoice total')).toHaveCount(0);
       await expect(E.getByText(rupees(TOTAL_PAISE))).toHaveCount(0);
     });
 
     await step(sal, 'boundary: Sales cannot open the Finance invoice screen', async () => {
-      await go(sal, `/f/invoices/${s.invoice}`);
+      await go(sal, `/f/repair-invoices/${s.invoice}`);
       await expect(S).not.toHaveURL(/\/f\//);
       await expect(S.getByText('Invoice total')).toHaveCount(0);
     });

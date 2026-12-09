@@ -40,7 +40,7 @@ import {
   quoteRef, supplyGate, useItemsByIds, useOrderContext, type Item, type Role,
 } from './data';
 import { AttachAuthorisationDrawer, CancelDraftDrawer, ChangeRequestDrawer } from './SharedDrawers';
-import { DecideChangeDrawer, PaymentTermsDrawer, ReleaseDrawer, ReserveDrawer, SourcingDrawer, VerifyDrawer } from './PurchaseDrawers';
+import { DecideChangeDrawer, PaymentTermsDrawer, ReleaseDrawer, ReserveDrawer, ShortCloseDrawer, SourcingDrawer, VerifyDrawer } from './PurchaseDrawers';
 import {
   Bar, Card, Dash, H2, H3, KVBox, LockedNote, MetaItem, MiniHead, MiniRow, Muted, OpenQuestion, OrderFacts, PipelineLine,
   ReasonStrip, StateBadge, TId, TNum, TStrong, TText, Td, Th,
@@ -49,7 +49,7 @@ import {
 type Banner = { tone: 'success' | 'progress'; title: string; body: string } | null;
 type DrawerState =
   | { kind: 'attach' } | { kind: 'cancel' } | { kind: 'change' } | { kind: 'verify' } | { kind: 'terms' }
-  | { kind: 'reserve'; line: OrderLine } | { kind: 'release'; line: OrderLine } | { kind: 'source'; line: OrderLine; qty: number }
+  | { kind: 'reserve'; line: OrderLine } | { kind: 'release'; line: OrderLine } | { kind: 'shortclose'; line: OrderLine } | { kind: 'source'; line: OrderLine; qty: number }
   | { kind: 'decide'; request: ChangeRequest } | null;
 
 export function OrderDetailPage({ role }: { role: Role }) {
@@ -127,6 +127,10 @@ function OrderView({ order, role }: { order: OrderDetail; role: Role }) {
             open={drawer?.kind === 'reserve'} onClose={() => setDrawer(null)} order={order} items={items}
             line={drawer?.kind === 'reserve' ? drawer.line : null} onDone={done}
             onSource={(line, qty) => setDrawer({ kind: 'source', line, qty })}
+          />
+          <ShortCloseDrawer
+            open={drawer?.kind === 'shortclose'} onClose={() => setDrawer(null)} order={order} items={items}
+            line={drawer?.kind === 'shortclose' ? drawer.line : null} onDone={done}
           />
           <ReleaseDrawer
             open={drawer?.kind === 'release'} onClose={() => setDrawer(null)} order={order} items={items}
@@ -274,6 +278,9 @@ function PipelineLayout({ order, role, items, customer, open, onBanner }: {
       <>
         {confirmed.length > 0 && <Button kind="ghost" icon={<Ic icon={IconX} size={18} />} onClick={() => open({ kind: 'release', line: l })}>Release</Button>}
         {pending > 0 && <Button kind="ghost" icon={<Ic icon={IconStack2} size={18} />} onClick={() => open({ kind: 'reserve', line: l })}>Reserve</Button>}
+        {['VERIFIED', 'PART_DELIVERED'].includes(order.status) && num(l.outstanding_delivery_qty) > 0 && confirmed.length === 0 && (
+          <Button kind="ghost" data-testid="short-close" onClick={() => open({ kind: 'shortclose', line: l })}>Short-close</Button>
+        )}
       </>
     );
   };

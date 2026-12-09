@@ -13,6 +13,7 @@ import { JobCardMobile, MobilePage } from '../../ui/mobile';
 import { UserMenuMobile } from '../../layout/UserMenu';
 import { qk } from './data';
 import { ReturnsEntryCard } from './returns/ReturnsEntryCard';
+import { WarrantyEntryCard } from './warranty/WarrantyPages';
 
 type MyJob = components['schemas']['MyJobRow'];
 const PRIORITY_RANK = { CRITICAL: 0, URGENT: 1, NORMAL: 2 } as const;
@@ -54,6 +55,7 @@ export function MyJobsPage() {
   return (
     <MobilePage title="My jobs" trailing={<UserMenuMobile />}>
       <ReturnsEntryCard />
+      <WarrantyEntryCard />
       {hardError ? (
         <ErrorState title="Couldn't load your jobs" onRetry={retry} />
       ) : loading ? (

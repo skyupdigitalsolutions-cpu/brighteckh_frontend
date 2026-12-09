@@ -163,6 +163,8 @@ export const supplyApi = {
   reserve: (lineId: string, qty: number, idempotencyKey: string) =>
     post<Schemas['ReservationResult']>(`/sales-order-lines/${lineId}/reservations`, { qty }, { 'Idempotency-Key': idempotencyKey }),
   releaseReservation: (reservationId: string) => post<Reservation>(`/sales-reservations/${reservationId}/release`),
+  /** 039: Purchase closes the undelivered balance of a line (reason required); the order can then close on what was delivered. */
+  shortCloseLine: (lineId: string, reason: string) => post<OrderDetail>(`/sales-order-lines/${lineId}/short-close`, { reason }),
   authoriseSourcing: (lineId: string, b: SourcingBody) => post<SourcingAuthorisation>(`/sales-order-lines/${lineId}/sourcing-authorisations`, b),
   cancelSourcing: (id: string) => post<SourcingAuthorisation>(`/sales-sourcing-authorisations/${id}/cancel`),
   raiseSalesOrderPo: (orderId: string, b: SalesOrderPoBody) => post<Schemas['PurchaseOrderDetail']>(`/sales-orders/${orderId}/purchase-orders`, b),

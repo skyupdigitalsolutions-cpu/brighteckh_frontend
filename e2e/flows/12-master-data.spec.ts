@@ -31,6 +31,8 @@ test('12 · Master data: inline new customer, duplicate review, approval, suppli
     const supName = `Flow Spares Traders ${RUN}`;
     const itemName = `Flow onboarding relay ${RUN}`;
     let custCode = '';
+    // 040: a phone number belongs to one customer per company, so the run uses its own number
+    const custMobile = `9${String(Date.now()).slice(-9)}`;
 
     try {
       await step(sales, 'New enquiry › + New customer: saved as pending, enquiry kept, picker does not offer it yet', async () => {
@@ -42,7 +44,7 @@ test('12 · Master data: inline new customer, duplicate review, approval, suppli
         const d = drawer(S, 'New customer');
         await expect(d.getByRole('button', { name: 'Save customer' })).toBeDisabled();
         await d.getByLabel('Customer name', { exact: true }).fill(custName);
-        await d.getByLabel('Mobile', { exact: true }).fill('9845012345');
+        await d.getByLabel('Mobile', { exact: true }).fill(custMobile);
         await d.getByLabel('Email', { exact: true }).fill(`onboard-${RUN.toLowerCase()}@example.com`);
         await d.getByLabel('Billing address', { exact: true }).fill('12 Industrial Layout, Peenya, Bengaluru');
         await chooseOption(d, S, 'State', /^29 · /);
@@ -88,6 +90,20 @@ test('12 · Master data: inline new customer, duplicate review, approval, suppli
         await d.getByRole('button', { name: 'Approve', exact: true }).click();
         await d.getByRole('button', { name: 'Approve customer' }).click();
         await expect(d.getByText('Approved', { exact: true }).first()).toBeVisible();
+      });
+
+      await step(sales, '040 · New customer with the same phone: blocked; "Use this customer" opens the existing record', async () => {
+        await go(sales, '/s/customers');
+        await S.getByRole('button', { name: 'New customer' }).click();
+        const d = drawer(S, 'New customer');
+        await d.getByLabel('Customer name', { exact: true }).fill(`Different Name Works ${RUN}`);
+        await d.getByLabel('WhatsApp', { exact: true }).fill(`+91 ${custMobile}`);
+        const review = d.getByTestId('duplicate-review');
+        await expect(review).toContainText(/This phone number already belongs to CUST-/);
+        await expect(d.getByRole('button', { name: 'Save customer' })).toBeDisabled();
+        await review.getByTestId('use-existing').first().click();
+        await expect(drawer(S, 'New customer')).toHaveCount(0);
+        await expect(drawer(S, custName)).toBeVisible();
       });
 
       await step(sales, 'New enquiry: the approved customer can now be picked', async () => {

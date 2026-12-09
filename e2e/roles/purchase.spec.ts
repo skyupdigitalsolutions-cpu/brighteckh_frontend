@@ -3,6 +3,7 @@ import { roleSmoke } from '../role-smoke';
 
 roleSmoke('PURCHASE', [
   { path: '/p/returns/supplier', label: 'Returns · Supplier returns (BR-13)' },
+  { path: '/p/dispatch/batches', label: 'Dispatch · Batches (BR-08)' },
   { path: '/p/supply/orders', label: 'Sales & Supply · Orders' },
   { path: '/p/supply/outwards', label: 'Sales & Supply · Outwards' },
 ]);

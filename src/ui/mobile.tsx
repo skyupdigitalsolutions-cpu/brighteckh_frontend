@@ -8,6 +8,7 @@ import {
 } from '@tabler/icons-react';
 import { useAuth } from '../auth/AuthProvider';
 import { formatDuration } from '../lib/format';
+import { NotificationBell } from '../layout/NotificationBell';
 import { Button, cx } from './primitives';
 
 // ---------------------------------------------------------------- App bar
@@ -31,6 +32,8 @@ export function AppBarMobile({ title, back, trailing }: { title: string; back?: 
       <span className="rounded bg-company-accent px-2 py-1 font-mono text-[13px] font-medium leading-[18px]" title="Company (from your login)">
         {companyCode ?? '…'}
       </span>
+      {/* In-app alerts (migration 042): every engineer screen uses this bar. */}
+      <NotificationBell variant="mobile" />
       {trailing}
     </header>
   );

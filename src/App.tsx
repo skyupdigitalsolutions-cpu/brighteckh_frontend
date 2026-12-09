@@ -50,6 +50,10 @@ import { TestPage } from './pages/engineer/TestPage';
 import { HandoffPage } from './pages/engineer/HandoffPage';
 import { ReturnsWorklistPage } from './pages/engineer/returns/ReturnsWorklistPage';
 import { InspectReturnPage, SupplierOpinionPage } from './pages/engineer/returns/ReturnActionPages';
+// BR-08 dispatch / repair invoicing / receipts + BR-09 warranty (kit build, 9 Dec 2026).
+import { FinanceBillingRoutes, PurchaseDispatchRoutes } from './pages/billing/routes';
+import { FinanceWarrantyRoutes, PurchaseWarrantyRoutes, SalesWarrantyRoutes } from './pages/support/routes';
+import { WarrantyAssessmentPage, WarrantyWorklistPage } from './pages/engineer/warranty/WarrantyPages';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -87,6 +91,9 @@ export function App() {
               <Route path="returns" element={<ReturnsWorklistPage />} />
               <Route path="returns/inspect/:caseId/:lineId" element={<InspectReturnPage />} />
               <Route path="returns/opinion/:caseId/:lineId" element={<SupplierOpinionPage />} />
+              {/* BR-09 warranty technical assessment (kit build). */}
+              <Route path="warranty" element={<WarrantyWorklistPage />} />
+              <Route path="warranty/:caseId/:jobId" element={<WarrantyAssessmentPage />} />
               <Route path=":jobId" element={<JobDetailPage />} />
               <Route path=":jobId/inspect" element={<InspectPage />} />
               <Route path=":jobId/report" element={<InspectionReportPage />} />
@@ -127,6 +134,9 @@ export function App() {
                   {PurchaseSupplierReturnRoutes}
                   {PurchaseReturnDetail}
                 </Route>
+                {/* BR-08 dispatch + BR-09 warranty cases (kit build). */}
+                {PurchaseDispatchRoutes}
+                {PurchaseWarrantyRoutes}
                 <Route path="sourcing">{SourcingRoutes}</Route>
                 <Route path="rfqs">{RfqRoutes}</Route>
                 <Route path="quotes">{QuotesRoutes}</Route>
@@ -152,6 +162,8 @@ export function App() {
                 {SalesReturnRoutes}
                 {/* Customer master (036; kit build). */}
                 {SalesMasterDataRoutes}
+                {/* BR-09 warranty cases (kit build). */}
+                {SalesWarrantyRoutes}
                 <Route path="*" element={<NotBuiltPage />} />
               </Route>
             </Route>
@@ -194,6 +206,9 @@ export function App() {
                 {FinanceSupplierApRoutes}
                 {/* HSN codes + customer / supplier masters (036; kit build). */}
                 {FinanceMasterDataRoutes}
+                {/* BR-08 repair invoices, receipts, credit notes + BR-09 warranty (kit build). */}
+                {FinanceBillingRoutes}
+                {FinanceWarrantyRoutes}
                 <Route path="*" element={<NotBuiltPage />} />
               </Route>
             </Route>

@@ -149,6 +149,14 @@ const supplierAck: Map<S<'SupplierReturnLineView'>['ack_status']> = { NONE: 'neu
 const supplierDispute: Map<S<'Br13DisputesRow'>['status']> = { OPEN: 'blocked', RESOLVED: 'success' };
 const supplierAp: Map<S<'SupplierApInboxRow'>['status']> = { REQUESTED: 'progress', POSTED: 'success' };
 
+// BR-08 dispatch batch stage (derived by GET /dispatch-batches) + BR-09 support cases (kit build, 9 Dec 2026).
+const dispatchStage: Record<'DRAFT' | 'DISPATCHED' | 'DELIVERED', Tone> = { DRAFT: 'neutral', DISPATCHED: 'progress', DELIVERED: 'success' };
+const supportCase: Map<S<'CaseDetail'>['case_status']> = {
+  REGISTERED: 'neutral', UNDER_REVIEW: 'progress', DECIDED: 'progress', ON_HOLD: 'blocked', CANCELLED: 'blocked', CLOSED: 'success',
+};
+const warranty: Map<S<'CaseDetail'>['warranty_status']> = { IN_WARRANTY: 'success', OUT_OF_WARRANTY: 'blocked', UNKNOWN: 'neutral' };
+const cnRequest: Map<S<'Br09CreditNoteRequestsRow'>['request_status']> = { REQUESTED: 'progress', FULFILLED: 'success', DECLINED: 'blocked' };
+
 export const TONES = {
   job, assignment, route, session, inspectionReport, reportVersion, outcome, materialRequest, changeRequest,
   itemStatus, repairReport, testResult, issue, slaState, reviewDecision, materialReturn, consumption,
@@ -156,7 +164,7 @@ export const TONES = {
   supplyEnquiry, supplyQuoteStage, supplyRevision, supplyResponse, supplyOrder, supplyAuthorisation, supplyReservation, supplyChange,
   supplyOutward, supplyOutwardLine, supplyDelivery, invoiceReadiness, invoiceStatus, stockMovement, journalStatus, locationRole,
   quarantineHold, returnCase, returnLine, returnReceipt, returnReceiptLine, replacementOutward, approval, supplierReturn,
-  supplierReturnLine, supplierOutward, supplierAck, supplierDispute, supplierAp,
+  supplierReturnLine, supplierOutward, supplierAck, supplierDispute, supplierAp, dispatchStage, supportCase, warranty, cnRequest,
 } as const;
 export type ToneDomain = keyof typeof TONES;
 

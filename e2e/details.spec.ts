@@ -30,6 +30,16 @@ const CASES: Case[] = [
   // BR-11 sales order — Purchase and Sales
   { name: 'Sales order (Purchase)', role: 'PURCHASE', list: '/sales-supply/orders?page_size=1', to: (r) => `/p/supply/orders/${r.id}` },
   { name: 'Sales order (Sales)', role: 'SALES', list: '/sales-supply/orders?page_size=1', to: (r) => `/s/orders/${r.id}` },
+  // BR-08 dispatch batch / challan (Purchase), repair invoice + print, receipt (Finance)
+  { name: 'Dispatch batch (Purchase)', role: 'PURCHASE', list: '/dispatch-batches?page_size=1', to: (r) => `/p/dispatch/${r.id}` },
+  { name: 'Delivery challan print (Purchase)', role: 'PURCHASE', list: '/dispatch-batches?stage=DISPATCHED,DELIVERED&page_size=1', to: (r) => `/p/dispatch/${r.id}/challan` },
+  { name: 'Repair invoice (Finance)', role: 'FINANCE', list: '/invoice-register?invoice_type=REPAIR&page_size=1', to: (r) => `/f/repair-invoices/${r.id}` },
+  { name: 'Repair invoice print (Finance)', role: 'FINANCE', list: '/invoice-register?invoice_type=REPAIR&page_size=1', to: (r) => `/f/repair-invoices/${r.id}/print` },
+  { name: 'Receipt (Finance)', role: 'FINANCE', list: '/payments?page_size=1', to: (r) => `/f/receipts/${r.id}` },
+  // BR-09 warranty case on the three desks
+  { name: 'Warranty case (Sales)', role: 'SALES', list: '/support-desk/cases?page_size=1', to: (r) => `/s/warranty/${r.id}` },
+  { name: 'Warranty case (Purchase)', role: 'PURCHASE', list: '/support-desk/cases?page_size=1', to: (r) => `/p/warranty/${r.id}` },
+  { name: 'Warranty case (Finance)', role: 'FINANCE', list: '/support-desk/cases?page_size=1', to: (r) => `/f/warranty/${r.id}` },
   // BR-02 job + inward receipt (Purchase job workspace)
   { name: 'Job workspace (Purchase)', role: 'PURCHASE', list: '/jobs?page_size=1', to: (r) => `/p/jobs/${r.id}` },
   { name: 'Inward receipt (Purchase)', role: 'PURCHASE', list: '/inward-receipts?page_size=1', to: (r) => `/p/inward/${r.id}` },

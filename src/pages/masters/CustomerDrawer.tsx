@@ -13,6 +13,7 @@ import { DuplicateReview } from './DuplicateReview';
 import { useDuplicateCheck } from './useDuplicateCheck';
 import {
   EMAIL_RE, GSTIN_RE, GST_STATES, PAN_RE, PHONE_RE, duplicateOf, mdApi, useMdMutation, type Customer, type CustomerBody,
+  type DuplicateMatch,
 } from './api';
 
 type Form = {
@@ -43,19 +44,24 @@ function formatErrors(f: Form): Partial<Record<keyof Form, string>> {
   return e;
 }
 
-export function CustomerDrawer({ open, onClose, existing, onSaved, approverRole }: {
+export function CustomerDrawer({ open, onClose, existing, onSaved, approverRole, onUseExisting }: {
   open: boolean; onClose: () => void; existing?: Customer | null; onSaved?: (c: Customer) => void;
+  /** Returning customer: the user picked an existing match instead of creating a duplicate (drawer closes). */
+  onUseExisting?: (m: DuplicateMatch) => void;
   /** Configured approver role (null = approval not set up), for the note under the title. */
   approverRole?: string | null;
 }) {
   // Remount the form per open / record so it starts from the right values.
   if (!open) return null;
-  return <CustomerForm key={existing?.id ?? 'new'} onClose={onClose} existing={existing ?? null} onSaved={onSaved} approverRole={approverRole} />;
+  return <CustomerForm key={existing?.id ?? 'new'} onClose={onClose} existing={existing ?? null} onSaved={onSaved} approverRole={approverRole}
+    onUseExisting={onUseExisting} />;
 }
 
-function CustomerForm({ onClose, existing, onSaved, approverRole }: {
+function CustomerForm({ onClose, existing, onSaved, approverRole, onUseExisting }: {
   onClose: () => void; existing: Customer | null; onSaved?: (c: Customer) => void; approverRole?: string | null;
+  onUseExisting?: (m: DuplicateMatch) => void;
 }) {
+  const use = !existing && onUseExisting ? (d: DuplicateMatch) => { onUseExisting(d); onClose(); } : undefined;
   const [f, setF] = useState<Form>(existing ? fromCustomer(existing) : EMPTY);
   const [confirmed, setConfirmed] = useState(false);
   const set = (k: keyof Form) => (v: string) => setF((x) => ({ ...x, [k]: v }));
@@ -169,7 +175,7 @@ function CustomerForm({ onClose, existing, onSaved, approverRole }: {
         <TextInput label="PAN" mono value={f.pan} maxLength={10} onChange={(e) => set('pan')(e.target.value.toUpperCase())} error={fmt.pan} />
         <NumberInput label="Credit days" value={f.credit_days} onChange={(e) => set('credit_days')(e.target.value)} error={fmt.credit_days} helper="Invoice due date = invoice date + these days" />
       </FieldRow>
-      <DuplicateReview noun="customer" matches={dup.matches} checking={dup.checking} confirmed={confirmed} onConfirm={setConfirmed} />
+      <DuplicateReview noun="customer" matches={dup.matches} checking={dup.checking} confirmed={confirmed} onConfirm={setConfirmed} onUse={use} />
       {req.error('confirm') && <p className="text-[12px] leading-[16px] text-st-blocked-fg">Tick the box to confirm this is a different customer</p>}
       <TextAreaField
         label="Duplicate review note"
@@ -181,7 +187,7 @@ function CustomerForm({ onClose, existing, onSaved, approverRole }: {
         {...req.bind('duplicate_review_note')}
       />
       {serverDup && !dup.matches.length && (
-        <DuplicateReview noun="customer" matches={serverDup.matches} checking={false} confirmed={confirmed} onConfirm={setConfirmed} />
+        <DuplicateReview noun="customer" matches={serverDup.matches} checking={false} confirmed={confirmed} onConfirm={setConfirmed} onUse={use} />
       )}
       <FormErrors error={m.error} title="The customer wasn't saved" />
     </Drawer>

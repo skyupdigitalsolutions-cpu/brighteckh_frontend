@@ -169,6 +169,9 @@ export const purchaseApi = {
   job: (id: string) => get<Job>(`/jobs/${id}`),
   jobProgress: (id: string) => get<JobProgress>(`/jobs/${id}/progress`),
   assignEngineer: (jobId: string, b: AssignEngineerBody) => post<JobAssignment>(`/jobs/${jobId}/assign`, b),
+  /** 041: hold (reason) / resume / cancel (reason, terminal). PURCHASE only. */
+  jobStatus: (jobId: string, action: 'hold' | 'resume' | 'cancel', reason?: string) =>
+    post<{ id: string; status: string }>(`/jobs/${jobId}/${action}`, action === 'resume' ? {} : { reason }),
   overview: () => get<PurchaseOverview>('/overview/purchase'),
 
   // BR-04
@@ -403,6 +406,15 @@ export function useAssignEngineer(jobId: string) {
   return useMutation({
     mutationFn: (b: AssignEngineerBody) => purchaseApi.assignEngineer(jobId, b),
     onSuccess: () => inv(qc, pk.job(jobId), pk.jobsLists, pk.lookups('engineers'), pk.overview),
+  });
+}
+
+/** POST /jobs/{id}/hold | resume | cancel (041). */
+export function useJobStatusAction(jobId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { action: 'hold' | 'resume' | 'cancel'; reason?: string }) => purchaseApi.jobStatus(jobId, v.action, v.reason),
+    onSuccess: () => inv(qc, pk.job(jobId), pk.jobsLists, pk.overview),
   });
 }
 

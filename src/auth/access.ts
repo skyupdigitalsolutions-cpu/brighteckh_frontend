@@ -22,7 +22,9 @@ export type NavItem = {
 // Other roles follow the "Who sees what" matrix (00 · Foundations); EXTERNAL_COORD has no screens (/m).
 const NAV: Record<Role, NavItem[]> = {
   // Engineer is mobile (no top nav): the Returns worklist is reached from the card on My jobs (src/pages/engineer/returns).
-  ENGINEER: [{ to: '/jobs', label: 'My jobs', built: true, end: true }, { to: '/jobs/returns', label: 'Returns', built: true }],
+  ENGINEER: [{ to: '/jobs', label: 'My jobs', built: true, end: true }, { to: '/jobs/returns', label: 'Returns', built: true },
+    // BR-09 warranty technical assessments (kit build, 9 Dec 2026).
+    { to: '/jobs/warranty', label: 'Warranty', built: true }],
   PURCHASE: [
     { to: '/p', label: 'Dashboard', built: true, end: true },
     { to: '/p/inward', label: 'Inward', built: true },
@@ -40,6 +42,9 @@ const NAV: Record<Role, NavItem[]> = {
     // read-only; src/pages/purchase/stock).
     { to: '/p/supply', label: 'Sales & Supply', built: true },
     { to: '/p/stock', label: 'Stock', built: true },
+    // BR-08 dispatch + BR-09 warranty cases (kit build, 9 Dec 2026).
+    { to: '/p/dispatch', label: 'Dispatch', built: true },
+    { to: '/p/warranty', label: 'Warranty', built: true },
     // BR-12 customer returns (RMA) + BR-13 supplier returns: one "Returns" pill with sub-tabs Customer returns (RMA) ·
     // Supplier returns (src/pages/returns, src/pages/supplier-returns; no Figma frames — kit build).
     { to: '/p/returns', label: 'Returns', built: true },
@@ -58,6 +63,8 @@ const NAV: Record<Role, NavItem[]> = {
     // BR-12: Sales registers customer returns against BR-11 sales orders (kit build).
     { to: '/s/returns', label: 'Returns', built: true },
     { to: '/s/customers', label: 'Customers', built: true },
+    // BR-09 warranty / support cases (kit build, 9 Dec 2026).
+    { to: '/s/warranty', label: 'Warranty', built: true },
   ],
   // Figma "Shell / Top nav · Stores" (ST-D panel 177:139285), routed under /st. Create GRN (/st/receive/:poId) keeps
   // Receive active; GRN detail keeps GRNs active. Dashboard (STD0) is the Stores landing page.
@@ -94,6 +101,10 @@ const NAV: Record<Role, NavItem[]> = {
     { to: '/f/returns', label: 'Returns & credits', built: true },
     { to: '/f/supplier-ap', label: 'Supplier AP', built: true },
     { to: '/f/masters', label: 'Masters', built: true },
+    // BR-08 repair invoicing + receipts, BR-09 warranty credit-note requests (kit build, 9 Dec 2026).
+    { to: '/f/repair-invoices', label: 'Repair invoices', built: true, match: ['/f/credit-notes'] },
+    { to: '/f/receipts', label: 'Receipts', built: true },
+    { to: '/f/warranty', label: 'Warranty', built: true },
   ],
   // BR-10 RBAC admin under /a (no Figma frames; kit build).
   SYSTEM_ADMIN: [

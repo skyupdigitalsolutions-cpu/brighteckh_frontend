@@ -1,33 +1,15 @@
 // Global overlays opened from the top nav.
-// - NotificationsPanel: "Global · Notifications panel" 177:110497 → menu 177:110687 (420 wide, right-aligned 8px
-//   under the bell, scrim .4, popover surface, head 15/20 SemiBold). There is NO notifications endpoint (G23):
-//   the panel renders its empty/gap state instead of the drawn rows, and no unread dot is shown on the bell.
+// (The notifications panel lives in NotificationBell.tsx since the API gained /notifications, migration 042.)
 // - SearchPalette: "Global · Search" 177:110929 → menu 177:111119 (640 wide, centred, 120px from the top,
 //   scrim .6, gap 4). Input: subtle fill, 2px brand stroke (focused), px-14 py-12, radius 14, gap 10, 20px search
 //   icon, "Esc" Data/ID muted. "Results" label 12/16 SemiBold muted. There is NO search endpoint (G24).
-import { useEffect, useState, type RefObject } from 'react';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { IconBell, IconSearch } from '@tabler/icons-react';
+import { IconSearch } from '@tabler/icons-react';
 import { Ic } from '../ui/desktop/Icon';
 import { GapNote } from '../ui/desktop/Feedback';
 import { ActionItem, MenuSurface } from '../ui/desktop/Menu';
-import { Popover, Scrim, useDismiss } from '../ui/desktop/Popover';
-
-export function NotificationsPanel({ open, onClose, anchorRef }: { open: boolean; onClose: () => void; anchorRef: RefObject<HTMLElement> }) {
-  return (
-    <Popover open={open} onClose={onClose} anchorRef={anchorRef} align="end" scrim={0.4} width={420} label="Notifications">
-      <MenuSurface variant="popover">
-        <div className="flex w-full items-center gap-[8px] overflow-clip px-[12px] py-[8px]">
-          <p className="min-w-0 flex-1 text-[15px] font-semibold leading-[20px] text-fg">Notifications</p>
-        </div>
-        <ActionItem icon={IconBell} label="No notifications to show" sub="Report, request, offer, PO and GRN events will appear here." disabled />
-        <div className="px-[4px] pb-[4px] pt-[2px]">
-          <GapNote code="G23">The API has no notifications endpoint yet, so this panel can't list events.</GapNote>
-        </div>
-      </MenuSurface>
-    </Popover>
-  );
-}
+import { Scrim, useDismiss } from '../ui/desktop/Popover';
 
 export function SearchPalette({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [q, setQ] = useState('');

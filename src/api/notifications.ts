@@ -1,0 +1,134 @@
+// In-app notifications (backend migration 042, src/modules/notifications). Every role reads ONLY its own alerts;
+// settings / outbox / run are SYSTEM_ADMIN. The generated schema.d.ts doesn't carry these routes yet, so the types are local.
+//
+//   GET  /notifications?page=&page_size=(<=100)&unread=true   newest first
+//   GET  /notifications/unread-count                         { unread }
+//   POST /notifications/:id/read                             the row (404 if it isn't the caller's)
+//   POST /notifications/read-all                             { marked }
+//   GET  /notifications/settings  · PUT /notifications/settings   (SYSTEM_ADMIN)
+//   GET  /notifications/outbox?status=&page=&page_size=           (SYSTEM_ADMIN)
+//   POST /notifications/run                                       (SYSTEM_ADMIN) { added, dispatched }
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { http } from './http';
+
+export type NotificationRow = {
+  id: string;
+  notif_type: string;
+  title: string;
+  body: string | null;
+  entity_table: string | null;
+  entity_id: string | null;
+  link: string | null;
+  created_at: string;
+  read_at: string | null;
+};
+export type NotificationPage = { rows: NotificationRow[]; total: number; unread: number; page: number; page_size: number };
+
+export type NotificationChannel = 'EMAIL' | 'WHATSAPP' | 'SMS';
+export type NotificationSettings = {
+  notifications_enabled: boolean;
+  po_followup_days: number;
+  grn_followup_days: number;
+  payment_reminder_days: number;
+  notification_email_from: string | null;
+  notification_email_from_name: string | null;
+  notification_whatsapp_sender: string | null;
+  notification_sms_sender_id: string | null;
+  providers: Record<NotificationChannel, boolean>;
+};
+export type NotificationSettingsBody = Partial<Omit<NotificationSettings, 'providers'>>;
+
+export const OUTBOX_STATUSES = ['SUPPRESSED', 'QUEUED', 'SENT', 'FAILED', 'SKIPPED'] as const;
+export type OutboxStatus = typeof OUTBOX_STATUSES[number];
+export type OutboxRow = {
+  id: string;
+  event_code: string;
+  recipient_kind: string;
+  recipient_name: string | null;
+  status: OutboxStatus;
+  status_reason: string | null;
+  channel: string | null;
+  entity_table: string | null;
+  entity_id: string | null;
+  payload: unknown;
+  created_at: string;
+  processed_at: string | null;
+};
+export type OutboxPage = { rows: OutboxRow[]; total: number; page: number; page_size: number };
+export type OutboxQuery = { status?: OutboxStatus; page?: number; page_size?: number };
+
+const k = {
+  all: ['notifications'] as const,
+  unread: ['notifications', 'unread-count'] as const,
+  list: (pageSize: number) => ['notifications', 'list', pageSize] as const,
+  settings: ['notifications-admin', 'settings'] as const,
+  outbox: (q: OutboxQuery) => ['notifications-admin', 'outbox', q] as const,
+};
+
+export const notificationsApi = {
+  list: (pageSize: number) => http.get<NotificationPage>('/notifications', { params: { page: 1, page_size: pageSize } }).then((r) => r.data),
+  unreadCount: () => http.get<{ unread: number }>('/notifications/unread-count').then((r) => r.data),
+  markRead: (id: string) => http.post<NotificationRow>(`/notifications/${id}/read`, {}).then((r) => r.data),
+  markAllRead: () => http.post<{ marked: number }>('/notifications/read-all', {}).then((r) => r.data),
+  settings: () => http.get<NotificationSettings>('/notifications/settings').then((r) => r.data),
+  saveSettings: (b: NotificationSettingsBody) => http.put<NotificationSettings>('/notifications/settings', b).then((r) => r.data),
+  outbox: (q: OutboxQuery) => http.get<OutboxPage>('/notifications/outbox', {
+    params: { ...(q.status ? { status: q.status } : {}), page: q.page ?? 1, page_size: q.page_size ?? 25 },
+  }).then((r) => r.data),
+  run: () => http.post<{ added: number; dispatched: number }>('/notifications/run', {}).then((r) => r.data),
+};
+
+/** Polled every 30 s and on window focus (the bell badge). */
+export const useUnreadCount = () => useQuery({
+  queryKey: k.unread,
+  queryFn: notificationsApi.unreadCount,
+  refetchInterval: 30_000,
+  refetchOnWindowFocus: true,
+  staleTime: 10_000,
+});
+
+/** The newest `pageSize` alerts (the bell panel); only fetched while the panel is open. */
+export const useNotificationList = (pageSize: number, enabled: boolean) => useQuery({
+  queryKey: k.list(pageSize),
+  queryFn: () => notificationsApi.list(pageSize),
+  enabled,
+  refetchOnWindowFocus: true,
+});
+
+function useInvalidateNotifications() {
+  const qc = useQueryClient();
+  return () => qc.invalidateQueries({ queryKey: k.all });
+}
+
+export function useMarkRead() {
+  const invalidate = useInvalidateNotifications();
+  return useMutation({ mutationFn: notificationsApi.markRead, onSettled: invalidate });
+}
+
+export function useMarkAllRead() {
+  const invalidate = useInvalidateNotifications();
+  return useMutation({ mutationFn: notificationsApi.markAllRead, onSettled: invalidate });
+}
+
+// ---- SYSTEM_ADMIN
+export const useNotificationSettings = () => useQuery({ queryKey: k.settings, queryFn: notificationsApi.settings });
+export const useOutbox = (q: OutboxQuery) =>
+  useQuery({ queryKey: k.outbox(q), queryFn: () => notificationsApi.outbox(q), placeholderData: keepPreviousData });
+
+export function useSaveNotificationSettings() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: notificationsApi.saveSettings,
+    onSuccess: (data) => qc.setQueryData(k.settings, data),
+    onSettled: () => qc.invalidateQueries({ queryKey: k.settings }),
+  });
+}
+
+export function useRunReminders() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: notificationsApi.run,
+    // a run can add in-app alerts for the admin too, and always adds outbox rows
+    onSettled: () => { void qc.invalidateQueries({ queryKey: ['notifications-admin', 'outbox'] }); void qc.invalidateQueries({ queryKey: k.all }); },
+  });
+}

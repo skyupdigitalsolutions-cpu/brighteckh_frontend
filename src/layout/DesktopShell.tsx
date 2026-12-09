@@ -9,11 +9,11 @@
 //     0 6 8 rgba(173,51,38,.3) + Medium white; default = Regular secondary. Below 1440 wide, or with more than 8 pills: compact pills (h-40 px-10),
 //     wordmark + user name hidden, and the pills wrap to a second row rather than scroll (all always visible).
 //   Right (gap 8): theme toggle (subtle, p-4, gap 2, radius 22; 36px segments, active = accent fill; light / dark),
-//     search (44 round subtle, 20px icon), notifications (44 round subtle, 20px bell), company indicator
+//     search (44 round subtle, 20px icon), notifications (44 round subtle, 20px bell + unread badge; NotificationBell.tsx), company indicator
 //     (company-accent, pl-10 pr-12 py-8, radius 18, 16px building + Data/ID white), 1×28 divider, user block.
 // Items a role can't use are not rendered at all (rule: hidden, not disabled).
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
-import { IconBell, IconBuildingFactory2, IconMoon, IconSearch, IconSun, IconTools } from '@tabler/icons-react';
+import { IconBuildingFactory2, IconMoon, IconSearch, IconSun, IconTools } from '@tabler/icons-react';
 import type { Role } from '../api/types';
 import { useAuth, useMe } from '../auth/AuthProvider';
 import { homeFor, isNavActive, navFor, ROLE_LABEL } from '../auth/access';
@@ -26,7 +26,8 @@ import { ToastProvider } from '../ui/desktop/Toast';
 import { PageHeader } from '../ui/desktop/PageHeader';
 import { PageContent } from '../ui/desktop/Glass';
 import { UserMenuDesktop } from './UserMenu';
-import { NotificationsPanel, SearchPalette } from './GlobalOverlays';
+import { SearchPalette } from './GlobalOverlays';
+import { NotificationBell } from './NotificationBell';
 import { LogoMark } from '../ui/LogoMark';
 import { ErrorBoundary } from './ErrorBoundary';
 import { setTheme, useTheme, type Theme } from '../lib/theme';
@@ -96,7 +97,6 @@ function TopNav() {
   // Figma-size bar (pills h-44 px-13, wordmark, user name) only where it fits one row: from 1440 wide (the shell's max
   // content width) and for up to 8 pills. Purchase (10) / Management (9) always use the compact bar so they stay on one row.
   const roomy = items.length <= ROOMY_MAX_PILLS;
-  const notif = useAnchor<HTMLButtonElement>();
   const search = useAnchor<HTMLButtonElement>();
 
   return (
@@ -138,15 +138,12 @@ function TopNav() {
         <IconButton ref={search.ref} label="Search" onClick={search.toggle}>
           <Ic icon={IconSearch} size={20} />
         </IconButton>
-        <IconButton ref={notif.ref} label="Notifications" onClick={notif.toggle} aria-expanded={notif.open}>
-          <Ic icon={IconBell} size={20} />
-        </IconButton>
+        <NotificationBell />
         <CompanyBadge />
         <span className="h-[28px] w-px shrink-0 bg-line" aria-hidden />
         <UserMenuDesktop showName={roomy} />
       </div>
 
-      <NotificationsPanel open={notif.open} onClose={notif.close} anchorRef={notif.ref} />
       <SearchPalette open={search.open} onClose={search.close} />
     </div>
   );

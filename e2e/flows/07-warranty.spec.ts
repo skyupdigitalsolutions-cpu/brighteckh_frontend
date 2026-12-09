@@ -134,16 +134,17 @@ test('7 · Warranty: assembly warranty months carry through job → invoice',
 
     // ================================================================== Screens after the invoice
     await step(fin, 'opens the repair invoice (₹ total) and looks for the warranty term', async () => {
-      await go(fin, `/f/invoices/${s.invoice}`);
+      await go(fin, `/f/repair-invoices/${s.invoice}`);
       await expect(F.getByRole('heading', { level: 1 })).toHaveText(s.invoiceNumber!);
       await expect(F.getByText(rupees(TOTAL_PAISE)).first()).toBeVisible();
-      const shown = await F.getByText(/warranty/i).count();
+      // a term is "shown" only as a month figure (the page also has a "Warranty failure" credit-note option)
+      const shown = await F.getByText(/\d+\s*months?/i).count();
       if (shown) await expect(F.getByText(new RegExp(`${TERM}\\s*months?`, 'i')).first()).toBeVisible();
       else {
         const print = await apiAs(t.finance, 'GET', `/invoices/${s.invoice}/print`);
         const printHas = /warrant/i.test(JSON.stringify(print));
-        gap(`Warranty term not shown on the invoice: /f/invoices/${s.invoice} has no "warranty" text `
-          + '(src/pages/supply/outward/invoice/InvoiceDetailPage.tsx renders no warranty field) and the BR-08 print payload '
+        gap(`Warranty term not shown on the invoice: /f/repair-invoices/${s.invoice} has no "warranty" text `
+          + '(src/pages/billing/RepairInvoiceDetailPage.tsx renders no warranty field) and the BR-08 print payload '
           + `GET /invoices/:id/print ${printHas ? 'mentions warranty' : 'carries no warranty field'} — a ${TERM}-month term is invisible on the customer document.`);
       }
     });
@@ -163,9 +164,7 @@ test('7 · Warranty: assembly warranty months carry through job → invoice',
 
     // ================================================================== Where the backend uses the term (no screens)
     let pod = '';
-    await apiStep(t.purchase, 'records proof of delivery (starts the warranty) — no repair POD screen', async () => {
-      gap('No UI for repair proof of delivery: POST /api/dispatch-batches/:id/proof-of-delivery is never called by the frontend '
-        + '(no dispatch-batch screen at all, see flow 01), so the warranty start date can only be recorded through the API.');
+    await apiStep(t.purchase, 'records proof of delivery (starts the warranty; the POD screen is driven in flow 01)', async () => {
       const r = await apiAs(t.purchase, 'POST', `/dispatch-batches/${s.batch}/proof-of-delivery`, {
         received_by_name: 'Customer stores', received_at: await podTimeFor(s.batch!),
       });
@@ -173,9 +172,7 @@ test('7 · Warranty: assembly warranty months carry through job → invoice',
       pod = String(r.delivered_on).slice(0, 10);
     });
 
-    await apiStep(t.sales, `registers a BR-09 after-sales case: warranty ends POD + ${TERM} months (IN_WARRANTY)`, async () => {
-      gap('No UI for BR-09 after-sales cases (warranty end / IN_WARRANTY status): the frontend never calls /api/support-cases '
-        + '(no route in src/auth/access.ts or src/App.tsx), so a case and its warranty status are API-only.');
+    await apiStep(t.sales, `registers a BR-09 after-sales case: warranty ends POD + ${TERM} months (IN_WARRANTY; case screens in flow 13)`, async () => {
       const cs = await apiAs(t.sales, 'POST', '/support-cases', {
         customer_id: cust.id, complaint_type: 'REPEAT_FAILURE', channel: 'PHONE', contact_name: 'Plant maintenance',
         contact_detail: '+91 90000 00000', fault_description: 'Drive trips on overvoltage again after the repair', original_job_id: s.job,
@@ -187,9 +184,7 @@ test('7 · Warranty: assembly warranty months carry through job → invoice',
       expect(want).not.toBe(await addMonths(pod, 3));
     });
 
-    await apiStep(t.finance, `WARRANTY_FAILURE credit note: window = POD + ${TERM} months — no repair credit-note screen`, async () => {
-      gap('No UI for a BR-08 repair credit note (WARRANTY_FAILURE window from the assembly term): Finance "Returns & credits" '
-        + 'covers BR-12 sales-return credit notes only; nothing calls POST /api/invoices/:id/credit-note.');
+    await apiStep(t.finance, `WARRANTY_FAILURE credit note: window = POD + ${TERM} months (credit-note drawer on the repair invoice)`, async () => {
       const cn = await apiAs(t.finance, 'POST', `/invoices/${s.invoice}/credit-note`, {
         reason_code: 'WARRANTY_FAILURE', reason: 'Failed within the assembly warranty', failed_job_id: s.job,
       });

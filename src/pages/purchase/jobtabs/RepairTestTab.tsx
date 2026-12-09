@@ -21,7 +21,8 @@ import { can } from '../../../auth/access';
 import { useJobWorkspace } from '../job/JobWorkspace';
 import { useEmployeesByIds, useItemBridgeByIds } from '../api';
 import { Badge, StatusPill } from '../../../ui/desktop/Badge';
-import { Button } from '../../../ui/desktop/Button';
+import { Button, ButtonLink } from '../../../ui/desktop/Button';
+import { useBatches } from '../../billing/api';
 import { EmptyState, ErrorState, StateCard, errorBody } from '../../../ui/desktop/States';
 import { FormErrors, InlineAlert } from '../../../ui/desktop/Feedback';
 import { MissingFields, RequiredLabel, useRequired } from '../../../ui/forms/required';
@@ -197,6 +198,7 @@ function DecisionPanel({ s, isPurchase }: { s: RepairStatus; isPurchase: boolean
       <>
         <div className="flex w-full items-center overflow-clip"><h2 className={h2}>Released for dispatch</h2></div>
         <InlineAlert tone="success" title={`Released ${formatDayTime(s.dispatch_release.released_at)}`}>{s.dispatch_release.release_note || 'Dispatch, challan and invoice follow in BR-08.'}</InlineAlert>
+        {isPurchase && <DispatchLink jobId={job.id} />}
         {stats}
       </>
     );
@@ -280,5 +282,24 @@ function DecisionPanel({ s, isPurchase }: { s: RepairStatus; isPurchase: boolean
               : !last.result ? `Cycle ${last.cycle_no} is running.` : `Cycle ${last.cycle_no} failed — the engineer retests.`}
       </p>
     </>
+  );
+}
+
+/** BR-08 (9 Dec 2026): where the released job is in dispatch — its batch if it has one, else the Ready to dispatch list. */
+function DispatchLink({ jobId }: { jobId: string }) {
+  const q = useBatches({ job_id: jobId, page_size: 1 });
+  const b = q.data?.rows[0];
+  if (q.isPending) return null;
+  return b ? (
+    <div className="flex items-center gap-[10px]">
+      <StatusPill domain="dispatchStage" value={b.stage} />
+      <p className="text-[14px] leading-[20px] text-fg-2">{b.challan_number ? `Challan ${b.challan_number}` : 'In a draft batch'}</p>
+      <ButtonLink kind="secondary" to={`/p/dispatch/${b.id}`}>Open batch</ButtonLink>
+    </div>
+  ) : (
+    <div className="flex items-center gap-[10px]">
+      <p className="text-[14px] leading-[20px] text-fg-2">Not in a dispatch batch yet.</p>
+      <ButtonLink kind="secondary" to="/p/dispatch" icon={<Ic icon={IconTruckDelivery} size={18} />}>Go to dispatch</ButtonLink>
+    </div>
   );
 }

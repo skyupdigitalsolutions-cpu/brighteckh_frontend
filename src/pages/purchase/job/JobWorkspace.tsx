@@ -28,6 +28,7 @@ import { TableCard, SkeletonRows } from '../../../ui/desktop/DataTable';
 import { EmptyState, ErrorState, StateCard, errorBody } from '../../../ui/desktop/States';
 import { ButtonLink } from '../../../ui/desktop/Button';
 import { apiStatus } from '../../../api/http';
+import { JobStatusActions } from './JobStatusActions';
 
 export const JOB_TABS = [
   { path: 'overview', label: 'Overview' },
@@ -156,6 +157,7 @@ export function JobWorkspace({ jobId: jobIdProp }: { jobId?: string } = {}) {
         title={job.job_number}
         meta={meta}
         team={engineerId && engineerName ? [{ name: engineerName, seed: engineerId }] : undefined}
+        action={purchase ? <JobStatusActions jobId={jobId} jobNumber={job.job_number} status={job.status} /> : undefined}
       />
       {/* flex-1: Figma "Content" fills the frame (J1 177:116072), so a tab's stretching cards reach the bottom. */}
       <PageContent className="flex-1">

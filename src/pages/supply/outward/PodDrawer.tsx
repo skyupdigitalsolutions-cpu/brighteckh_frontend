@@ -3,6 +3,8 @@
 //   DELIVERED → delivered_qty (≤ shipped outward_qty; the server refuses more) + received_by_name + delivered_at + pod_uri
 //   FAILED / DAMAGED → remarks (required by the API). BR-11 has NO follow-up path for these (open decision G20): the line
 //   never reaches DELIVERED and the order can't close → shown as BLOCKED, as in 53235.
+// 039 short delivery: a line can take several DELIVERED PODs; each is capped at what is still undelivered on it
+// (shipped - delivered so far), which is also the prefilled quantity. The line becomes DELIVERED when they add up.
 // API over Figma: 53235's "Damaged qty" has no API field (delivered_qty is for DELIVERED only) → the DAMAGED / FAILED
 // line takes Remarks instead. The POD evidence file is uploaded once (POST /uploads) and its file_uri is sent as pod_uri
 // on every DELIVERED line of this save.
@@ -17,6 +19,12 @@ import { lineLabel, qtyNum, type LineInfo } from './data';
 import { OpenQuestion } from './ui';
 
 type Entry = { status: DeliveryStatus | null; qty: string; remarks: string };
+
+/** Shipped on this outward line minus what earlier PODs already recorded as delivered. */
+export function undeliveredQty(l: OutwardLine): number {
+  const done = l.delivery_evidence.filter((d) => d.delivery_status === 'DELIVERED').reduce((a, d) => a + qtyNum(String(d.delivered_qty ?? 0)), 0);
+  return Math.max(0, qtyNum(String(l.outward_qty)) - done);
+}
 const CHIP: Record<DeliveryStatus, string> = {
   DELIVERED: 'border-st-success-bd bg-st-success-bg text-st-success-fg',
   FAILED: 'border-st-blocked-bd bg-st-blocked-bg text-st-blocked-fg',
@@ -35,7 +43,7 @@ export function PodDrawer({ o, lines, info, onClose, onDone }: {
   onDone: (r: { delivered: number; blocked: number }) => void;
 }) {
   const [entries, setEntries] = useState<Record<string, Entry>>(() =>
-    Object.fromEntries(lines.map((l) => [l.id, { status: 'DELIVERED' as DeliveryStatus | null, qty: formatQty(l.outward_qty).replace(/,/g, ''), remarks: '' }])));
+    Object.fromEntries(lines.map((l) => [l.id, { status: 'DELIVERED' as DeliveryStatus | null, qty: formatQty(String(undeliveredQty(l))).replace(/,/g, ''), remarks: '' }])));
   const [receivedBy, setReceivedBy] = useState('');
   const [at, setAt] = useState(nowLocal);
   const [pod, setPod] = useState<{ uri: string; name: string } | null>(null);
@@ -65,7 +73,7 @@ export function PodDrawer({ o, lines, info, onClose, onDone }: {
 
   const set = (id: string, patch: Partial<Entry>) => setEntries((s) => ({ ...s, [id]: { ...s[id], ...patch } }));
   const chosen = lines.filter((l) => entries[l.id]?.status);
-  const over = chosen.filter((l) => entries[l.id].status === 'DELIVERED' && (!(qtyNum(entries[l.id].qty) > 0) || qtyNum(entries[l.id].qty) > qtyNum(l.outward_qty)));
+  const over = chosen.filter((l) => entries[l.id].status === 'DELIVERED' && (!(qtyNum(entries[l.id].qty) > 0) || qtyNum(entries[l.id].qty) > undeliveredQty(l)));
   const anyBad = chosen.some((l) => entries[l.id].status !== 'DELIVERED');
   const anyDelivered = chosen.some((l) => entries[l.id].status === 'DELIVERED');
   // Mandatory (DeliveryEvidenceDto + DB CHECKs): a status on at least one line; a DELIVERED line needs qty > 0, received by,
@@ -127,6 +135,7 @@ export function PodDrawer({ o, lines, info, onClose, onDone }: {
             <div key={l.id} className="flex w-full items-center gap-[10px] overflow-clip border-b border-line px-[10px] py-[12px]">
               <p className="min-w-px flex-1 truncate text-[14px] font-medium leading-[20px] text-fg">
                 {lineLabel(l, info[l.sales_order_line_id])} · {formatQty(l.outward_qty, l.uom)}
+                {undeliveredQty(l) < qtyNum(String(l.outward_qty)) ? ` · ${formatQty(String(undeliveredQty(l)), l.uom)} still to deliver` : ''}
               </p>
               <div role="radiogroup" className="flex w-[196px] shrink-0 items-center gap-[4px]">
                 {DELIVERY_STATUSES.map((s) => {
@@ -166,7 +175,7 @@ export function PodDrawer({ o, lines, info, onClose, onDone }: {
             value={e.qty}
             onChange={(ev) => set(l.id, { qty: ev.target.value.replace(/[^\d.]/g, '') })}
             trailing={<span className="text-[14px] leading-[20px] text-fg-2">{l.uom}</span>}
-            error={over.includes(l) ? `Must be more than 0 and at most the shipped ${formatQty(l.outward_qty, l.uom)}` : null}
+            error={over.includes(l) ? `Must be more than 0 and at most the ${formatQty(String(undeliveredQty(l)), l.uom)} still undelivered` : null}
           />
         ) : (
           <TextInput

@@ -51,7 +51,7 @@ function Repair({ job }: { job: JobDetail }) {
   if (rs.isPending) return <><SkeletonCard /><SkeletonCard /></>;
   if (rs.error) return <ErrorState title="Couldn't load the repair timer" onRetry={() => void rs.refetch()} />;
 
-  const { repair_sessions: rsess, material, tests } = rs.data;
+  const { repair_sessions: rsess, material } = rs.data;
   const sessions = rsess.sessions;
   const open = [...sessions].reverse().find((s) => s.status === 'ACTIVE' || s.status === 'PAUSED') ?? null;
   const mineTotals = rsess.time_totals.filter((t) => t.engineer_id === me.id);
@@ -60,15 +60,10 @@ function Repair({ job }: { job: JobDetail }) {
   const state: TimerState = open?.status === 'ACTIVE' ? 'running' : open?.status === 'PAUSED' ? 'paused' : sessions.length ? 'stopped' : 'idle';
 
   const held = material.issues.filter((i) => i.issue_status === 'ACKNOWLEDGED' && i.issued_to_engineer_id === me.id && heldQty(i) > 0);
-  const hasAcked = material.issues.some((i) => i.issue_status === 'ACKNOWLEDGED' && i.issued_to_engineer_id === me.id);
-  const openRun = tests.runs.some((r) => r.result == null);
-  const stopped = tests.reviews.some((r) => r.decision === 'STOP');
-  const released = !!rs.data.dispatch_release;
-  const startBlock = !hasAcked ? 'Confirm the issued material before starting repair'
-    : openRun ? 'Record the open test cycle result before another repair session'
-    : stopped ? 'Purchase decided STOP — no further repair on this job'
-    : released ? 'Released for dispatch — repair is closed'
-    : null;
+  // Unacknowledged parts issued to me: the blocker below is about them, so link to the material screen.
+  const toAck = material.issues.some((i) => (i.issue_status === 'ISSUED' || i.issue_status === 'PENDING_POST') && i.issued_to_engineer_id === me.id);
+  // Server rule (migration 038): a repair may start with no parts at all; only unconfirmed or not-yet-issued parts block it.
+  const startBlock = rs.data.repair_start_blocker ?? null;
   const pending = material.consumptions.filter((c) => c.consumption_status === 'PENDING_POST' && c.consumed_by_id === me.id);
   const errors = start.errors ?? resume.errors ?? stop.errors ?? repost.errors;
 
@@ -76,7 +71,7 @@ function Repair({ job }: { job: JobDetail }) {
     <>
       {can && startBlock && !open && (
         <InlineAlert tone="blocked" title={startBlock} icon={<IconLock size={20} />}>
-          {!hasAcked && <Link className="underline" to={`/jobs/${job.id}/repair/material`}>Go to material</Link>}
+          {toAck && <Link className="underline" to={`/jobs/${job.id}/repair/material`}>Go to material</Link>}
         </InlineAlert>
       )}
       <SessionTimer

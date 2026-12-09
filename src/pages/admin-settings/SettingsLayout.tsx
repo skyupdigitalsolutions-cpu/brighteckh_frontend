@@ -1,7 +1,7 @@
 // AST-D · System admin · Settings (293:59592) — /a/settings, SYSTEM_ADMIN only.
 // Page header "Settings" / "Client configuration for every company · SYSTEM_ADMIN only", then the Tab bar
-// (Company & tax · Authorisers · Policies · Calendar · Numbering & series · Warranty), then the tab (toolbar + body, gap 14).
-// Warranty (migration 028) has no Figma frame: a kit build in the same card style.
+// (Company & tax · Authorisers · Policies · Calendar · Numbering & series · Warranty · Notifications), then the tab (toolbar + body, gap 14).
+// Warranty (migration 028) and Notifications (migration 042) have no Figma frame: kit builds in the same card style.
 // The company being edited lives in the URL (?co=<company id>, default = the admin's own company) so the switcher
 // survives tab changes and reloads.
 import { Navigate, Outlet, Route, useLocation, useOutletContext, useSearchParams } from 'react-router-dom';
@@ -14,6 +14,7 @@ import { PoliciesTab } from './PoliciesTab';
 import { CalendarTab } from './CalendarTab';
 import { NumberingTab } from './NumberingTab';
 import { WarrantyTab } from './WarrantyTab';
+import { NotificationsTab } from './NotificationsTab';
 
 export type SettingsCtx = {
   companyId: string;
@@ -25,7 +26,7 @@ export const useSettingsCtx = () => useOutletContext<SettingsCtx>();
 
 const TABS: [string, string][] = [
   ['company', 'Company & tax'], ['authorisers', 'Authorisers'], ['policies', 'Policies'], ['calendar', 'Calendar'],
-  ['numbering', 'Numbering & series'], ['warranty', 'Warranty'],
+  ['numbering', 'Numbering & series'], ['warranty', 'Warranty'], ['notifications', 'Notifications'],
 ];
 
 function SettingsLayout() {
@@ -58,5 +59,6 @@ export const AdminSettingsRoutes = (
     <Route path="calendar" element={<CalendarTab />} />
     <Route path="numbering" element={<NumberingTab />} />
     <Route path="warranty" element={<WarrantyTab />} />
+    <Route path="notifications" element={<NotificationsTab />} />
   </Route>
 );

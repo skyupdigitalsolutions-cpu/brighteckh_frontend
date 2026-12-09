@@ -25,7 +25,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { IconCheck, IconShieldCheck, IconShoppingCart, IconStack2, IconX } from '@tabler/icons-react';
 import { apiStatus } from '../../../api/http';
 import { formatDate, formatDateTime, formatPaise, formatQty } from '../../../lib/format';
-import { Button, Drawer, FormErrors, GapNote, Ic, InlineAlert, LookupPicker, useRequired } from '../../../ui/desktop';
+import { Button, Drawer, FormErrors, GapNote, Ic, InlineAlert, LookupPicker, TextAreaField, useRequired } from '../../../ui/desktop';
 import { employeeSource } from '../../purchase/api';
 import {
   ADVANCE_KINDS, newIdempotencyKey, supplyApi, useSalesConfig, useSupplyMutation,
@@ -553,6 +553,52 @@ export function DecideChangeDrawer({ open, onClose, order, request, items, onDon
         Only an APPROVED CANCELLATION changes data (the line / order is cancelled if nothing is shipped, invoiced, reserved or on a PO). Other kinds record the decision; make the agreed change through the normal flow.
       </InlineAlert>
       <FormErrors error={m.error} title="The decision wasn't saved" />
+    </Drawer>
+  );
+}
+
+/** 039 · Short-close a line: the customer will not take the undelivered balance. Purchase only; reason required. */
+export function ShortCloseDrawer({ open, onClose, order, line, items, onDone }: {
+  open: boolean; onClose: () => void; order: OrderDetail; line: OrderLine | null; items: Record<string, Item>; onDone: Done;
+}) {
+  const [reason, setReason] = useState('');
+  const req = useRequired({ reason: { label: 'Reason', value: reason, message: 'Say why the balance will not be delivered' } });
+  const m = useSupplyMutation((id: string) => supplyApi.shortCloseLine(id, reason.trim()));
+  const close = () => { setReason(''); req.reset(); m.reset(); onClose(); };
+  if (!line) return null;
+  const left = Math.max(0, num(line.accepted_qty) - num(line.delivered_qty));
+  const label = lineLabel(line, items);
+  return (
+    <Drawer
+      open={open}
+      onClose={close}
+      busy={m.isPending}
+      width={560}
+      bodyGap={16}
+      title="Short-close line"
+      subtitle={`${order.sales_order_number ?? ''} · ${label}`}
+      missing={req.missing}
+      onSubmit={() => {
+        if (!req.ok) { req.showAll(); return; }
+        m.mutate(line.sales_order_line_id!, { onSuccess: () => { const t = reason.trim(); setReason(''); m.reset();
+          onDone('Line short-closed', `${formatQty(String(left), line.uom)} of ${label} will not be delivered (${t}).`); } });
+      }}
+      footer={(
+        <>
+          <Button kind="secondary" onClick={close} disabled={m.isPending}>Keep open</Button>
+          <Button kind="danger" type="submit" busy={m.isPending} disabled={!req.ok} icon={<Ic icon={IconX} size={18} />}>
+            Short-close {formatQty(String(left), line.uom)}
+          </Button>
+        </>
+      )}
+    >
+      <InlineAlert tone="progress" title={`${formatQty(line.delivered_qty, line.uom)} delivered of ${formatQty(line.accepted_qty, line.uom)}`}>
+        The undelivered {formatQty(String(left), line.uom)} is closed for good: nothing more can be reserved, sourced or shipped for
+        this line, and the order can close once what was delivered is invoiced. Release any reservation for it first.
+      </InlineAlert>
+      <TextAreaField label="Reason" rows={3} maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)}
+        placeholder="e.g. Customer accepted 4 of 6; balance cancelled by email" {...req.bind('reason')} />
+      <FormErrors error={m.error} title="The line wasn't short-closed" />
     </Drawer>
   );
 }

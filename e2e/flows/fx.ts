@@ -9,7 +9,7 @@
 //   the error it expects (negative checks such as the refund cap).
 // - Steps done through the API (not the UI) are marked `[ROLE] (api) ...` so the report never passes them off as UI.
 import { expect, test, type Browser, type BrowserContext, type Page, type TestInfo } from '@playwright/test';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import pg from 'pg';
 // @ts-expect-error -- plain ESM helper shared with the CLI (no types)
@@ -73,13 +73,20 @@ export async function ensureLocations() {
   }
 }
 
+/** A GSTIN unique to this run + label (040 refuses a second customer with the same GSTIN in a company). */
+export function uniqueGstin(label: string, state = '29'): string {
+  const h = createHmac('sha256', 'flow-gstin').update(`${RUN}|${label}`).digest();
+  const L = (i: number) => String.fromCharCode(65 + (h[i] % 26));
+  return `${state}${L(0)}${L(1)}${L(2)}${L(3)}${L(4)}${String(h.readUInt32BE(8) % 10000).padStart(4, '0')}${L(5)}1Z5`;
+}
+
 /** An APPROVED customer of this run (Karnataka GSTIN → intra-state CGST + SGST). */
 export async function createCustomer(label: string) {
   const co = await companyId();
   return (await sql<{ id: string; customer_code: string; customer_name: string }>(
     `INSERT INTO customers(company_id,customer_code,customer_name,status,gstin,state_code,billing_address,credit_days)
-     VALUES ($1,$2,$3,'APPROVED','29AAACF1234A1Z5','29','Flow test address, Bengaluru',30) RETURNING id, customer_code, customer_name`,
-    [co, `FL-CUST-${label}-${RUN}`, `Flow Customer ${label} ${RUN}`]))[0];
+     VALUES ($1,$2,$3,'APPROVED',$4,'29','Flow test address, Bengaluru',30) RETURNING id, customer_code, customer_name`,
+    [co, `FL-CUST-${label}-${RUN}`, `Flow Customer ${label} ${RUN}`, uniqueGstin(label)]))[0];
 }
 
 /** An ACTIVE supplier of this run (supplier_code is varchar(20): FS + first 4 chars of the label + RUN). */

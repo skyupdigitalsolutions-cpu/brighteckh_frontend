@@ -214,9 +214,10 @@ function JobSlot({ job, canWork, onAssign }: { job: UnitJob; canWork: boolean; o
       : a ? `${engName} · ${a.response === 'PENDING' ? 'PENDING · awaiting custody' : enumLabel(a.response)}`
         : 'Not assigned yet';
   return (
-    <div className="flex w-full items-center gap-[10px] overflow-clip rounded-[14px] bg-subtle px-[12px] py-[10px]">
+    <div className="flex w-full flex-wrap items-center gap-[10px] overflow-clip rounded-[14px] bg-subtle px-[12px] py-[10px]">
       <Ic icon={IconTool} size={18} className="text-fg" />
-      <div className="flex min-w-0 flex-1 flex-col items-start overflow-clip whitespace-nowrap">
+      {/* min width so a narrow card wraps the Assign button / status pill onto the next line instead of squeezing the text */}
+      <div className="flex min-w-[150px] flex-1 flex-col items-start overflow-clip whitespace-nowrap">
         <Link to={`/p/jobs/${job.jobId}`} className="font-mono text-[13px] font-medium leading-[18px] text-fg hover:underline">{job.jobNumber}</Link>
         <p className="text-[12px] leading-[16px] text-fg-2">{line}</p>
       </div>

@@ -40,6 +40,8 @@ export function CreateEnquiryDrawer({ open, onClose }: { open: boolean; onClose:
   const cfg = useMasterConfig().data;
   const [newCustomer, setNewCustomer] = useState(false);
   const [created, setCreated] = useState<Customer | null>(null);
+  /** Returning customer picked from the duplicate check but not approved yet (the picker lists approved customers only). */
+  const [pendingUse, setPendingUse] = useState<string | null>(null);
   const m = useSupplyMutation((b: CreateEnquiryBody) => supplyApi.createEnquiry(b));
   // Mandatory (CreateEnquiryDto + DB): customer, channel, enquiry details, at least one line (description + qty + UoM).
   const req = useRequired({
@@ -51,7 +53,7 @@ export function CreateEnquiryDrawer({ open, onClose }: { open: boolean; onClose:
 
   function reset() {
     setCustomer(null); setChannel(null); setDetails(''); setLines([]); setAdding(false); setTried(false); req.reset(); evidence.clear(); m.reset();
-    setNewCustomer(false); setCreated(null);
+    setNewCustomer(false); setCreated(null); setPendingUse(null);
   }
   function close() { reset(); onClose(); }
 
@@ -114,6 +116,11 @@ export function CreateEnquiryDrawer({ open, onClose }: { open: boolean; onClose:
           You can pick it here once it is approved; save this enquiry later or pick another customer.
         </InlineAlert>
       )}
+      {pendingUse && (
+        <InlineAlert tone="progress" title={`${pendingUse} already exists`}>
+          It is still waiting for approval, so it can't be picked here yet. Save this enquiry once it is approved.
+        </InlineAlert>
+      )}
       <Chips label="Channel" required options={ENQUIRY_CHANNELS} value={channel} onChange={setChannel} error={req.error('channel')} />
       <TextInput
         label="Enquiry details"
@@ -160,6 +167,7 @@ export function CreateEnquiryDrawer({ open, onClose }: { open: boolean; onClose:
       onClose={() => setNewCustomer(false)}
       approverRole={cfg?.customer_approver_role}
       onSaved={(c) => setCreated(c)}
+      onUseExisting={(d) => { setCreated(null); if (d.status === 'APPROVED') { setCustomer(d.id); setPendingUse(null); } else setPendingUse(`${d.code} ${d.name}`); }}
     />
     </>
   );

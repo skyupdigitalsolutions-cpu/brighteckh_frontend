@@ -122,6 +122,8 @@ export function useBr07Done(jobId: string) {
   if (!d) return done;
   const issues = d.material?.issues ?? [];
   if (issues.length > 0 && issues.every((i) => i.issue_status === 'ACKNOWLEDGED')) done.add('material');
+  // Labour-only / no-fault-found job (038): no parts issued and nothing blocking the repair -> the material step is done.
+  if (issues.length === 0 && (d.repair_start_blocker == null || (d.repair_sessions?.sessions.length ?? 0) > 0)) done.add('material');
   if (d.repair_sessions?.sessions.some((s) => s.status === 'COMPLETED')) done.add('repair');
   if (d.repair_report?.status === 'SUBMITTED') done.add('report');
   const runs = [...(d.tests?.runs ?? [])].sort((a, b) => b.cycle_no - a.cycle_no);

@@ -259,7 +259,7 @@ test('8b · PARTIAL delivery: ship 3 of 5, POD 2 of 3, last 2 DAMAGED → invoic
     const qty = d.getByLabel(/^Delivered qty · /);
     await expect(qty).toHaveValue('3');
     await qty.fill('4');
-    await expect(d.getByText('Must be more than 0 and at most the shipped 3 NOS')).toBeVisible();
+    await expect(d.getByText('Must be more than 0 and at most the 3 NOS still undelivered')).toBeVisible();
     await expect(d.getByRole('button', { name: 'Save POD' })).toBeDisabled();
     await qty.fill('2');
     await d.getByLabel('Received by').fill('Flow customer stores');

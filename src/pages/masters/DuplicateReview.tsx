@@ -1,10 +1,10 @@
 // Duplicate review (BR-01B IM-030 / AM-024, BR-01C "reuse the party instead of creating a duplicate"), shared by every
 // master create / edit form. While the user types, the form asks the API for possible matches (debounced) and lists them:
-//   SAME_GSTIN  -> blocking: the server refuses the save (use the existing record)
+//   SAME_GSTIN / SAME_MOBILE (customers, 040) -> blocking: the server refuses the save; "Use this customer" picks the existing one
 //   SAME_NAME   -> the user must tick "This is a different …" (sent as confirm_not_duplicate) before saving
 //   SIMILAR_NAME / SAME_MOBILE / SAME_EMAIL / SAME_ALIAS -> shown for review only
 // The note itself ("Duplicate review note") is a mandatory field of each form.
-import { Badge, InlineAlert } from '../../ui/desktop';
+import { Badge, Button, InlineAlert } from '../../ui/desktop';
 import { statusLabel, statusTone, type DuplicateMatch } from './api';
 
 const REASON: Record<string, string> = {
@@ -12,8 +12,10 @@ const REASON: Record<string, string> = {
   SAME_MOBILE: 'Same phone', SAME_EMAIL: 'Same email', SAME_ALIAS: 'Same alias',
 };
 
-export function DuplicateReview({ noun, matches, checking, confirmed, onConfirm }: {
+export function DuplicateReview({ noun, matches, checking, confirmed, onConfirm, onUse }: {
   noun: string; matches: DuplicateMatch[]; checking: boolean; confirmed: boolean; onConfirm: (v: boolean) => void;
+  /** When set, each match offers "Use this <noun>" (returning customer: carry on with the existing record). */
+  onUse?: (m: DuplicateMatch) => void;
 }) {
   if (!matches.length) {
     return <p data-testid="duplicate-status" className="text-[12px] leading-[16px] text-fg-2">{checking ? 'Checking for duplicates…' : `No existing ${noun} matches so far.`}</p>;
@@ -24,7 +26,7 @@ export function DuplicateReview({ noun, matches, checking, confirmed, onConfirm 
     <div data-testid="duplicate-review" className="flex w-full flex-col gap-[10px]">
       <InlineAlert
         tone={blocking ? 'blocked' : sameName ? 'progress' : 'neutral'}
-        title={blocking ? `This GSTIN already belongs to ${blocking.code}` : sameName ? `A ${noun} with the same name exists` : `Possible matches — check before saving`}
+        title={blocking ? `This ${blocking.reasons.includes('SAME_GSTIN') ? 'GSTIN' : 'phone number'} already belongs to ${blocking.code}` : sameName ? `A ${noun} with the same name exists` : `Possible matches — check before saving`}
       >
         {blocking ? `Use ${blocking.code} (${blocking.name}) instead of creating a duplicate.`
           : sameName ? `If it is the same ${noun}, use the existing record. If it is really a different one, tick the box below and say why in the duplicate review note.`
@@ -37,6 +39,11 @@ export function DuplicateReview({ noun, matches, checking, confirmed, onConfirm 
             <span className="min-w-0 flex-1 truncate text-[14px] leading-[20px] text-fg">{m.name}</span>
             <span className="shrink-0 text-[12px] leading-[16px] text-fg-2">{m.reasons.map((r) => REASON[r] ?? r).join(' · ')}</span>
             <Badge tone={statusTone(m.status)} label={statusLabel(m.status)} />
+            {onUse && (
+              <Button kind={m.blocking ? 'primary' : 'secondary'} className="shrink-0" data-testid="use-existing" onClick={() => onUse(m)}>
+                Use this {noun}
+              </Button>
+            )}
           </li>
         ))}
       </ul>

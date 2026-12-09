@@ -39,6 +39,7 @@ import {
 } from './parts';
 import { RecordResponseDrawer } from './RecordResponseDrawer';
 import { QuotePreview } from './QuotePreview';
+import { JobBillingCard } from '../../billing/JobBillingCard';
 
 // ------------------------------------------------------------------ model
 type Flash = { kind: 'sent'; quoteNo: string; customer: string } | { kind: 'recorded'; type: ResponseEvent['response_type'] };
@@ -370,6 +371,8 @@ export function SalesQuotePage() {
         {m.d.contextError && <InlineAlert tone="blocked" title="Some quote details didn't load">Job, customer or equipment couldn't be read. Prices and lines below are complete.</InlineAlert>}
         <RevisingAlert m={m} />
         <PageBody m={m} quote={m.quote} onFlash={setFlash} onRecord={() => setRecordOpen(true)} />
+        {/* BR-08 job billing + no-charge waiver (kit build, 9 Dec 2026). */}
+        <JobBillingCard jobId={m.quote.job_id} jobNumber={m.d.job?.job_number} />
       </>
     );
   }

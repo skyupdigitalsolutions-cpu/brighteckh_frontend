@@ -310,6 +310,9 @@ export function PipelineLine({ line, label, price, total, action }: { line: Orde
         <Count dot={SEG.delivered} label="Delivered" v={line.delivered_qty} />
         <Count label="Invoiced" v={line.invoiced_qty} />
         <Count label="Outstanding delivery" v={line.outstanding_delivery_qty} />
+        {num((line as { short_closed_qty?: string | null }).short_closed_qty ?? null) > 0 && (
+          <Count label="Short-closed" v={(line as { short_closed_qty?: string | null }).short_closed_qty ?? null} />
+        )}
       </div>
     </div>
   );
