@@ -2,7 +2,7 @@
 // supplier PO" (copied from brightech-jms/test/br13.e2e-spec.ts beforeAll: BR-11 sales order -> BR-06 sourcing -> PO ->
 // release -> acknowledge -> Stores GRN), plus small UI helpers (evidence files, kit pagination).
 import { expect, type Locator, type Page } from '@playwright/test';
-import { RUN, apiAs, sql, type Team } from '../fx';
+import { RUN, apiAs, uniqueTag, sql, type Team } from '../fx';
 
 /** A 1x1 PNG (valid magic bytes: POST /uploads sniffs the type). */
 export const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
@@ -38,20 +38,13 @@ const pastIso = () => new Date(Date.now() - 5000).toISOString();
 
 /** An APPROVED Item Master item (Purchase creates + approves; 12-digit code, cc/ss/tt 02). */
 export async function createItem(t: Team, label: string) {
-  for (let attempt = 0; attempt < 5; attempt++) {
-    const code = '020202' + String(Math.floor(Math.random() * 1e6)).padStart(6, '0');
-    try {
-      const item = await apiAs<{ id: string }>(t.purchase, 'POST', '/masters/items', {
-        item_code: code, record_type: 'COMPONENT', standard_name: `Flow relay ${label} ${RUN}`, cc: '02', ss: '02', tt: '02',
-        base_uom: 'NOS', use_case: 'flow test', stock_flag: 'STOCK', duplicate_review_note: `flow run ${RUN}`,
-      });
-      await apiAs(t.purchase, 'POST', `/masters/items/${item.id}/approve`);
-      return { id: item.id, code };
-    } catch (e) {
-      if (!/duplicate|unique/i.test(String(e))) throw e;
-    }
-  }
-  throw new Error('could not allocate a unique item code');
+  // unique name per call + server-issued code (see lib/returns.ts createItem)
+  const item = await apiAs<{ id: string; item_code: string }>(t.purchase, 'POST', '/masters/items', {
+    record_type: 'COMPONENT', standard_name: `Flow relay ${uniqueTag(label)}`, cc: '02', ss: '02', tt: '02',
+    base_uom: 'NOS', use_case: 'flow test', stock_flag: 'STOCK', duplicate_review_note: `flow run ${RUN}`,
+  });
+  await apiAs(t.purchase, 'POST', `/masters/items/${item.id}/approve`);
+  return { id: item.id, code: item.item_code };
 }
 
 type Po = { id: string; po_number: string; lines: { id: string }[] };

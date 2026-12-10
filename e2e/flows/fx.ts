@@ -39,9 +39,19 @@ export async function companyId(): Promise<string> {
 }
 
 /** A login for this run: employee + credential (bcrypt, same as the backend's own fixtures). */
+let employeeSeq = 0;
+/**
+ * An employee code unique per CALL (employees_company_id_employee_code_key). `FL-<label>-<RUN>` alone repeats when a
+ * flow's team and an extra user share a label (flow 12: createTeam('MD') makes MD-SAL, then createUser('SALES', 'MD-SAL')).
+ * varchar(40): the label is trimmed so RUN + sequence always fit.
+ */
+export function uniqueEmployeeCode(label: string): string {
+  return `FL-${label.slice(0, 14)}-${RUN}-${++employeeSeq}`.slice(0, 40);
+}
+
 export async function createUser(role: Role, label: string): Promise<User> {
   const co = await companyId();
-  const code = `FL-${label}-${RUN}`;
+  const code = uniqueEmployeeCode(label);
   const name = `Flow ${label} ${RUN}`;
   const id = (await sql<{ id: string }>(
     `INSERT INTO employees(company_id,employee_code,full_name,role_code) VALUES ($1,$2,$3,$4) RETURNING id`, [co, code, name, role]))[0].id;
@@ -71,6 +81,12 @@ export async function ensureLocations() {
   for (const [code, role] of [['SRET', 'SUPPLIER_RETURN'], ['RETD', 'RETURNED'], ['TRAN', 'IN_TRANSIT']]) {
     await sql(`INSERT INTO fdn_inventory_locations(company_id,code,role) VALUES ($1,$2,$3) ON CONFLICT (company_id,code) DO NOTHING`, [co, code, role]);
   }
+}
+
+let uniqueSeq = 0;
+/** A tag unique per CALL (not just per run): RUN is shared by every flow in a worker, so a fixed label repeats. */
+export function uniqueTag(label: string): string {
+  return `${label} ${RUN}-${++uniqueSeq}${randomBytes(2).toString('hex').toUpperCase()}`;
 }
 
 /** A GSTIN unique to this run + label (040 refuses a second customer with the same GSTIN in a company). */

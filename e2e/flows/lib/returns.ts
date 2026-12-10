@@ -3,7 +3,7 @@
 // backend's own test/br12.e2e-spec.ts beforeAll. Config rows are INSERTED only when UNSET (never changed) and reported back.
 import { expect, test, type Locator } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
-import { RUN, apiAs, companyId, idemKey, sql, todayIst, type Team } from '../fx';
+import { RUN, apiAs, uniqueTag, companyId, idemKey, sql, todayIst, type Team } from '../fx';
 
 /** 1x1 transparent PNG (valid file for POST /uploads). */
 export const PNG = Buffer.from(
@@ -47,23 +47,16 @@ export async function ensureSaleConfig(team: Team): Promise<string[]> {
 
 /** An APPROVED stock item of this run (BR-01 Item Master; the bridge row syncs by trigger). */
 export async function createItem(team: Team, label: string) {
-  for (let attempt = 0; attempt < 5; attempt++) {
-    const code = '020202' + String(Math.floor(Math.random() * 1e6)).padStart(6, '0');
-    try {
-      const item = await apiAs(team.purchase, 'POST', '/masters/items', {
-        item_code: code, record_type: 'COMPONENT', standard_name: `Flow ${label} ${RUN}`, cc: '02', ss: '02', tt: '02', base_uom: 'NOS',
-        use_case: 'flow test', stock_flag: 'STOCK', duplicate_review_note: `flow run ${RUN}`,
-      });
-      // product HSN is per item (026) and POST /masters/items takes none: this run's own item gets one directly
-      await sql(`UPDATE fdn_item_master SET hsn_tax='8532' WHERE id=$1`, [item.id]);
-      await apiAs(team.purchase, 'POST', `/masters/items/${item.id}/approve`);
-      return { id: item.id as string, code };
-    } catch (e) {
-      if (/duplicate|unique/i.test(String(e))) continue;
-      throw e;
-    }
-  }
-  throw new Error('could not allocate a unique item code');
+  // Unique NAME per call (036: a second item with the same normalised name is refused as DUPLICATE_SUSPECTED) and a
+  // SERVER-issued code (fdn_next_master_code), so nothing this helper sends can collide with another run or another flow.
+  const item = await apiAs<{ id: string; item_code: string }>(team.purchase, 'POST', '/masters/items', {
+    record_type: 'COMPONENT', standard_name: `Flow ${uniqueTag(label)}`, cc: '02', ss: '02', tt: '02', base_uom: 'NOS',
+    use_case: 'flow test', stock_flag: 'STOCK', duplicate_review_note: `flow run ${RUN}`,
+  });
+  // product HSN is per item (026): this run's own item gets one directly
+  await sql(`UPDATE fdn_item_master SET hsn_tax='8532' WHERE id=$1`, [item.id]);
+  await apiAs(team.purchase, 'POST', `/masters/items/${item.id}/approve`);
+  return { id: item.id, code: item.item_code };
 }
 
 export type Sale = {

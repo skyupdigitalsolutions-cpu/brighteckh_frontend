@@ -65,8 +65,9 @@ test('13 · Warranty case: register → acknowledge → review → hold / resume
     await d.getByRole('button', { name: 'Register case' }).click();
     await expect(S).toHaveURL(/\/s\/warranty\/[0-9a-f-]{36}$/);
     caseId = S.url().split('/').pop()!;
+    // the heading reads "Warranty case" while the case loads, then the case number: wait for it, don't read it once
+    await expect(S.getByRole('heading', { level: 1 })).toHaveText(/^ASC-[A-Z]+-\d{6}$/);
     caseNo = (await S.getByRole('heading', { level: 1 }).textContent())!.trim();
-    expect(caseNo).toMatch(/^ASC-[A-Z]+-\d{6}$/);
     await expect(S.getByText(challan)).toBeVisible();
     await expect(S.getByText('In warranty').first()).toBeVisible();
     await expect(S.getByRole('button', { name: 'Start review' })).toHaveCount(0); // boundary: Purchase's action

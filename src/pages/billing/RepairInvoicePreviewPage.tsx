@@ -41,7 +41,7 @@ function Preview({ batchId }: { batchId: string }) {
   }), [picked, kind, daysNum]);
   const pq = useQuery({
     queryKey: ['billing', 'preview', body], queryFn: () => billingApi.preview(body),
-    enabled: picked.length > 0 && !Number.isNaN(daysNum), retry: false,
+    enabled: picked.length > 0 && !Number.isNaN(daysNum), retry: false, refetchOnWindowFocus: false,
   });
   // The first preview (no kind chosen) tells us the kind the customer's GSTIN allows; then it is sent explicitly on issue.
   useEffect(() => { if (!kind && pq.data) setKind(pq.data.bill_kind); }, [kind, pq.data]);

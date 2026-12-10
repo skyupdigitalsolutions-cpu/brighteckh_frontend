@@ -160,7 +160,9 @@ export function useBillingMutation<V, R>(fn: (v: V) => Promise<R>) {
   return useMutation({
     mutationFn: fn,
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: K });
+      // Never refetch an invoice PREVIEW after a write: once the invoice is issued its jobs are on a live invoice, so the
+      // same preview is (correctly) refused with a 400 and would show an error on the page we are leaving.
+      void qc.invalidateQueries({ queryKey: K, predicate: (q) => q.queryKey[1] !== 'preview' });
       void qc.invalidateQueries({ queryKey: ['purchase'] });
       void qc.invalidateQueries({ queryKey: ['supply'] });
     },

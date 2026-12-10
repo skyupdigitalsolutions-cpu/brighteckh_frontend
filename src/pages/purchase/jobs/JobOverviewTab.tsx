@@ -212,6 +212,11 @@ function UnitCard({ ws, purchase }: { ws: WS; purchase: boolean }) {
         <KV label="Reported fault">{v(unit?.reported_fault)}</KV>
         <KV label="Condition">{v(unit?.physical_condition)}</KV>
         <KV label="Accessories">{v(unit?.accessories)}</KV>
+        {/* 028: the term the warranty checks use = the equipment model's own term, else the default (GET /jobs/{id}) */}
+        <KV label="Warranty term">
+          {job.warranty_months == null ? '—'
+            : `${job.warranty_months} month${job.warranty_months === 1 ? '' : 's'}${job.warranty_term_source === 'DEFAULT' ? ' (default)' : ''}`}
+        </KV>
       </div>
     </section>
   );

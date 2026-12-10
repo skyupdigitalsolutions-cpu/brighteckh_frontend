@@ -149,17 +149,13 @@ test('7 · Warranty: assembly warranty months carry through job → invoice',
       }
     });
 
-    await step(pur, 'job overview (equipment = the 18-month assembly): looks for the warranty term', async () => {
+    await step(pur, 'job overview (equipment = the 18-month assembly): shows the 18-month warranty term', async () => {
       await go(pur, `/p/jobs/${s.job}/overview`);
       await expect(P.getByRole('heading', { level: 1 })).toContainText(s.jobNumber!);
       await expect(P.getByText(asm.assembly_name).first()).toBeVisible();
-      if (await P.getByText(/warranty/i).count()) await expect(P.getByText(new RegExp(`${TERM}\\s*months?`, 'i')).first()).toBeVisible();
-      else {
-        gap(`Warranty term not shown on the job: job ${s.jobNumber} overview (src/pages/purchase/jobs/JobOverviewTab.tsx) names the `
-          + 'equipment but not its term. The term lives on `assemblies` (the BR-02 equipment master), which has no master screen: '
-          + 'Masters › Assemblies reads fdn_assembly_master (GET /stock/assemblies/:id answers "assembly not found" for this '
-          + 'assembly), so the only screen showing assemblies.warranty_months is Admin › Settings › Warranty (src/pages/admin-settings/WarrantyTab.tsx).');
-      }
+      // GET /jobs/{id} carries warranty_months (br08_job_warranty_months), shown on the "Unit as received" card
+      await expect(P.getByText('Warranty term', { exact: true })).toBeVisible();
+      await expect(P.getByText(`${TERM} months`, { exact: true })).toBeVisible();
     });
 
     // ================================================================== Where the backend uses the term (no screens)

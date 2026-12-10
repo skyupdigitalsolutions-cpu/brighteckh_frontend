@@ -6931,6 +6931,13 @@ export interface components {
             cancel_reason: string | null;
             /** @description Current assignment, null if unassigned */
             current_assignment: components["schemas"]["JobAssignmentsRow"] | null;
+            /** @description Warranty term in months used for this job (br08_job_warranty_months: the equipment model's own term, else the 3-month default). Read at call time, not snapshotted. */
+            warranty_months: number;
+            /**
+             * @description ASSEMBLY = the equipment model has its own term; DEFAULT = none set
+             * @enum {string}
+             */
+            warranty_term_source: "ASSEMBLY" | "DEFAULT";
         };
         AssignEngineerDto: {
             engineer_id: string;

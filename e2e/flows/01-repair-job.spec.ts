@@ -413,6 +413,7 @@ test('1 · Repair job: intake → inspect → authorise → PO → receive → r
       await F.getByRole('button', { name: 'Issue invoice' }).click();
       await expect(F).toHaveURL(/\/f\/repair-invoices\/[0-9a-f-]{36}$/);
       s.invoice = F.url().split('/').pop()!;
+      await expect(F.getByRole('heading', { level: 1 })).toHaveText(/^[A-Z]+\/\d+\/\d{2}-\d{2}$/); // INV number, not the loading title
       s.invoiceNumber = (await F.getByRole('heading', { level: 1 }).textContent())!.trim();
       await expect(F.getByText('Drive repair and load test').first()).toBeVisible();
       await expect(totalValue(F, 'Invoice total')).toHaveText(rupees(TOTAL_PAISE));
