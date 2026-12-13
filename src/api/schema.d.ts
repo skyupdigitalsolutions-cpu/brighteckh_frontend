@@ -969,6 +969,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/jobs/{id}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every photo on the job: unit (verification), custody, inspection (all versions), repair. Any role in the job's company */
+        get: operations["Br03Controller_jobPhotos"];
+        put?: never;
+        /** Add an optional custody or repair photo (the engineer holding the job; file from POST /uploads) */
+        post: operations["Br03Controller_addJobPhoto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/jobs/{id}/inspection-sessions": {
         parameters: {
             query?: never;
@@ -6995,6 +7013,57 @@ export interface components {
             acknowledged_at: string;
             condition_note: string | null;
         };
+        AddJobPhotoDto: {
+            /** @enum {string} */
+            stage: "CUSTODY" | "REPAIR";
+            /**
+             * @default PHOTO
+             * @enum {string}
+             */
+            media_type: "PHOTO" | "VIDEO";
+            /** @example /api/uploads/0b9f… */
+            file_uri: string;
+            file_name: string;
+        };
+        JobPhotoCreated: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** @enum {string} */
+            stage: "CUSTODY" | "REPAIR";
+            /** @enum {string} */
+            media_type: "PHOTO" | "VIDEO";
+            file_uri: string;
+            file_name: string;
+            /** Format: uuid */
+            uploaded_by_id: string;
+            /** Format: date-time */
+            uploaded_at: string;
+        };
+        JobPhotoRow: {
+            /** @enum {string} */
+            stage: "UNIT" | "CUSTODY" | "INSPECTION" | "REPAIR";
+            /** Format: uuid */
+            id: string;
+            /** @description "/api/uploads/<id>" for a server upload: GET it with the bearer token */
+            file_uri: string;
+            file_name: string;
+            /** @enum {string} */
+            media_type: "PHOTO" | "VIDEO";
+            /** Format: uuid */
+            uploaded_by_id: string;
+            uploaded_by_name: string | null;
+            /** Format: date-time */
+            uploaded_at: string;
+            /**
+             * Format: uuid
+             * @description INSPECTION only: the report version
+             */
+            inspection_version_id: string | null;
+            /** @description false = the reference is not a server upload (never uploaded); nothing to show */
+            viewable: boolean;
+        };
         Br03InspectionSessionsRow: {
             /** Format: uuid */
             id: string;
@@ -8699,6 +8768,18 @@ export interface components {
             recorded_by_id: string;
             recorded_by_name: string;
         };
+        PurchaseOrderGrnPhoto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            grn_line_id: string;
+            line_no: number;
+            /** @description "/api/uploads/<id>": GET with the bearer token */
+            file_uri: string;
+            file_name: string;
+            /** Format: date-time */
+            uploaded_at: string;
+        };
         PurchaseOrderGrnSummary: {
             /** Format: uuid */
             grn_id: string;
@@ -8731,6 +8812,8 @@ export interface components {
              * @description Sum of held_quantity on POSTED lines (numeric, returned as decimal string)
              */
             held_quantity: string;
+            /** @description Inspection photos Stores took on the GRN lines (12 Dec 2026) */
+            photos: components["schemas"]["PurchaseOrderGrnPhoto"][];
         };
         PurchaseOrderReadLine: {
             /** Format: uuid */
@@ -21137,6 +21220,115 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Br03CustodyAcknowledgementsRow"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: ENGINEER */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br03Controller_jobPhotos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobPhotoRow"][];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br03Controller_addJobPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddJobPhotoDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobPhotoCreated"];
                 };
             };
             /** @description Validation or business-rule failure (including a malformed :id) */

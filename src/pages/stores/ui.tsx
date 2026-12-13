@@ -76,8 +76,8 @@ export function LockedQty({ value }: { value: string }) {
 export function KV({ label, value }: { label: ReactNode; value: ReactNode }) {
   return (
     <div className="flex w-full items-start gap-[8px] overflow-clip text-[14px] leading-[20px]">
-      <p className="min-w-px flex-1 text-fg-2">{label}</p>
-      <p className="shrink-0 whitespace-nowrap font-medium text-fg">{value}</p>
+      <p className="max-w-[60%] shrink-0 text-fg-2">{label}</p>
+      <p className="min-w-0 flex-1 text-right font-medium text-fg [overflow-wrap:anywhere]">{value}</p>
     </div>
   );
 }

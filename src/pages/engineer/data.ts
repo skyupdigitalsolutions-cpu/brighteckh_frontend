@@ -17,6 +17,8 @@ export const qk = {
   repair: (id: string) => ['job', id, 'repair-status'] as const,
   repairReport: (id: string) => ['job', id, 'repair-report'] as const,
   item: (id: string) => ['item', id] as const,
+  photos: (id: string) => ['job', id, 'photos'] as const,
+  reportMedia: (id: string, reportId: string) => ['job', id, 'inspection-media', reportId] as const,
 };
 
 export function useInvalidateJob(jobId: string) {
@@ -77,6 +79,10 @@ export const useInspectionSessions = (jobId: string) =>
   useQuery({ queryKey: qk.sessions(jobId), queryFn: () => api.inspectionSessions(jobId) });
 export const useInspectionReport = (jobId: string) =>
   useQuery({ queryKey: qk.report(jobId), queryFn: () => orNull(api.inspectionReport(jobId)) });
+/** Every stored photo on the job (server list, so it is the same on any device / panel). */
+export const useJobPhotos = (jobId: string) => useQuery({ queryKey: qk.photos(jobId), queryFn: () => api.jobPhotos(jobId) });
+export const useReportMedia = (jobId: string, reportId: string | null | undefined) =>
+  useQuery({ queryKey: qk.reportMedia(jobId, reportId ?? ''), queryFn: () => api.inspectionMedia(reportId!), enabled: !!reportId });
 export const useJobMaterialRequests = (jobId: string) =>
   useQuery({ queryKey: qk.mrs, queryFn: api.materialRequests, select: (rows) => rows.filter((r) => r.job_id === jobId) });
 export const useRepairStatus = (jobId: string) =>

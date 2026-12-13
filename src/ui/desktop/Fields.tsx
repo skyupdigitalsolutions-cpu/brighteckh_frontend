@@ -12,7 +12,8 @@
 import {
   forwardRef, useId, useRef, useState, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes,
 } from 'react';
-import { IconAlertTriangle, IconCalendar, IconLock, IconPhoto, IconPlus, IconRefresh, IconUpload } from '@tabler/icons-react';
+import { IconAlertTriangle, IconCalendar, IconCamera, IconLock, IconPhoto, IconPlus, IconRefresh, IconUpload } from '@tabler/icons-react';
+import { EvidenceThumb } from './Evidence';
 import { cx, Ic } from './Icon';
 import { Button } from './Button';
 import { RequiredLabel, isRequiredLabel } from '../forms/required';
@@ -237,9 +238,12 @@ export type PickedFile = {
   state: 'uploading' | 'uploaded' | 'failed';
   /** 0–100, shown under an uploading thumb. */
   progress?: number;
+  /** "/api/uploads/<id>" of a stored file: shown from the server when there is no local preview (reopened later / on
+   *  another device or panel). */
+  fileUri?: string;
 };
 
-export function PhotoPicker({ title = 'Photos', required, files, onFiles, onRetry, accept = 'image/jpeg,image/png,image/webp,image/heic,image/heif', hint = 'JPG or PNG · Use camera on tablet', errorText = 'Upload failed. Check your connection and retry.', disabled }: {
+export function PhotoPicker({ title = 'Photos', required, files, onFiles, onRetry, accept = 'image/jpeg,image/png,image/webp,image/heic,image/heif', hint = 'JPG or PNG', errorText = 'Upload failed. Check your connection and retry.', disabled, camera = true }: {
   title?: string;
   /** Shows "Required · at least 1" (blocked-fg) while no file is uploaded. */
   required?: boolean;
@@ -250,9 +254,13 @@ export function PhotoPicker({ title = 'Photos', required, files, onFiles, onRetr
   hint?: string;
   errorText?: string;
   disabled?: boolean;
+  /** Offer "Take photo" (opens the rear camera on a phone / tablet: capture="environment") next to the gallery. */
+  camera?: boolean;
 }) {
   const input = useRef<HTMLInputElement>(null);
+  const cam = useRef<HTMLInputElement>(null);
   const pick = () => input.current?.click();
+  const shoot = () => cam.current?.click();
   const uploaded = files.filter((f) => f.state !== 'failed').length;
   const failed = files.some((f) => f.state === 'failed');
   const take = (list: FileList | null) => { if (list?.length) onFiles(Array.from(list)); };
@@ -274,6 +282,10 @@ export function PhotoPicker({ title = 'Photos', required, files, onFiles, onRetr
         disabled={disabled}
         onChange={(e) => { take(e.target.files); e.target.value = ''; }}
       />
+      {camera && (
+        <input ref={cam} type="file" accept="image/*" capture="environment" hidden disabled={disabled} data-testid="photo-camera-input"
+          onChange={(e) => { take(e.target.files); e.target.value = ''; }} />
+      )}
       {files.length === 0 ? (
         <button
           type="button"
@@ -284,7 +296,7 @@ export function PhotoPicker({ title = 'Photos', required, files, onFiles, onRetr
           className="flex h-[140px] w-full flex-col items-center justify-center gap-[8px] overflow-clip rounded-t-lg border-2 border-dashed border-line-strong bg-subtle"
         >
           <Ic icon={IconUpload} size={28} className="text-fg" />
-          <span className="whitespace-nowrap text-[14px] font-medium leading-[20px] text-fg">Drop a photo or browse</span>
+          <span className="whitespace-nowrap text-[14px] font-medium leading-[20px] text-fg">Drop a photo or choose from gallery</span>
           <span className="whitespace-nowrap text-[12px] leading-[16px] text-fg-2">{hint}</span>
         </button>
       ) : (
@@ -300,7 +312,8 @@ export function PhotoPicker({ title = 'Photos', required, files, onFiles, onRetr
               >
                 {f.state === 'failed' ? <Ic icon={IconAlertTriangle} size={28} className="text-st-blocked-fg" />
                   : f.previewUrl ? <img src={f.previewUrl} alt={f.name} className="h-full w-full object-cover" />
-                    : <Ic icon={IconPhoto} size={28} className="text-fg-2" />}
+                    : f.fileUri ? <EvidenceThumb fileUri={f.fileUri} name={f.name} size={96} className="rounded-none border-0" />
+                      : <Ic icon={IconPhoto} size={28} className="text-fg-2" />}
               </div>
               {f.state === 'uploading' && (
                 <>
@@ -319,9 +332,23 @@ export function PhotoPicker({ title = 'Photos', required, files, onFiles, onRetr
             className="flex h-[96px] w-[96px] flex-col items-center justify-center gap-[4px] overflow-clip rounded-t-md border border-dashed border-line-strong"
           >
             <Ic icon={IconPlus} size={24} className="text-fg" />
-            <span className="whitespace-nowrap text-[12px] leading-[16px] text-fg">Add</span>
+            <span className="whitespace-nowrap text-[12px] leading-[16px] text-fg">Gallery</span>
           </button>
+          {camera && (
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={shoot}
+              className="flex h-[96px] w-[96px] flex-col items-center justify-center gap-[4px] overflow-clip rounded-t-md border border-dashed border-line-strong"
+            >
+              <Ic icon={IconCamera} size={24} className="text-fg" />
+              <span className="whitespace-nowrap text-[12px] leading-[16px] text-fg">Take photo</span>
+            </button>
+          )}
         </div>
+      )}
+      {camera && files.length === 0 && (
+        <Button kind="secondary" disabled={disabled} icon={<Ic icon={IconCamera} size={18} />} onClick={shoot}>Take photo</Button>
       )}
       {failed && (
         <div className="flex w-full items-center gap-[8px]">

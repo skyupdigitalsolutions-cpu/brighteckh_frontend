@@ -16,7 +16,7 @@ import { DuplicateReview } from './DuplicateReview';
 import { useDuplicateCheck } from './useDuplicateCheck';
 import { Facts, StatusBadge, StatusStrip } from './parts';
 import {
-  EMAIL_RE, GSTIN_RE, GST_STATES, PAN_RE, PHONE_RE, mdApi, useMasterConfig, useMdMutation, useSupplier, useSuppliers,
+  EMAIL_RE, GSTIN_RE, GST_STATES, PAN_RE, isIndianMobile, MOBILE_ERROR, MOBILE_MAX_LENGTH, mdApi, useMasterConfig, useMdMutation, useSupplier, useSuppliers,
   type SupplierBody, type SupplierStatus,
 } from './api';
 
@@ -140,20 +140,20 @@ function SupplierForm({ onClose, onSaved }: { onClose: () => void; onSaved: (s: 
   const fmt: Partial<Record<keyof Form, string>> = {};
   if (gstin && !gstinOk) fmt.gstin = 'GSTIN must be 15 characters, like 29AABCB1234C1Z5';
   if (f.pan.trim() && !PAN_RE.test(f.pan.trim().toUpperCase())) fmt.pan = 'PAN must be 10 characters, like AABCB1234C';
-  if (f.mobile.trim() && !PHONE_RE.test(f.mobile.trim())) fmt.mobile = 'Enter a phone number (7 to 15 digits)';
-  if (f.whatsapp.trim() && !PHONE_RE.test(f.whatsapp.trim())) fmt.whatsapp = 'Enter a phone number (7 to 15 digits)';
+  if (f.mobile.trim() && !isIndianMobile(f.mobile.trim())) fmt.mobile = MOBILE_ERROR;
+  if (f.whatsapp.trim() && !isIndianMobile(f.whatsapp.trim())) fmt.whatsapp = MOBILE_ERROR;
   if (f.email.trim() && !EMAIL_RE.test(f.email.trim())) fmt.email = 'Enter a valid email address';
   if (f.lead_time_days.trim() && !/^\d{1,3}$/.test(f.lead_time_days.trim())) fmt.lead_time_days = 'Whole days, 0 to 365';
   const fmtBad = Object.keys(fmt).length > 0;
 
   const dupKey = useMemo(() => {
     const parts = [f.legal_name.trim().length >= 3 ? f.legal_name.trim() : '', gstinOk ? gstin : '',
-      PHONE_RE.test(f.mobile.trim()) ? f.mobile.trim() : '', EMAIL_RE.test(f.email.trim()) ? f.email.trim() : ''];
+      isIndianMobile(f.mobile.trim()) ? f.mobile.trim() : '', EMAIL_RE.test(f.email.trim()) ? f.email.trim() : ''];
     return parts.some(Boolean) ? parts.join('|') : '';
   }, [f.legal_name, gstin, gstinOk, f.mobile, f.email]);
   const dup = useDuplicateCheck(dupKey, () => mdApi.supplierDuplicates({
     ...(f.legal_name.trim().length >= 3 ? { legal_name: f.legal_name.trim() } : {}), ...(gstinOk ? { gstin } : {}),
-    ...(PHONE_RE.test(f.mobile.trim()) ? { mobile: f.mobile.trim() } : {}), ...(EMAIL_RE.test(f.email.trim()) ? { email: f.email.trim() } : {}),
+    ...(isIndianMobile(f.mobile.trim()) ? { mobile: f.mobile.trim() } : {}), ...(EMAIL_RE.test(f.email.trim()) ? { email: f.email.trim() } : {}),
   }));
   const req = useRequired({
     legal_name: { label: 'Legal name', value: f.legal_name, message: 'Enter the registered legal name' },
@@ -209,8 +209,8 @@ function SupplierForm({ onClose, onSaved }: { onClose: () => void; onSaved: (s: 
         <TextInput label="Email" type="email" value={f.email} maxLength={254} onChange={(e) => set('email')(e.target.value)} error={fmt.email} />
       </FieldRow>
       <FieldRow gap={12}>
-        <TextInput label="Mobile" type="tel" value={f.mobile} maxLength={30} onChange={(e) => set('mobile')(e.target.value)} error={fmt.mobile} />
-        <TextInput label="WhatsApp" type="tel" value={f.whatsapp} maxLength={30} onChange={(e) => set('whatsapp')(e.target.value)} error={fmt.whatsapp} />
+        <TextInput label="Mobile" type="tel" inputMode="tel" autoComplete="tel" placeholder="98450 12345" value={f.mobile} maxLength={MOBILE_MAX_LENGTH} onChange={(e) => set('mobile')(e.target.value)} error={fmt.mobile} />
+        <TextInput label="WhatsApp" type="tel" inputMode="tel" autoComplete="tel" placeholder="98450 12345" value={f.whatsapp} maxLength={MOBILE_MAX_LENGTH} onChange={(e) => set('whatsapp')(e.target.value)} error={fmt.whatsapp} />
       </FieldRow>
       <TextAreaField label="Address" rows={2} value={f.address} maxLength={1000} onChange={(e) => set('address')(e.target.value)} />
       <FieldRow gap={12}>

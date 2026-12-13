@@ -117,7 +117,7 @@ export function VerifyUnitDrawer({ open, onClose, receipt, unit, unitLabel, grou
   const localUris = new Set(slots.map((s) => s.fileUri).filter(Boolean));
   const earlier: PickedFile[] = (photos.data ?? [])
     .filter((p) => !localUris.has(p.file_uri))
-    .map((p) => ({ key: p.id, name: p.file_name, state: 'uploaded' }));
+    .map((p) => ({ key: p.id, name: p.file_name, fileUri: p.file_uri, state: 'uploaded' }));
   const files: PickedFile[] = [...earlier, ...slots];
 
   const uploading = slots.some((s) => s.state === 'uploading');

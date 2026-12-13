@@ -4,18 +4,17 @@
 // versions are numbered from 0 by the API.
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { IconInfoCircle, IconLock, IconPackage, IconPhoto, IconSend } from '@tabler/icons-react';
+import { IconInfoCircle, IconLock, IconPackage, IconSend } from '@tabler/icons-react';
 import { api } from '../../api/endpoints';
 import { apiErrorText } from '../../api/http';
 import type { InspectionOutcome, InspectionReport, JobDetail } from '../../api/types';
 import { useMe } from '../../auth/AuthProvider';
 import { formatDateTime } from '../../lib/format';
-import { localMedia } from '../../lib/storage';
-import { storeFile, UPLOAD_IS_PLACEHOLDER } from '../../lib/upload';
-import { Button, Card, cx, ErrorState, FormError, GapNote, InlineAlert, SkeletonCard, StatusBadge, TextArea } from '../../ui/primitives';
+import { Button, Card, cx, ErrorState, FormError, InlineAlert, SkeletonCard, StatusBadge, TextArea } from '../../ui/primitives';
 import { RequiredLabel, useRequired } from '../../ui/forms/required';
 import { GatedAction, PhotoCapture, type Capture } from '../../ui/mobile';
-import { useInspectionReport, useInvalidateJob } from './data';
+import { useInspectionReport, useInvalidateJob, useReportMedia } from './data';
+import { PhotoStrip } from '../../ui/desktop/Evidence';
 import { JobFrame, useJobAction } from './JobFrame';
 
 export const OUTCOMES: { value: InspectionOutcome; label: string; hint: string }[] = [
@@ -74,10 +73,12 @@ function ReportForm({ job, report }: { job: JobDetail; report: InspectionReport 
   useEffect(() => { reportIdRef.current = report?.id ?? reportIdRef.current; }, [report?.id]);
   useEffect(() => () => captures.forEach((c) => c.previewUrl && URL.revokeObjectURL(c.previewUrl)), []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Photos already uploaded from this device (G9: the API returns no media list).
-  // Snapshot taken once: photos uploaded in THIS visit are tracked in `captures`, so they aren't counted twice.
-  const [devicePhotos] = useState(() => (report ? localMedia.list(report.id).filter((m) => m.media_type === 'PHOTO') : []));
-  const uploadedPhotos = devicePhotos.length + captures.filter((c) => c.state === 'uploaded' && c.kind === 'PHOTO').length;
+  // Photos stored on the report (GET /inspection-reports/:id/media: the same list on every device and panel). Photos added
+  // in THIS visit stay in `captures` (with their local preview) and are left out of the server list to avoid doubles.
+  const media = useReportMedia(job.id, report?.id);
+  const visitUris = new Set(captures.map((c) => c.fileUri).filter(Boolean));
+  const serverPhotos = (media.data ?? []).filter((m) => m.media_type === 'PHOTO' && !visitUris.has(m.file_uri));
+  const uploadedPhotos = serverPhotos.length + captures.filter((c) => c.state === 'uploaded' && c.kind === 'PHOTO').length;
   // A submitted version proves a PHOTO already exists on the report (media is never tied to a version).
   const photoGateMet = uploadedPhotos > 0 || isAmendment;
 
@@ -95,15 +96,14 @@ function ReportForm({ job, report }: { job: JobDetail; report: InspectionReport 
       setCaptures((cs) => [...cs, { key, name: file.name, kind: isVideo ? 'VIDEO' : 'PHOTO', previewUrl: isVideo ? undefined : URL.createObjectURL(file), state: 'uploading' }]);
       try {
         const reportId = await ensureReport();
-        const stored = await storeFile(file);
+        const stored = await api.upload(file); // bytes stored on the server, viewable from every panel
         const row = await api.addInspectionMedia(reportId, {
           media_type: isVideo ? 'VIDEO' : 'PHOTO',
           file_uri: stored.file_uri,
-          file_name: stored.file_name,
+          file_name: stored.original_name,
           customer_visible: customerVisible,
         });
-        localMedia.add(reportId, { id: row.id, file_name: row.file_name, media_type: row.media_type, uploaded_at: row.uploaded_at, version_id: row.version_id });
-        setCaptures((cs) => cs.map((c) => (c.key === key ? { ...c, name: row.file_name, state: 'uploaded' } : c)));
+        setCaptures((cs) => cs.map((c) => (c.key === key ? { ...c, name: row.file_name, fileUri: row.file_uri, state: 'uploaded' } : c)));
       } catch (e) {
         setCaptures((cs) => cs.map((c) => (c.key === key ? { ...c, state: 'failed', error: `Upload failed: ${apiErrorText(e)}` } : c)));
       }
@@ -134,7 +134,7 @@ function ReportForm({ job, report }: { job: JobDetail; report: InspectionReport 
     : null;
 
   const photoTiles: Capture[] = [
-    ...devicePhotos.map((m) => ({ key: m.id, name: m.file_name, kind: 'PHOTO' as const, state: 'uploaded' as const })),
+    ...serverPhotos.map((m) => ({ key: m.id, name: m.file_name, kind: 'PHOTO' as const, fileUri: m.file_uri, state: 'uploaded' as const })),
     ...captures,
   ];
 
@@ -145,7 +145,10 @@ function ReportForm({ job, report }: { job: JobDetail; report: InspectionReport 
           Fix what Purchase asked for and submit a new version. Your previous answers are filled in.
         </InlineAlert>
       )}
-      {returned && <GapNote code="G13">Purchase's return comment is stored but no API returns it — ask Purchase what to change.</GapNote>}
+      {returned && (() => {
+        const ret = [...(report?.reviews ?? [])].reverse().find((v) => v.review_decision === 'RETURN');
+        return ret?.review_comment ? <InlineAlert tone="neutral" title="Purchase's comment">{ret.review_comment}</InlineAlert> : null;
+      })()}
       {isAmendment && (
         <TextArea
           label="What changed in this version?"
@@ -159,9 +162,6 @@ function ReportForm({ job, report }: { job: JobDetail; report: InspectionReport 
       <PhotoCapture title="Photos" captures={photoTiles} onFiles={onFiles} />
       {isAmendment && uploadedPhotos === 0 && (
         <p className="text-sm text-fg-2">Photos from your earlier version still count. Add more if Purchase asked for them.</p>
-      )}
-      {UPLOAD_IS_PLACEHOLDER && (
-        <GapNote code="G4">No file-upload endpoint: the photo is recorded against the report, but the image itself stays on this device.</GapNote>
       )}
 
       <label className="flex items-center gap-3">
@@ -232,7 +232,8 @@ function ReportForm({ job, report }: { job: JobDetail; report: InspectionReport 
 function LockedReport({ job, report }: { job: JobDetail; report: InspectionReport }) {
   const latest = report.versions[report.versions.length - 1]!;
   const outcome = OUTCOMES.find((o) => o.value === latest.outcome);
-  const photos = localMedia.list(report.id).filter((m) => m.media_type === 'PHOTO');
+  const media = useReportMedia(job.id, report.id);
+  const photos = (media.data ?? []).filter((m) => m.media_type === 'PHOTO');
   return (
     <>
       {report.status === 'SUBMITTED' ? (
@@ -253,17 +254,8 @@ function LockedReport({ job, report }: { job: JobDetail; report: InspectionRepor
             <span className="ml-auto text-sm text-fg-2">{formatDateTime(v.submitted_at)}</span>
           </div>
         ))}
-        {photos.length > 0 && (
-          <ul className="flex flex-wrap gap-2">
-            {photos.map((p) => (
-              <li key={p.id} title={p.file_name} className="flex h-[72px] w-[72px] items-center justify-center rounded-lg bg-subtle">
-                <IconPhoto size={24} className="text-fg-muted" />
-              </li>
-            ))}
-          </ul>
-        )}
+        <PhotoStrip photos={photos} empty={media.isPending ? <p className="text-sm text-fg-2">Loading photos…</p> : null} />
       </Card>
-      <GapNote code="G9">The report API returns no media list, so only photos taken on this device are shown.</GapNote>
 
       <Card title="Outcome">
         <div className="flex items-center gap-3 rounded-lg border border-accent bg-brand-subtle px-3.5 py-3">

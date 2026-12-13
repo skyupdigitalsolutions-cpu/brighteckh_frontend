@@ -15,6 +15,7 @@ import { DetailFrame } from '../billing/ui';
 import { approverFor, caseBase, RESOLUTIONS, supportApi, useSupportCase, useSupportConfig, useSupportMutation, type CaseDetail, type DecisionKind } from './api';
 import { nice } from '../billing/api';
 import { CommunicationDrawer, EvidenceDrawer, FeedbackDrawer, LinkRepeatDrawer, MatchJobDrawer } from './SupportDrawers';
+import { EvidenceLink, EvidenceThumb } from '../../ui/desktop/Evidence';
 
 export function SupportDetailPage() {
   const { caseId = '' } = useParams();
@@ -188,7 +189,7 @@ function Detail({ c }: { c: CaseDetail }) {
             <H2 right={(sales || purchase) && !terminal ? <Button kind="secondary" onClick={() => setOpen('evidence')}>Add evidence</Button> : undefined}>Evidence</H2>
             {c.evidence.length === 0 ? <Muted>No files yet.</Muted> : c.evidence.map((e) => (
               <MiniRow key={e.id} size="side">
-                <Td grow><a className="truncate text-[14px] leading-[20px] text-fg underline-offset-2 hover:underline" href={e.file_uri} target="_blank" rel="noreferrer">{nice(e.evidence_type)} · {e.file_name}</a></Td>
+                <Td grow><span className="flex min-w-0 items-center gap-[8px]"><EvidenceThumb fileUri={e.file_uri} name={e.file_name} size={36} /><EvidenceLink fileUri={e.file_uri} className="truncate text-[14px] leading-[20px] text-fg">{nice(e.evidence_type)} · {e.file_name}</EvidenceLink></span></Td>
               </MiniRow>
             ))}
           </Card>

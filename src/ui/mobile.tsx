@@ -10,6 +10,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { formatDuration } from '../lib/format';
 import { NotificationBell } from '../layout/NotificationBell';
 import { Button, cx } from './primitives';
+import { EvidenceThumb } from './desktop/Evidence';
 
 // ---------------------------------------------------------------- App bar
 export function AppBarMobile({ title, back, trailing }: { title: string; back?: string | true; trailing?: ReactNode }) {
@@ -158,13 +159,20 @@ function TimerBtn({ primary, icon, label, onClick, busy }: { primary?: boolean; 
 }
 
 // ---------------------------------------------------------------- Photo capture
-export type Capture = { key: string; name: string; kind?: 'PHOTO' | 'VIDEO'; previewUrl?: string; state: 'uploading' | 'uploaded' | 'failed'; error?: string };
-export function PhotoCapture({ title = 'Photos', captures, onFiles, locked }: {
+/** `fileUri` = the stored file ("/api/uploads/<id>"): tiles without a local preview load it from the server, so a photo
+ *  taken on another device / visit still shows. */
+export type Capture = { key: string; name: string; kind?: 'PHOTO' | 'VIDEO'; previewUrl?: string; fileUri?: string; state: 'queued' | 'uploading' | 'uploaded' | 'failed'; error?: string };
+// 'queued' = picked, saved later by the caller (e.g. custody photos are saved once custody is recorded).
+export function PhotoCapture({ title = 'Photos', captures, onFiles, locked, required = true, hint }: {
   title?: string; captures: Capture[]; onFiles: (files: File[]) => void; locked?: boolean;
+  /** false = optional evidence: the header says "Optional" instead of "Required · at least 1". */
+  required?: boolean;
+  hint?: string;
 }) {
   const camRef = useRef<HTMLInputElement>(null);
   const galRef = useRef<HTMLInputElement>(null);
   const uploaded = captures.filter((c) => c.state === 'uploaded').length;
+  const queued = captures.filter((c) => c.state === 'queued').length;
   const pick = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
     e.target.value = '';
@@ -174,8 +182,8 @@ export function PhotoCapture({ title = 'Photos', captures, onFiles, locked }: {
     <section className="flex flex-col gap-3" aria-label={title}>
       <div className="flex items-center gap-2">
         <h2 className="flex-1 text-base font-medium leading-6">{title}</h2>
-        <span className={cx('text-sm leading-5', uploaded ? 'text-st-success-fg' : 'text-st-blocked-fg')}>
-          {uploaded ? `${uploaded} uploaded` : 'Required · at least 1'}
+        <span className={cx('text-sm leading-5', uploaded ? 'text-st-success-fg' : required ? 'text-st-blocked-fg' : 'text-fg-2')}>
+          {uploaded ? `${uploaded} uploaded` : queued ? `${queued} to save` : required ? 'Required · at least 1' : 'Optional'}
         </span>
       </div>
       {captures.length > 0 && (
@@ -183,7 +191,9 @@ export function PhotoCapture({ title = 'Photos', captures, onFiles, locked }: {
           {captures.map((c) => (
             <li key={c.key} className={cx('relative flex h-[72px] w-[72px] items-center justify-center overflow-hidden rounded-lg border bg-subtle',
               c.state === 'failed' ? 'border-danger' : 'border-line')} title={c.error ?? c.name}>
-              {c.previewUrl ? <img src={c.previewUrl} alt={c.name} className="h-full w-full object-cover" /> : <IconPhoto size={24} className="text-fg-muted" />}
+              {c.previewUrl ? <img src={c.previewUrl} alt={c.name} className="h-full w-full object-cover" />
+                : c.fileUri ? <EvidenceThumb fileUri={c.fileUri} name={c.name} size={72} className="rounded-none border-0" />
+                  : <IconPhoto size={24} className="text-fg-muted" />}
               {c.state === 'uploading' && <span className="absolute inset-0 flex items-center justify-center bg-black/40"><span className="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" /></span>}
               {c.state === 'failed' && <span className="absolute inset-x-0 bottom-0 bg-danger px-1 text-center text-[10px] font-semibold text-white">FAILED</span>}
             </li>
@@ -203,10 +213,11 @@ export function PhotoCapture({ title = 'Photos', captures, onFiles, locked }: {
           >
             <IconCamera size={40} stroke={1.75} />
             <span className="text-[17px] font-semibold leading-6">{captures.length ? 'Take another photo' : 'Take photo'}</span>
-            <span className="text-sm leading-5 text-fg-2">Opens the camera. Or choose from gallery.</span>
+            <span className="text-sm leading-5 text-fg-2">{hint ?? 'Opens the camera'}</span>
           </button>
-          <button type="button" onClick={() => galRef.current?.click()} className="self-start text-sm font-medium leading-5 text-brand-text underline">
-            Choose from gallery
+          <button type="button" onClick={() => galRef.current?.click()}
+            className="flex h-12 items-center justify-center gap-2 rounded-[10px] border border-line-strong bg-surface text-base font-medium leading-6 hover:bg-subtle">
+            <IconPhoto size={20} /> Choose from gallery
           </button>
           <input ref={camRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={pick} />
           <input ref={galRef} type="file" accept="image/*,video/*" multiple className="hidden" onChange={pick} />

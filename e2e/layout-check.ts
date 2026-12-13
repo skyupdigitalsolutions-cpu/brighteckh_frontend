@@ -6,15 +6,20 @@
 //   page-hscroll: the page itself is wider than the viewport.
 //   text-overlap: two text runs (line boxes of different text nodes, after clipping by their overflow ancestors) cover each
 //                 other: more than 3px across and more than 40% of the shorter line's height (two lines of a tight-leading
-//                 display title only graze each other's font box) — e.g. two labels drawn on top of each other.
+//                 display title only graze each other's font box) — e.g. two labels drawn on top of each other, or a
+//                 label / value row where a long value runs over its label.
+//   squeezed-text: an element with its own text squeezed narrower than one short word (< 16px) while the text is longer than
+//                 3 characters — a label column a long neighbour collapsed (flex `min-w-px flex-1` next to a `shrink-0
+//                 whitespace-nowrap` value). When the spill is clipped the label silently disappears, so text-overlap
+//                 can't see it. Texts of 3 characters or fewer (weekday ticks, badges, glyphs) are fine.
 // `root` = a CSS selector (an open drawer: '[role="dialog"]') or null for the page (drawers, popovers and toasts excluded).
 import type { Page } from '@playwright/test';
 
-export type LayoutIssue = { kind: 'h-overflow' | 'page-hscroll' | 'text-overlap'; detail: string };
+export type LayoutIssue = { kind: 'h-overflow' | 'page-hscroll' | 'text-overlap' | 'squeezed-text'; detail: string };
 
 export async function layoutIssues(page: Page, root: string | null): Promise<LayoutIssue[]> {
   return page.evaluate((rootSel) => {
-    const out: { kind: 'h-overflow' | 'page-hscroll' | 'text-overlap'; detail: string }[] = [];
+    const out: { kind: 'h-overflow' | 'page-hscroll' | 'text-overlap' | 'squeezed-text'; detail: string }[] = [];
     const rootEl = rootSel ? document.querySelector(rootSel) : document.body;
     if (!rootEl) return out;
     const css = (el: Element) => getComputedStyle(el);
@@ -73,6 +78,19 @@ export async function layoutIssues(page: Page, root: string | null): Promise<Lay
     for (const el of flagged) {
       if (flagged.some((o) => o !== el && el.contains(o))) continue; // report the innermost only
       out.push({ kind: 'h-overflow', detail: `${describe(el)}: content ${el.scrollWidth}px in a ${el.clientWidth}px box` });
+    }
+
+    // ---- squeezed text (a label column collapsed by a long neighbour)
+    const squeezed = new Set<Element>();
+    for (const el of Array.from(rootEl.querySelectorAll<HTMLElement>('*'))) {
+      if (!(el instanceof HTMLElement) || el.closest('svg') || inOverlay(el)) continue;
+      const own = Array.from(el.childNodes).filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent ?? '').join('').trim();
+      if (own.length <= 3 || !shown(el)) continue; // 'Fri', '12%', badges: short by design
+      const w = el.getBoundingClientRect().width;
+      if (w >= 16 || w === 0) continue;
+      const s = css(el);
+      if (s.position === 'absolute' || s.position === 'fixed') continue; // sr-only / visually-hidden text is 1px on purpose
+      if (squeezed.size < 20) { squeezed.add(el); out.push({ kind: 'squeezed-text', detail: `${describe(el)}: squeezed to ${Math.round(w)}px wide` }); }
     }
 
     // ---- overlapping text

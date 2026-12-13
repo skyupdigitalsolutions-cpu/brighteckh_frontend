@@ -86,9 +86,11 @@ function CardShell({ children, className }: { children: ReactNode; className?: s
 }
 function SumRow({ label, value, strong, tone }: { label: ReactNode; value: ReactNode; strong?: boolean; tone?: 'success' }) {
   return (
-    <div className="flex w-full items-start gap-[8px] overflow-clip text-[14px] leading-[20px]">
-      <p className={cx('min-w-px flex-1 text-fg-2', strong && 'font-medium')}>{label}</p>
-      <p className={cx('shrink-0 whitespace-nowrap font-mono', strong ? 'font-semibold' : 'font-normal', tone === 'success' ? 'text-st-success-fg' : 'text-fg')}>{value}</p>
+    // Label keeps its own column (never shrinks under the value); a long value ("PRFQ-000115 · Sri Venkateswara Electronics…")
+    // takes the remaining width and wraps, right-aligned, instead of running over the label.
+    <div className="flex w-full items-start gap-[12px] text-[14px] leading-[20px]">
+      <p className={cx('max-w-[60%] shrink-0 text-fg-2', strong && 'font-medium')}>{label}</p>
+      <p className={cx('min-w-0 flex-1 text-right font-mono [overflow-wrap:anywhere]', strong ? 'font-semibold' : 'font-normal', tone === 'success' ? 'text-st-success-fg' : 'text-fg')}>{value}</p>
     </div>
   );
 }

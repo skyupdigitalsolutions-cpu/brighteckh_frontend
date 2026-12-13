@@ -77,7 +77,20 @@ export const GST_STATES: [string, string][] = [
 // Same rules as the API DTOs (src/modules/master-data/dto/master-data.dto.ts).
 export const GSTIN_RE = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
 export const PAN_RE = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
-export const PHONE_RE = /^\+?[0-9][0-9 -]{5,18}[0-9]$/;
+/** Indian mobile (12 Dec 2026): 10 digits starting 6-9, optional +91 / 0; spaces and dashes allowed. Same rule as the API
+ *  (brightech-jms src/common/validation/indian-mobile.ts); the 10 digits are what the customer duplicate check compares. */
+export const MOBILE_RE = /^(?:\+91|0)?[6-9][0-9]{9}$/;
+export const isIndianMobile = (v: string) => MOBILE_RE.test(v.trim().replace(/[\s-]+/g, ''));
+export const MOBILE_ERROR = 'Enter a valid 10-digit mobile number';
+/** Longest accepted spelling: "+91 98450-12345" plus a spare separator. */
+export const MOBILE_MAX_LENGTH = 16;
+/** A free-text "phone / email" contact: blank, an email address, or else a valid mobile (same rule as the API). */
+export function contactError(v: string): string | undefined {
+  const t = v.trim();
+  if (!t) return undefined;
+  if (t.includes('@')) return EMAIL_RE.test(t) ? undefined : 'Enter a valid email address';
+  return isIndianMobile(t) ? undefined : `${MOBILE_ERROR}, or an email address`;
+}
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 export const HSN_RE = /^[0-9]{4,8}$/;
 

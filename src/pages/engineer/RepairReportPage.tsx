@@ -17,6 +17,7 @@ import { useRequired } from '../../ui/forms/required';
 import { qk, useRepairStatus } from './data';
 import { JobFrame, useJobAction } from './JobFrame';
 import { canWork } from './RepairMaterialPage';
+import { JobPhotosCard } from './JobPhotos';
 
 export function RepairReportPage() {
   const { jobId = '' } = useParams();
@@ -61,6 +62,7 @@ function RepairReport({ job }: { job: JobDetail }) {
         <TextArea label="Root cause" value={latest.root_cause ?? ''} readOnlyLocked />
         <TextArea label="Parts replaced" value={latest.parts_replaced_summary ?? ''} readOnlyLocked />
         <p className="text-sm text-fg-2">Locked after submit</p>
+        <JobPhotosCard job={job} stage="REPAIR" title="Repair photos" />
         {can && (
           <div className="flex flex-col gap-3">
             <Link to={`/jobs/${job.id}/repair/test`}><Button block icon={<IconFlask size={20} />}>Go to testing</Button></Link>
@@ -72,7 +74,12 @@ function RepairReport({ job }: { job: JobDetail }) {
   }
 
   if (!can) return <InlineAlert tone="neutral" title="No repair report yet">Only the engineer holding custody can write it.</InlineAlert>;
-  return <ReportForm job={job} prefill={latest} onDone={() => setRevising(false)} slaTarget={sla.target} priority={sla.priority} />;
+  return (
+    <>
+      <ReportForm job={job} prefill={latest} onDone={() => setRevising(false)} slaTarget={sla.target} priority={sla.priority} />
+      <JobPhotosCard job={job} stage="REPAIR" title="Repair photos" />
+    </>
+  );
 }
 
 function ReportForm({ job, prefill, onDone, slaTarget, priority }: {

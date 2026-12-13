@@ -15,6 +15,7 @@ import {
 import { customerPickSource } from '../billing/sources';
 import { nice } from '../billing/api';
 import { Two } from '../billing/ui';
+import { contactError } from '../masters/api';
 import {
   CASE_STATUSES, CHANNELS, COMPLAINT_TYPES, caseBase, supportApi, useCustomerJobs, useSupportCases, useSupportMutation, type CaseStatus,
 } from './api';
@@ -148,10 +149,10 @@ export function RegisterCaseDrawer({ open, onClose }: { open: boolean; onClose: 
   return (
     <Drawer open={open} onClose={onClose} busy={m.isPending} title="Register warranty case" subtitle="A customer reports a problem with a repaired unit"
       missing={req.missing} width={640}
-      onSubmit={() => { if (!req.ok) { req.showAll(); return; } m.mutate(undefined, { onSuccess: (c) => { onClose(); toast({ title: `Case ${c.case_number} registered` }); nav(`/s/warranty/${c.id}`); } }); }}
+      onSubmit={() => { if (!req.ok || contactError(detail)) { req.showAll(); return; } m.mutate(undefined, { onSuccess: (c) => { onClose(); toast({ title: `Case ${c.case_number} registered` }); nav(`/s/warranty/${c.id}`); } }); }}
       footer={<>
         <Button kind="secondary" onClick={onClose} disabled={m.isPending}>Cancel</Button>
-        <Button type="submit" busy={m.isPending} disabled={!req.ok}>Register case</Button>
+        <Button type="submit" busy={m.isPending} disabled={!req.ok || !!contactError(detail)}>Register case</Button>
       </>}>
       <LookupPicker label="Customer" source={customerPickSource} value={cust} onChange={(id) => { setCust(id); setJob(''); }} {...req.bind('cust')} />
       <ChoiceChips label="Complaint type" required value={type} onChange={setType} error={req.error('type')} options={COMPLAINT_TYPES.map((v) => ({ value: v, label: nice(v) }))} />
@@ -159,7 +160,8 @@ export function RegisterCaseDrawer({ open, onClose }: { open: boolean; onClose: 
         {CHANNELS.map((c) => <option key={c} value={c}>{nice(c)}</option>)}
       </SelectField>
       <TextInput label="Contact name" value={contact} onChange={(e) => setContact(e.target.value)} {...req.bind('contact')} />
-      <TextInput label="Contact phone / email" value={detail} onChange={(e) => setDetail(e.target.value)} {...req.bind('detail')} />
+      <TextInput label="Contact phone / email" value={detail} onChange={(e) => setDetail(e.target.value)} {...req.bind('detail')}
+        {...(contactError(detail) ? { error: contactError(detail) } : {})} helper="A 10-digit mobile number or an email address" />
       <TextAreaField label="Fault description" rows={3} value={fault} onChange={(e) => setFault(e.target.value)} {...req.bind('fault')} />
       <ChoiceChips label="Priority" value={priority} onChange={setPriority} options={[{ value: 'NORMAL', label: 'Normal' }, { value: 'URGENT', label: 'Urgent' }, { value: 'CRITICAL', label: 'Critical' }]} />
       {cust && (

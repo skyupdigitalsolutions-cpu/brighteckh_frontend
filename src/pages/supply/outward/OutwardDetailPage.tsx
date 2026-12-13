@@ -36,6 +36,7 @@ import { isPodBlocked, latestDelivery, lineLabel, useOutwardContext, type LineIn
 import { PodDrawer } from './PodDrawer';
 import { T } from './text';
 import { Bars, CardHead, DetailRow, HeadRow, KVBox, OpenQuestion, OptionChips, PanelHead, SplitCard, Td, Th } from './ui';
+import { EvidenceThumb } from '../../../ui/desktop/Evidence';
 
 const W = { qty: 70, serials: 150, evidence: 110, status: 130 };
 type Banner = { title: string; body: ReactNode };
@@ -328,7 +329,7 @@ function PackingPanel({ line, index, ready, reason, readyNote, onDispatch, onCan
   };
   const retry = () => pending.filter((p) => p.state === 'failed').forEach(upload);
   const shown: PickedFile[] = [
-    ...line.packing_evidence.map((e) => ({ key: e.id, name: `${enumLabel(e.evidence_kind)} · ${e.file_name}`, previewUrl: previews.current.get(e.file_uri), state: 'uploaded' as const })),
+    ...line.packing_evidence.map((e) => ({ key: e.id, name: `${enumLabel(e.evidence_kind)} · ${e.file_name}`, previewUrl: previews.current.get(e.file_uri), fileUri: e.file_uri, state: 'uploaded' as const })),
     ...pending,
   ];
 
@@ -336,7 +337,7 @@ function PackingPanel({ line, index, ready, reason, readyNote, onDispatch, onCan
     <>
       <PanelHead>Packing evidence · line {index}</PanelHead>
       <OptionChips label="Evidence kind" required value={kind} options={PACKING_EVIDENCE_KINDS} onChange={setKind} />
-      <PhotoPicker title={kind === 'PHOTO' ? 'Packing photo' : 'Packing evidence'} required files={shown} onFiles={addFiles} onRetry={retry} accept={ACCEPT[kind]} hint={HINT[kind]} />
+      <PhotoPicker title={kind === 'PHOTO' ? 'Packing photo' : 'Packing evidence'} required files={shown} onFiles={addFiles} onRetry={retry} accept={ACCEPT[kind]} hint={HINT[kind]} camera={kind === 'PHOTO'} />
       <input
         ref={camera}
         type="file"
@@ -362,7 +363,7 @@ function PackingPanel({ line, index, ready, reason, readyNote, onDispatch, onCan
 }
 
 // ---------------------------------------------------------------- dispatched: tracking
-type TimelineItem = { key: string; title: string; sub: string; at: string; tone: 'success' | 'progress' | 'neutral' | 'blocked' };
+type TimelineItem = { key: string; title: string; sub: string; at: string; tone: 'success' | 'progress' | 'neutral' | 'blocked'; fileUri?: string | null };
 const DOT: Record<TimelineItem['tone'], string> = { success: 'bg-st-success-fg', progress: 'bg-st-progress-fg', neutral: 'bg-fg-2', blocked: 'bg-st-blocked-fg' };
 
 function TrackingPanel({ o, lines, canPod, onEvent, onPod }: { o: OutwardDetail; lines: Record<string, LineInfo>; canPod: boolean; onEvent: () => void; onPod: () => void }) {
@@ -376,6 +377,7 @@ function TrackingPanel({ o, lines, canPod, onEvent, onPod }: { o: OutwardDetail;
       sub: [d.received_by_name, formatDateTime(d.delivered_at ?? d.created_at), d.remarks].filter(Boolean).join(' · '),
       at: d.delivered_at ?? d.created_at,
       tone: d.delivery_status === 'DELIVERED' ? 'success' as const : 'blocked' as const,
+      fileUri: d.pod_uri,
     }))),
     ...(o.dispatched_at ? [{ key: 'dispatched', title: 'Dispatched', sub: formatDateTime(o.dispatched_at), at: o.dispatched_at, tone: 'neutral' as const }] : []),
   ].sort((a, b) => b.at.localeCompare(a.at));
@@ -393,6 +395,7 @@ function TrackingPanel({ o, lines, canPod, onEvent, onPod }: { o: OutwardDetail;
             <div className="flex min-w-0 flex-1 flex-col gap-[2px] pb-[18px]">
               <p className="text-[14px] font-medium leading-[20px] text-fg">{it.title}</p>
               <p className="text-[12px] leading-[16px] text-fg-2">{it.sub}</p>
+              {it.fileUri && <div className="pt-[4px]"><EvidenceThumb fileUri={it.fileUri} name="Proof of delivery" size={56} /></div>}
             </div>
           </li>
         ))}

@@ -206,7 +206,7 @@ function InspectPanel({ line, onPosted }: { line: StoresGrnLine; onPosted: (l: S
   const retry = () => pending.filter((p) => p.state === 'failed').forEach(upload);
 
   const shown: PickedFile[] = [
-    ...line.media.map((m) => ({ key: m.id, name: m.file_name, previewUrl: previews.current.get(m.file_uri), state: 'uploaded' as const })),
+    ...line.media.map((m) => ({ key: m.id, name: m.file_name, previewUrl: previews.current.get(m.file_uri), fileUri: m.file_uri, state: 'uploaded' as const })),
     ...pending,
   ];
   const photos = line.media.length; // server truth

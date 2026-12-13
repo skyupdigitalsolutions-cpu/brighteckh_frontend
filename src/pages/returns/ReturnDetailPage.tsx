@@ -29,6 +29,7 @@ import {
 import { caseBase, who } from './helpers';
 import { Blocked, Facts, ReasonDrawer, ReturnsTabs } from './ui';
 import { humanizeServerText } from '../../lib/serverText';
+import { EvidenceLink, EvidenceThumb } from '../../ui/desktop/Evidence';
 
 type DrawerState =
   | { k: 'decide' } | { k: 'cancel' } | { k: 'close' } | { k: 'receipt' } | { k: 'comm' } | { k: 'evidence' }
@@ -250,7 +251,8 @@ function CaseView({ c, role }: { c: ReturnCase; role: Role }) {
               {c.evidence.length === 0 ? <Muted small>None.</Muted> : c.evidence.map((e) => (
                 <div key={e.id} className="flex w-full items-center gap-[8px]">
                   <Badge tone="neutral" label={nice(e.evidence_kind).toUpperCase()} />
-                  <a className="min-w-px flex-1 truncate text-[14px] leading-[20px] text-fg underline" href={e.file_uri} target="_blank" rel="noreferrer">{e.file_name ?? 'file'}</a>
+                  <EvidenceThumb fileUri={e.file_uri} name={e.file_name ?? 'file'} size={40} />
+                  <EvidenceLink fileUri={e.file_uri} className="min-w-px flex-1 truncate text-[14px] leading-[20px] text-fg">{e.file_name ?? 'file'}</EvidenceLink>
                 </div>
               ))}
             </Card>
@@ -347,7 +349,7 @@ function ReceiptBlock({ r, c, role, onVerify, verifying, verifyError, onPhoto, o
             </div>
             <div className="flex w-full flex-wrap items-center gap-[8px]">
               <TText>{photos.length} photo{photos.length === 1 ? '' : 's'}</TText>
-              {photos.map((p) => <a key={p.id} href={p.file_uri} target="_blank" rel="noreferrer" className="text-[12px] leading-[16px] text-fg-2 underline">{p.file_name ?? 'photo'}</a>)}
+              {photos.map((p) => <EvidenceThumb key={p.id} fileUri={p.file_uri} name={p.file_name ?? 'photo'} size={48} />)}
               {purchase && c.status === 'AUTHORISED' && <UploadButton kind="ghost" label="Add photo" onUploaded={(uri, name) => onPhoto(l.id, uri, name)} />}
             </div>
             {l.status === 'QUARANTINED' && (l.inspection

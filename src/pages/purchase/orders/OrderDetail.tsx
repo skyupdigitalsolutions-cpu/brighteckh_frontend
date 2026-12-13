@@ -27,6 +27,7 @@ import { CompactField, H3, TabCard, TabSkeleton } from '../jobtabs/ui';
 import {
   useAcknowledgePoDesk, usePoDetail, useRecordShipmentDesk, useReleasePoDesk, type PoDetail, type PoGrnSummary,
 } from './api';
+import { EvidenceThumb } from '../../../ui/desktop/Evidence';
 
 const STAGES = [
   { status: 'DRAFT', label: 'Draft' }, { status: 'RELEASED', label: 'Released' }, { status: 'ACKNOWLEDGED', label: 'Acknowledged' },
@@ -185,13 +186,21 @@ export function GrnRow({ g }: { g: PoGrnSummary }) {
   const parts = status === 'OPEN'
     ? [`${n(g.received_quantity)} received`, 'not posted yet']
     : [`${n(g.accepted_quantity)} accepted`, `${n(g.rejected_quantity)} rejected`, ...(Number(g.held_quantity) > 0 ? [`${n(g.held_quantity)} held`] : [])];
+  const photos = (g as PoGrnSummary & { photos?: { id: string; line_no: number; file_uri: string; file_name: string }[] }).photos ?? [];
   return (
-    <div className="flex w-full items-center gap-[16px] overflow-clip rounded-[16px] bg-subtle px-[16px] py-[12px]">
-      <span className="shrink-0 font-mono text-[13px] font-medium leading-[18px] text-fg">{g.grn_number}</span>
-      <span className="min-w-px flex-1 truncate text-[14px] leading-[20px] text-fg-2">
-        {dayMonth(g.received_at)} · {parts.join(' · ')} · by {g.received_by_name}
-      </span>
-      <StatusPill domain="grn" value={status} />
+    <div className="flex w-full flex-col gap-[10px] overflow-clip rounded-[16px] bg-subtle px-[16px] py-[12px]">
+      <div className="flex w-full items-center gap-[16px]">
+        <span className="shrink-0 font-mono text-[13px] font-medium leading-[18px] text-fg">{g.grn_number}</span>
+        <span className="min-w-px flex-1 truncate text-[14px] leading-[20px] text-fg-2" title={`${dayMonth(g.received_at)} · ${parts.join(' · ')} · by ${g.received_by_name}`}>
+          {dayMonth(g.received_at)} · {parts.join(' · ')} · by {g.received_by_name}
+        </span>
+        <StatusPill domain="grn" value={status} />
+      </div>
+      {photos.length > 0 && (
+        <ul className="flex flex-wrap gap-[8px]" aria-label={`${g.grn_number} photos`}>
+          {photos.map((p) => <li key={p.id}><EvidenceThumb fileUri={p.file_uri} name={`Line ${p.line_no} · ${p.file_name}`} size={56} /></li>)}
+        </ul>
+      )}
     </div>
   );
 }
@@ -200,8 +209,8 @@ export function GrnRow({ g }: { g: PoGrnSummary }) {
 export function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex w-full items-start gap-[12px] text-[14px] leading-[20px]">
-      <span className="min-w-px flex-1 text-fg-2">{label}</span>
-      <span className="shrink-0 text-right font-medium text-fg">{children}</span>
+      <span className="max-w-[60%] shrink-0 text-fg-2">{label}</span>
+      <span className="min-w-0 flex-1 text-right font-medium text-fg [overflow-wrap:anywhere]">{children}</span>
     </div>
   );
 }

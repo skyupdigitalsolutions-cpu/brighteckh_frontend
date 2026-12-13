@@ -12,7 +12,7 @@ import {
 import { DuplicateReview } from './DuplicateReview';
 import { useDuplicateCheck } from './useDuplicateCheck';
 import {
-  EMAIL_RE, GSTIN_RE, GST_STATES, PAN_RE, PHONE_RE, duplicateOf, mdApi, useMdMutation, type Customer, type CustomerBody,
+  EMAIL_RE, GSTIN_RE, GST_STATES, PAN_RE, isIndianMobile, MOBILE_ERROR, MOBILE_MAX_LENGTH, duplicateOf, mdApi, useMdMutation, type Customer, type CustomerBody,
   type DuplicateMatch,
 } from './api';
 
@@ -36,8 +36,8 @@ function formatErrors(f: Form): Partial<Record<keyof Form, string>> {
   const gstin = f.gstin.trim().toUpperCase();
   if (gstin && !GSTIN_RE.test(gstin)) e.gstin = 'GSTIN must be 15 characters, like 29AABCB1234C1Z5';
   if (f.pan.trim() && !PAN_RE.test(f.pan.trim().toUpperCase())) e.pan = 'PAN must be 10 characters, like AABCB1234C';
-  if (f.mobile.trim() && !PHONE_RE.test(f.mobile.trim())) e.mobile = 'Enter a phone number (7 to 15 digits)';
-  if (f.whatsapp.trim() && !PHONE_RE.test(f.whatsapp.trim())) e.whatsapp = 'Enter a phone number (7 to 15 digits)';
+  if (f.mobile.trim() && !isIndianMobile(f.mobile.trim())) e.mobile = MOBILE_ERROR;
+  if (f.whatsapp.trim() && !isIndianMobile(f.whatsapp.trim())) e.whatsapp = MOBILE_ERROR;
   if (f.primary_email.trim() && !EMAIL_RE.test(f.primary_email.trim())) e.primary_email = 'Enter a valid email address';
   const cd = f.credit_days.trim();
   if (cd && !(/^\d{1,3}$/.test(cd) && Number(cd) <= 365)) e.credit_days = '0 to 365 days';
@@ -73,15 +73,15 @@ function CustomerForm({ onClose, existing, onSaved, approverRole, onUseExisting 
 
   const dupKey = useMemo(() => {
     const n = f.customer_name.trim();
-    const parts = [n.length >= 3 ? n : '', gstinOk ? gstin : '', PHONE_RE.test(f.mobile.trim()) ? f.mobile.trim() : '',
-      PHONE_RE.test(f.whatsapp.trim()) ? f.whatsapp.trim() : '', EMAIL_RE.test(f.primary_email.trim()) ? f.primary_email.trim() : ''];
+    const parts = [n.length >= 3 ? n : '', gstinOk ? gstin : '', isIndianMobile(f.mobile.trim()) ? f.mobile.trim() : '',
+      isIndianMobile(f.whatsapp.trim()) ? f.whatsapp.trim() : '', EMAIL_RE.test(f.primary_email.trim()) ? f.primary_email.trim() : ''];
     return parts.some(Boolean) ? parts.join('|') : '';
   }, [f.customer_name, gstin, gstinOk, f.mobile, f.whatsapp, f.primary_email]);
   const dup = useDuplicateCheck(dupKey, () => mdApi.customerDuplicates({
     ...(f.customer_name.trim().length >= 3 ? { customer_name: f.customer_name.trim() } : {}),
     ...(gstinOk ? { gstin } : {}),
-    ...(PHONE_RE.test(f.mobile.trim()) ? { mobile: f.mobile.trim() } : {}),
-    ...(PHONE_RE.test(f.whatsapp.trim()) ? { whatsapp: f.whatsapp.trim() } : {}),
+    ...(isIndianMobile(f.mobile.trim()) ? { mobile: f.mobile.trim() } : {}),
+    ...(isIndianMobile(f.whatsapp.trim()) ? { whatsapp: f.whatsapp.trim() } : {}),
     ...(EMAIL_RE.test(f.primary_email.trim()) ? { primary_email: f.primary_email.trim() } : {}),
     ...(existing ? { exclude_id: existing.id } : {}),
   }));
@@ -145,8 +145,8 @@ function CustomerForm({ onClose, existing, onSaved, approverRole, onUseExisting 
         <TextInput label="Contact person" value={f.contact_person} maxLength={150} onChange={(e) => set('contact_person')(e.target.value)} />
       </FieldRow>
       <FieldRow gap={12}>
-        <TextInput label="Mobile" type="tel" value={f.mobile} maxLength={30} onChange={(e) => set('mobile')(e.target.value)} error={fmt.mobile} />
-        <TextInput label="WhatsApp" type="tel" value={f.whatsapp} maxLength={30} onChange={(e) => set('whatsapp')(e.target.value)} error={fmt.whatsapp} />
+        <TextInput label="Mobile" type="tel" inputMode="tel" autoComplete="tel" placeholder="98450 12345" value={f.mobile} maxLength={MOBILE_MAX_LENGTH} onChange={(e) => set('mobile')(e.target.value)} error={fmt.mobile} />
+        <TextInput label="WhatsApp" type="tel" inputMode="tel" autoComplete="tel" placeholder="98450 12345" value={f.whatsapp} maxLength={MOBILE_MAX_LENGTH} onChange={(e) => set('whatsapp')(e.target.value)} error={fmt.whatsapp} />
       </FieldRow>
       <TextInput label="Email" type="email" value={f.primary_email} maxLength={254} onChange={(e) => set('primary_email')(e.target.value)} error={fmt.primary_email} />
       <TextAreaField label="Billing address" helper="Printed on invoices" rows={2} value={f.billing_address} maxLength={1000} onChange={(e) => set('billing_address')(e.target.value)} />

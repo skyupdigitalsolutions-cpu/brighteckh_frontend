@@ -18,6 +18,7 @@ import { Card, EvidenceUpload, H2, KVBox, MiniHead, MiniRow, Muted, Td, Th, TId,
 import { Facts } from '../returns/ui';
 import { billingApi, useBatch, useBillingMutation, type BatchDetail } from './api';
 import { DetailFrame } from './ui';
+import { EvidenceLink } from '../../ui/desktop/Evidence';
 
 export function BatchDetailPage() {
   const { batchId = '' } = useParams();
@@ -90,7 +91,7 @@ function Detail({ b }: { b: BatchDetail }) {
                 { label: 'Received by', value: pod.received_by_name },
                 { label: 'Received at', value: formatDateTime(pod.received_at) },
                 { label: 'Delivered on', value: formatDate(pod.delivered_on) },
-                { label: 'Signed copy', value: pod.pod_document_uri ? <a className="underline" href={pod.pod_document_uri} target="_blank" rel="noreferrer">Open</a> : 'Not attached' },
+                { label: 'Signed copy', value: pod.pod_document_uri ? <EvidenceLink fileUri={pod.pod_document_uri}>Open</EvidenceLink> : 'Not attached' },
                 ...(pod.remarks ? [{ label: 'Remarks', value: pod.remarks }] : []),
               ]} />
             ) : <Muted>Not recorded yet. The warranty period of each job starts from the delivery date.</Muted>}

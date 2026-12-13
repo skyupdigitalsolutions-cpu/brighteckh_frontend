@@ -59,6 +59,18 @@ export const api = {
   createInspectionReport: (jobId: string) => post<S<'Br03InspectionReportsRow'>>(`/jobs/${jobId}/inspection-reports`),
   addInspectionMedia: (reportId: string, b: S<'AddInspectionMediaDto'>) =>
     post<S<'Br03InspectionMediaRow'>>(`/inspection-reports/${reportId}/media`, b),
+  /** Every photo/video stored on the report (all versions), oldest first: what any panel can show. */
+  inspectionMedia: (reportId: string) => get<S<'Br03InspectionMediaRow'>[]>(`/inspection-reports/${reportId}/media`),
+  /** Every photo on the job (unit at verification, custody, inspection, repair); `viewable` = bytes stored on the server. */
+  jobPhotos: (jobId: string) => get<S<'JobPhotoRow'>[]>(`/jobs/${jobId}/photos`),
+  /** Optional custody / repair photo by the engineer holding the job; file_uri from upload(). */
+  addJobPhoto: (jobId: string, b: S<'AddJobPhotoDto'>) => post<S<'JobPhotoCreated'>>(`/jobs/${jobId}/photos`, b),
+  /** POST /uploads (multipart field `file`): the bytes are stored on the server and come back as file_uri "/api/uploads/<id>". */
+  upload: (file: File) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    return http.post<S<'UploadResult'>>('/uploads', fd).then((r) => r.data);
+  },
   submitInspection: (reportId: string, b: S<'SubmitInspectionVersionDto'>) =>
     post<S<'InspectionVersionResult'>>(`/inspection-reports/${reportId}/submit`, b),
   createMaterialRequest: (jobId: string, b: S<'CreateMaterialRequestDto'>) =>

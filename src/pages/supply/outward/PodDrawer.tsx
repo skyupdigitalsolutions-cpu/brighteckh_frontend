@@ -10,7 +10,7 @@
 // on every DELIVERED line of this save.
 import { minuteInputToIso } from '../../../lib/datetime';
 import { useRef, useState } from 'react';
-import { IconAlertTriangle, IconCheck, IconUpload } from '@tabler/icons-react';
+import { IconAlertTriangle, IconCamera, IconCheck, IconUpload } from '@tabler/icons-react';
 import { formatQty } from '../../../lib/format';
 import { Button, DateField, Drawer, FormErrors, Ic, InlineAlert, TextInput, cx, useRequired, type RequiredSpec } from '../../../ui/desktop';
 import { purchaseApi } from '../../purchase/api';
@@ -49,6 +49,7 @@ export function PodDrawer({ o, lines, info, onClose, onDone }: {
   const [pod, setPod] = useState<{ uri: string; name: string } | null>(null);
   const [upState, setUpState] = useState<'idle' | 'uploading' | 'failed'>('idle');
   const file = useRef<HTMLInputElement>(null);
+  const cam = useRef<HTMLInputElement>(null);
   const save = useSupplyMutation(async () => {
     let delivered = 0; let blocked = 0;
     for (const l of lines) {
@@ -193,6 +194,9 @@ export function PodDrawer({ o, lines, info, onClose, onDone }: {
       <DateField label="Delivered at" withTime value={at} onChange={(e) => setAt(e.target.value)} {...req.bind('at')} />
       <input ref={file} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf" hidden
         onChange={(e) => { const f = e.target.files?.[0]; if (f) void pickFile(f); e.target.value = ''; }} />
+      <input ref={cam} type="file" accept="image/*" capture="environment" hidden
+        onChange={(e) => { const f = e.target.files?.[0]; if (f) void pickFile(f); e.target.value = ''; }} />
+      <Button kind="secondary" icon={<Ic icon={IconCamera} size={18} />} onClick={() => cam.current?.click()} disabled={upState === 'uploading'}>Take photo of the signed DC</Button>
       <button
         type="button"
         onClick={() => file.current?.click()}

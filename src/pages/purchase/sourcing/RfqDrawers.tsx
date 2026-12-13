@@ -33,6 +33,7 @@ import {
   type OfferLine, type OfferLineBody, type OfferRecorded, type Rfq, type SupplierInvite,
 } from '../api';
 import { shortId } from './data';
+import { contactError } from '../../masters/api';
 
 // ---------------------------------------------------------------- invite
 export function InviteSupplierDrawer({ open, onClose, rfq, subtitle, jobId, onDone }: {
@@ -41,6 +42,7 @@ export function InviteSupplierDrawer({ open, onClose, rfq, subtitle, jobId, onDo
   const m = useAddSupplierInvite(rfq.id, jobId);
   const [name, setName] = useState('');
   const [contact, setContact] = useState('');
+  const contactErr = contactError(contact);
   const req = useRequired({ name: { label: 'Supplier name', value: name, message: 'Enter the supplier name.' } });
   useEffect(() => { if (open) { setName(''); setContact(''); req.reset(); m.reset(); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [open]);
 
@@ -55,7 +57,7 @@ export function InviteSupplierDrawer({ open, onClose, rfq, subtitle, jobId, onDo
       subtitle={subtitle}
       missing={req.missing}
       onSubmit={() => {
-        if (!req.ok) { req.showAll(); return; }
+        if (!req.ok || contactErr) { req.showAll(); return; }
         m.mutate(
           { supplier_name_snapshot: name.trim(), ...(contact.trim() ? { supplier_contact_snapshot: contact.trim() } : {}) },
           { onSuccess: onDone },
@@ -64,7 +66,7 @@ export function InviteSupplierDrawer({ open, onClose, rfq, subtitle, jobId, onDo
       footer={(
         <>
           <Button kind="secondary" onClick={onClose} disabled={m.isPending}>Cancel</Button>
-          <Button kind="primary" type="submit" busy={m.isPending} disabled={!req.ok || m.isPending} icon={<Ic icon={IconSend} size={18} />}>Send invite</Button>
+          <Button kind="primary" type="submit" busy={m.isPending} disabled={!req.ok || !!contactErr || m.isPending} icon={<Ic icon={IconSend} size={18} />}>Send invite</Button>
         </>
       )}
     >
@@ -76,7 +78,7 @@ export function InviteSupplierDrawer({ open, onClose, rfq, subtitle, jobId, onDo
         {...req.bind('name')}
         autoFocus
       />
-      <TextInput label="Contact (email / phone)" value={contact} onChange={(e) => setContact(e.target.value)} />
+      <TextInput label="Contact (email / phone)" value={contact} onChange={(e) => setContact(e.target.value)} error={contactErr} helper="An email address or a 10-digit mobile number" />
       <InlineAlert tone="neutral" title="What they receive">
         {first
           ? `${rfq.lines.length === 1 ? 'Line 1' : `${rfq.lines.length} lines`} · ${formatQty(first.quantity, first.uom)} · spec and needed-by date. No customer details and no other suppliers' prices.`

@@ -1,7 +1,7 @@
 // BR-12 action drawers (kit Drawer, P1 520 / 640 wide). Each one posts to its BR-12 / adapter endpoint and shows the
 // server's refusal verbatim; rules (qty caps, photo gate, window, ledger, refund caps) stay server-side.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { IconUpload } from '@tabler/icons-react';
+import { IconCamera, IconUpload } from '@tabler/icons-react';
 import { apiErrorText } from '../../api/http';
 import { formatPaise, formatQty, paiseOrNull, formatDate } from '../../lib/format';
 import { minuteInputToIso } from '../../lib/datetime';
@@ -46,9 +46,14 @@ export function UploadButton({ label, onUploaded, accept = 'image/jpeg,image/png
       .catch((e) => toast({ tone: 'blocked', title: 'Upload not saved', body: apiErrorText(e) }))
       .finally(() => setBusy(false));
   };
+  const cam = useRef<HTMLInputElement>(null);
   return <>
     <input ref={input} type="file" accept={accept} hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) pick(f); e.target.value = ''; }} />
+    <input ref={cam} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) pick(f); e.target.value = ''; }} />
     <Button kind={kind} busy={busy} icon={<Ic icon={IconUpload} size={18} />} onClick={() => input.current?.click()}>{label}</Button>
+    {accept.startsWith('image/') && (
+      <Button kind={kind} disabled={busy} icon={<Ic icon={IconCamera} size={18} />} onClick={() => cam.current?.click()} aria-label={`${label}: take photo`}>Take photo</Button>
+    )}
   </>;
 }
 
@@ -485,8 +490,8 @@ export function RefundDrawer({ open, onClose, cn, loading }: { open: boolean; on
 function RefundFact({ label, children, strong }: { label: string; children: ReactNode; strong?: boolean }) {
   return (
     <div className="flex w-full items-start gap-[12px]">
-      <span className="min-w-px flex-1 text-fg-2">{label}</span>
-      <span className={`shrink-0 text-right font-mono ${strong ? 'font-semibold text-fg' : 'text-fg'}`}>{children}</span>
+      <span className="max-w-[60%] shrink-0 text-fg-2">{label}</span>
+      <span className={`min-w-0 flex-1 text-right font-mono [overflow-wrap:anywhere] ${strong ? 'font-semibold text-fg' : 'text-fg'}`}>{children}</span>
     </div>
   );
 }

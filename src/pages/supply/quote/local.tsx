@@ -94,8 +94,8 @@ export function KvBox({ children }: { children: ReactNode }) {
 export function KvRow({ label, children, mono }: { label: string; children: ReactNode; mono?: boolean }) {
   return (
     <div className="flex w-full items-start gap-[10px] overflow-clip">
-      <span className="min-w-px flex-1 text-fg-2">{label}</span>
-      <span className={cx('shrink-0 whitespace-nowrap text-fg', mono ? 'font-mono font-semibold' : 'font-medium')}>{children}</span>
+      <span className="max-w-[60%] shrink-0 text-fg-2">{label}</span>
+      <span className={cx('min-w-0 flex-1 text-right text-fg [overflow-wrap:anywhere]', mono ? 'font-mono font-semibold' : 'font-medium')}>{children}</span>
     </div>
   );
 }

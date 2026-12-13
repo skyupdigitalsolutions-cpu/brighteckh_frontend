@@ -71,8 +71,8 @@ export function AccessState({ status }: { status: 'ACTIVE' | 'INACTIVE' | null }
 export function KV({ label, value, mono }: { label: ReactNode; value: ReactNode; mono?: boolean }) {
   return (
     <div className="flex w-full items-start gap-[8px] overflow-clip text-[14px] leading-[20px]">
-      <p className="min-w-px flex-1 text-fg-2">{label}</p>
-      <div className={cx('shrink-0 text-right font-medium text-fg', mono && 'font-mono text-[13px] leading-[18px]')}>{value}</div>
+      <p className="max-w-[60%] shrink-0 text-fg-2">{label}</p>
+      <div className={cx('min-w-0 flex-1 text-right font-medium text-fg [overflow-wrap:anywhere]', mono && 'font-mono text-[13px] leading-[18px]')}>{value}</div>
     </div>
   );
 }

@@ -187,8 +187,8 @@ function Breakdown({ name, value }: { name: string; value: unknown }) {
       <p className="text-[12px] font-semibold leading-[16px] tracking-[0.24px] text-fg-2">{human(name)}</p>
       {entries.length === 0 ? <p className="text-[14px] leading-[20px] text-fg-muted">None in this period</p> : entries.map(([k, v]) => (
         <div key={k} className="flex items-start gap-[8px] text-[14px] leading-[20px]">
-          <span className="min-w-px flex-1 truncate text-fg-2">{enumLabel(k)}</span>
-          <span className="shrink-0 font-mono text-fg">{typeof v === 'object' && v !== null ? JSON.stringify(v) : fmt(k, v) ?? '—'}</span>
+          <span className="max-w-[60%] shrink-0 text-fg-2">{enumLabel(k)}</span>
+          <span className="min-w-0 flex-1 text-right font-mono text-fg [overflow-wrap:anywhere]">{typeof v === 'object' && v !== null ? JSON.stringify(v) : fmt(k, v) ?? '—'}</span>
         </div>
       ))}
     </div>

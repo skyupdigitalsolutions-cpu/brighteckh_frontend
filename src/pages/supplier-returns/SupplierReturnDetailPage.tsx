@@ -30,6 +30,7 @@ import {
   PackDrawer, RemedyDrawer, SupplierInvoiceDrawer, type ApTarget,
 } from './SupplierDrawers';
 import { humanizeServerText } from '../../lib/serverText';
+import { EvidenceThumb } from '../../ui/desktop/Evidence';
 
 type D =
   | { k: 'decide' } | { k: 'cancel' } | { k: 'claim' } | { k: 'outward' } | { k: 'pack'; line: SOutwardLine; code: string }
@@ -168,7 +169,7 @@ function CaseView({ c, role }: { c: SupplierCase; role: Role }) {
                 <TText>Line {l.line_no}:</TText>
                 {l.source_location !== 'NOT_RECEIVED' && <>
                   <Badge tone={photos.length ? 'success' : 'blocked'} label={`${photos.length} DEFECT PHOTO${photos.length === 1 ? '' : 'S'}`} />
-                  {photos.map((p) => <a key={p.id} href={p.file_uri} target="_blank" rel="noreferrer" className="text-[12px] leading-[16px] text-fg-2 underline">{p.file_name ?? 'photo'}</a>)}
+                  {photos.map((p) => <EvidenceThumb key={p.id} fileUri={p.file_uri} name={p.file_name ?? 'photo'} size={48} />)}
                   {purchase && (undecided || authorised) && <UploadButton kind="ghost" label="Add defect photo" onUploaded={(uri, name) => photo.mutateAsync({ kind: 'DEFECT_PHOTO', caseLine: l.id, uri, name })} />}
                 </>}
                 {needsOpinion && (l.engineer_opinions.length

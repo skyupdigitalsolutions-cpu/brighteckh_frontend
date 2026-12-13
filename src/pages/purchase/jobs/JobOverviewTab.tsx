@@ -38,6 +38,7 @@ import {
   formatWaiting, isOpen, useJobInspectionReport, useJobInspectionSessions, type InspectionReport, type InspectionSessions,
 } from './jobsData';
 import { ReassignDrawer } from './ReassignDrawer';
+import { JobPhotosCard } from './JobPhotosCard';
 
 type StepState = JobProgressStage['status'];
 
@@ -91,6 +92,7 @@ export function JobOverviewTab() {
       <div className="flex min-h-px w-full flex-1 items-stretch gap-[20px]">
         <div className="flex min-w-px flex-1 flex-col items-start gap-[20px]">
           <UnitCard ws={ws} purchase={purchase} />
+          <JobPhotosCard jobId={job.id} />
           <HistoryCard
             job={job}
             verifiedById={unit?.verified_by_id ?? null}

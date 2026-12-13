@@ -18,7 +18,7 @@
 //   2px gaps), counts (flex-wrap gap 6/14; 8px dot · 12/16 secondary label · Data/Number strong value, muted when 0).
 //   Segment colours as drawn: pending #F5A300, reserved #5B8DFF, sourcing #7B6FD6, shipped #2BA597, delivered #1F9D5C.
 import { useRef, useState, type CSSProperties, type InputHTMLAttributes, type ReactNode } from 'react';
-import { IconAlertTriangle, IconFileText, IconLock, IconRefresh, IconUpload, IconX } from '@tabler/icons-react';
+import { IconAlertTriangle, IconCamera, IconFileText, IconLock, IconRefresh, IconUpload, IconX } from '@tabler/icons-react';
 import { enumLabel, formatQty } from '../../../lib/format';
 import type { Tone } from '../../../lib/tones';
 import { Badge, Ic, RequiredLabel, cx } from '../../../ui/desktop';
@@ -109,8 +109,8 @@ export function KVBox({ rows }: { rows: { label: ReactNode; value: ReactNode; mo
     <div className="flex w-full flex-col items-start gap-[8px] overflow-clip rounded-[16px] bg-subtle px-[16px] py-[12px] text-[14px] leading-[20px]">
       {rows.map((r, i) => (
         <div key={i} className="flex w-full items-start gap-[10px] overflow-clip">
-          <p className="min-w-px flex-1 font-normal text-fg-2">{r.label}</p>
-          <p className={cx('shrink-0 whitespace-nowrap text-fg', r.mono ? 'font-mono font-semibold' : 'font-medium')}>{r.value}</p>
+          <p className="max-w-[60%] shrink-0 font-normal text-fg-2">{r.label}</p>
+          <p className={cx('min-w-0 flex-1 text-right text-fg [overflow-wrap:anywhere]', r.mono ? 'font-mono font-semibold' : 'font-medium')}>{r.value}</p>
         </div>
       ))}
     </div>
@@ -223,20 +223,28 @@ export function EvidenceUpload({ label, prompt, evidence, error, required }: {
   label?: ReactNode; prompt: string; evidence: ReturnType<typeof useEvidence>; error?: string | null; required?: boolean;
 }) {
   const input = useRef<HTMLInputElement>(null);
+  const cam = useRef<HTMLInputElement>(null);
   const { ev, upload, clear } = evidence;
   return (
     <div className="flex w-full flex-col items-start gap-[6px]">
       {label && <p className="whitespace-nowrap text-[14px] font-medium leading-[20px] text-fg"><RequiredLabel required={required}>{label}</RequiredLabel></p>}
       <input ref={input} type="file" accept={ACCEPT} hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f); e.target.value = ''; }} />
+      <input ref={cam} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f); e.target.value = ''; }} />
       {!ev ? (
-        <button
-          type="button"
-          onClick={() => input.current?.click()}
-          className={cx('flex w-full items-center gap-[10px] overflow-clip rounded-[14px] border border-dashed px-[14px] py-[12px] text-left hover:bg-subtle', error ? 'border-danger' : 'border-line-strong')}
-        >
-          <Ic icon={IconUpload} size={18} className="shrink-0 text-fg-2" />
-          <span className="truncate text-[14px] leading-[20px] text-fg-2">{prompt}</span>
-        </button>
+        <div className="flex w-full items-stretch gap-[8px]">
+          <button
+            type="button"
+            onClick={() => input.current?.click()}
+            className={cx('flex min-w-0 flex-1 items-center gap-[10px] overflow-clip rounded-[14px] border border-dashed px-[14px] py-[12px] text-left hover:bg-subtle', error ? 'border-danger' : 'border-line-strong')}
+          >
+            <Ic icon={IconUpload} size={18} className="shrink-0 text-fg-2" />
+            <span className="truncate text-[14px] leading-[20px] text-fg-2">{prompt}</span>
+          </button>
+          <button type="button" onClick={() => cam.current?.click()} aria-label="Take photo" title="Take photo (opens the camera)"
+            className="flex shrink-0 items-center gap-[6px] rounded-[14px] border border-line-strong px-[12px] text-[14px] leading-[20px] text-fg hover:bg-subtle">
+            <Ic icon={IconCamera} size={18} /> Take photo
+          </button>
+        </div>
       ) : (
         <div className={cx('flex w-full items-center gap-[10px] overflow-clip rounded-[14px] border border-dashed px-[14px] py-[12px]', ev.state === 'failed' ? 'border-danger' : 'border-line-strong')}>
           <Ic icon={ev.state === 'uploaded' ? IconUpload : IconFileText} size={18} className={ev.state === 'failed' ? 'shrink-0 text-st-blocked-fg' : 'shrink-0 text-fg-2'} />

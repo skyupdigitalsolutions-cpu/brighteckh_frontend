@@ -1,7 +1,7 @@
 // E2 · Job detail · before custody (Figma 15:194) + E2b · Custody sheet (15:271).
 // POST /jobs/{id}/custody-ack { condition_note? } — allowed only while the current assignment is PENDING;
 // it accepts the assignment (response → ACCEPTED) and moves the job to ACCEPTED.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { IconCheck, IconChevronRight, IconPlayerPlay, IconTool } from '@tabler/icons-react';
 import { api } from '../../api/endpoints';
@@ -10,6 +10,8 @@ import { formatDateTime, formatTime } from '../../lib/format';
 import { BottomSheet, Button, Card, FormError, KV, PriorityFlag, SkeletonCard, StatusBadge, TextArea } from '../../ui/primitives';
 import { equipmentLabel, useInspectionReport, useJobContext } from './data';
 import { JobFrame, useJobAction } from './JobFrame';
+import { JobPhotosCard, saveJobPhotos } from './JobPhotos';
+import { PhotoCapture, type Capture } from '../../ui/mobile';
 
 export function JobDetailPage() {
   const { jobId = '' } = useParams();
@@ -73,6 +75,8 @@ function Overview({ job }: { job: JobDetail }) {
         </dl>
       </Card>
 
+      <JobPhotosCard job={job} stage="CUSTODY" title="Custody photos" showStages={['UNIT']} />
+
       {/* BR-07 entry point: once Purchase accepts the inspection report the repair/test flow opens. */}
       {report.data?.status === 'ACCEPTED' && (
         <Link to={`/jobs/${job.id}/repair/material`} className="flex items-center gap-3 rounded-[10px] border border-line bg-surface p-4 hover:border-line-strong">
@@ -106,11 +110,19 @@ function Actions({ job, onAck }: { job: JobDetail; onAck: () => void }) {
 function CustodySheet({ job, open, onClose }: { job: JobDetail; open: boolean; onClose: () => void }) {
   const navigate = useNavigate();
   const [note, setNote] = useState('');
-  const ack = useJobAction(job.id, (condition_note: string) =>
-    api.custodyAck(job.id, condition_note.trim() ? { condition_note: condition_note.trim() } : {}),
-  (row) => {
+  // Optional photos of the unit as received: picked here, saved right after custody is recorded (the server only takes
+  // custody photos from the engineer holding the job).
+  const [picked, setPicked] = useState<(Capture & { file: File })[]>([]);
+  useEffect(() => () => picked.forEach((c) => c.previewUrl && URL.revokeObjectURL(c.previewUrl)), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const ack = useJobAction(job.id, async (condition_note: string) => {
+    const row = await api.custodyAck(job.id, condition_note.trim() ? { condition_note: condition_note.trim() } : {});
+    const failed = await saveJobPhotos(job.id, 'CUSTODY', picked.filter((c) => c.state !== 'uploaded').map((c) => ({ key: c.key, file: c.file })),
+      (key, patch) => setPicked((cs) => cs.map((c) => (c.key === key ? { ...c, ...patch } : c))));
+    return { row, failed };
+  },
+  ({ row, failed }) => {
     onClose();
-    navigate(`/jobs/${job.id}/inspect`, { state: { toast: `Custody recorded · ${formatTime(row.acknowledged_at)}` } });
+    navigate(`/jobs/${job.id}/inspect`, { state: { toast: `Custody recorded · ${formatTime(row.acknowledged_at)}${failed ? ` · ${failed} photo${failed === 1 ? '' : 's'} not saved: add again from the job page` : ''}` } });
   });
   return (
     <BottomSheet open={open} onClose={onClose} title="Confirm you have the unit">
@@ -123,6 +135,11 @@ function CustodySheet({ job, open, onClose }: { job: JobDetail; open: boolean; o
         onChange={(e) => setNote(e.target.value)}
         placeholder="e.g. Second burn mark on the rear panel"
       />
+      <PhotoCapture title="Photos (optional)" required={false} captures={picked} hint="Opens the camera · saved when you confirm"
+        onFiles={(files) => setPicked((cs) => [...cs, ...files.map((file) => ({
+          key: crypto.randomUUID(), file, name: file.name, kind: file.type.startsWith('video/') ? 'VIDEO' as const : 'PHOTO' as const,
+          previewUrl: file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined, state: 'queued' as const,
+        }))])} />
       <FormError messages={ack.errors} />
       <Button block busy={ack.busy} icon={<IconCheck size={20} />} onClick={() => ack.run(note)}>I have the unit</Button>
       <Button kind="ghost" block onClick={onClose}>Cancel</Button>

@@ -9,7 +9,7 @@
 // Each screen: loading · error (incl. not found) · "already done" (empty) · form (success). The server text is shown on refusal.
 import { useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { IconCheck, IconPhoto, IconUpload } from '@tabler/icons-react';
+import { IconCamera, IconCheck, IconPhoto, IconUpload } from '@tabler/icons-react';
 import { apiErrorMessages, apiStatus } from '../../../api/http';
 import { formatDateTime, formatQty } from '../../../lib/format';
 import { AuthedImage } from '../../../ui/desktop/AuthedImage';
@@ -81,6 +81,8 @@ function useOneUpload() {
 
 function OptionalUpload({ label, accept, up }: { label: string; accept: string; up: ReturnType<typeof useOneUpload> }) {
   const ref = useRef<HTMLInputElement>(null);
+  const cam = useRef<HTMLInputElement>(null);
+  const onPick = (e: React.ChangeEvent<HTMLInputElement>) => { const f = e.target.files?.[0]; if (f) up.pick(f); e.target.value = ''; };
   return (
     <section className="flex flex-col gap-2" aria-label={label}>
       <h2 className="text-base font-medium leading-6">{label} <span className="text-sm font-normal text-fg-2">· optional</span></h2>
@@ -99,9 +101,13 @@ function OptionalUpload({ label, accept, up }: { label: string; accept: string; 
         </div>
       )}
       {!up.s && (
-        <Button kind="secondary" icon={<IconUpload size={20} />} onClick={() => ref.current?.click()}>Add {label.toLowerCase()}</Button>
+        <div className="flex flex-col gap-2">
+          <Button icon={<IconCamera size={20} />} onClick={() => cam.current?.click()}>Take photo</Button>
+          <Button kind="secondary" icon={<IconUpload size={20} />} onClick={() => ref.current?.click()}>Choose from gallery</Button>
+        </div>
       )}
-      <input ref={ref} type="file" accept={accept} className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) up.pick(f); e.target.value = ''; }} />
+      <input ref={cam} type="file" accept="image/*" capture="environment" className="hidden" onChange={onPick} />
+      <input ref={ref} type="file" accept={accept} className="hidden" onChange={onPick} />
     </section>
   );
 }
