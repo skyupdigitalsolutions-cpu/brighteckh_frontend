@@ -77,6 +77,16 @@ export function equipmentLabel(assembly: Assembly | null, unit: { observed_make?
 
 export const useInspectionSessions = (jobId: string) =>
   useQuery({ queryKey: qk.sessions(jobId), queryFn: () => api.inspectionSessions(jobId) });
+
+/**
+ * E1 (client feedback, 14 Dec 2026): the inspection report opens only once the timer was started on the CURRENT assignment
+ * (same rule as the server's submit check). null while loading.
+ */
+export function useInspectionStarted(jobId: string, assignmentId: string | null | undefined): boolean | null {
+  const q = useInspectionSessions(jobId);
+  if (q.isPending || q.isError) return null;
+  return !!assignmentId && q.data.sessions.some((s) => s.assignment_id === assignmentId);
+}
 export const useInspectionReport = (jobId: string) =>
   useQuery({ queryKey: qk.report(jobId), queryFn: () => orNull(api.inspectionReport(jobId)) });
 /** Every stored photo on the job (server list, so it is the same on any device / panel). */

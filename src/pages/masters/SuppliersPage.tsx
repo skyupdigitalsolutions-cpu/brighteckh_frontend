@@ -157,6 +157,7 @@ function SupplierForm({ onClose, onSaved }: { onClose: () => void; onSaved: (s: 
   }));
   const req = useRequired({
     legal_name: { label: 'Legal name', value: f.legal_name, message: 'Enter the registered legal name' },
+    mobile: { label: 'Mobile', value: f.mobile, message: 'Enter a 10-digit mobile number' },
     duplicate_review_note: { label: 'Duplicate review note', value: f.duplicate_review_note, message: 'Say what you checked and why this is a new supplier' },
     confirm: { label: 'Confirm it is a different supplier', value: confirmed ? 'yes' : null, when: dup.sameName && !dup.blocking },
   });
@@ -167,7 +168,7 @@ function SupplierForm({ onClose, onSaved }: { onClose: () => void; onSaved: (s: 
     const opt = (v: string) => (v.trim() ? v.trim() : undefined);
     m.mutate({
       legal_name: f.legal_name.trim(), display_name: opt(f.display_name), supplier_role: f.supplier_role, contact_person: opt(f.contact_person),
-      mobile: opt(f.mobile), whatsapp: opt(f.whatsapp), email: opt(f.email), address: opt(f.address),
+      mobile: f.mobile.trim(), whatsapp: opt(f.whatsapp), email: opt(f.email), address: opt(f.address),
       pan: f.pan.trim() ? f.pan.trim().toUpperCase() : undefined, payment_terms: opt(f.payment_terms),
       material_scope: opt(f.material_scope), lead_time_days: f.lead_time_days.trim() ? Number(f.lead_time_days) : undefined,
       ...(gstin ? { gstin } : { state_code: state || undefined }),
@@ -209,7 +210,7 @@ function SupplierForm({ onClose, onSaved }: { onClose: () => void; onSaved: (s: 
         <TextInput label="Email" type="email" value={f.email} maxLength={254} onChange={(e) => set('email')(e.target.value)} error={fmt.email} />
       </FieldRow>
       <FieldRow gap={12}>
-        <TextInput label="Mobile" type="tel" inputMode="tel" autoComplete="tel" placeholder="98450 12345" value={f.mobile} maxLength={MOBILE_MAX_LENGTH} onChange={(e) => set('mobile')(e.target.value)} error={fmt.mobile} />
+        <TextInput label="Mobile" type="tel" inputMode="tel" autoComplete="tel" placeholder="98450 12345" value={f.mobile} maxLength={MOBILE_MAX_LENGTH} onChange={(e) => set('mobile')(e.target.value)} {...req.bind('mobile')} error={fmt.mobile ?? req.error('mobile')} />
         <TextInput label="WhatsApp" type="tel" inputMode="tel" autoComplete="tel" placeholder="98450 12345" value={f.whatsapp} maxLength={MOBILE_MAX_LENGTH} onChange={(e) => set('whatsapp')(e.target.value)} error={fmt.whatsapp} />
       </FieldRow>
       <TextAreaField label="Address" rows={2} value={f.address} maxLength={1000} onChange={(e) => set('address')(e.target.value)} />

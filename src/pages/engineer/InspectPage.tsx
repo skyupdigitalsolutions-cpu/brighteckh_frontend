@@ -11,7 +11,7 @@ import { formatDuration, formatTime } from '../../lib/format';
 import { BottomSheet, Button, Card, cx, ErrorState, FormError, KV, SkeletonCard, TextArea, Toast } from '../../ui/primitives';
 import { MissingFields, RequiredLabel, useRequired } from '../../ui/forms/required';
 import { SessionTimer, type TimerState } from '../../ui/mobile';
-import { useInspectionSessions } from './data';
+import { useInspectionSessions, useInspectionStarted } from './data';
 import { JobFrame, useJobAction } from './JobFrame';
 
 export function InspectPage() {
@@ -22,14 +22,28 @@ export function InspectPage() {
       title="Inspection"
       flow="br03"
       step="inspect"
-      actions={(job) => job.current_assignment?.response === 'ACCEPTED' && (
-        <Link to={`/jobs/${jobId}/report`} className="self-start">
-          <Button kind="secondary" icon={<IconFileText size={20} />}>Open inspection report</Button>
-        </Link>
-      )}
+      actions={(job) => job.current_assignment?.response === 'ACCEPTED' && <ReportLink job={job} />}
     >
       {(job) => <Inspection job={job} />}
     </JobFrame>
+  );
+}
+
+/** E1: the report stays disabled until the inspection timer was started on this assignment. */
+function ReportLink({ job }: { job: JobDetail }) {
+  const started = useInspectionStarted(job.id, job.current_assignment?.id);
+  if (!started) {
+    return (
+      <div className="flex flex-col gap-1 self-start">
+        <Button kind="secondary" disabled data-testid="open-report-locked" icon={<IconFileText size={20} />}>Open inspection report</Button>
+        <p className="text-xs leading-4 text-fg-2">Start the inspection timer to open the report.</p>
+      </div>
+    );
+  }
+  return (
+    <Link to={`/jobs/${job.id}/report`} className="self-start">
+      <Button kind="secondary" icon={<IconFileText size={20} />}>Open inspection report</Button>
+    </Link>
   );
 }
 

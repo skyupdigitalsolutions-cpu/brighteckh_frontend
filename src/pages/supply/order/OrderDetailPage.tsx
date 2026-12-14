@@ -37,7 +37,7 @@ import {
 import { SupplyTabs } from '../ui';
 import {
   advanceState, advanceSummary, closurePreview, isOpenOrder, lineLabel, liveInvoices, num, orderTotalPaise,
-  quoteRef, supplyGate, useItemsByIds, useOrderContext, type Item, type Role,
+  quoteRef, reservableQty, sourceableQty, supplyGate, useItemsByIds, useOrderContext, type Item, type Role,
 } from './data';
 import { AttachAuthorisationDrawer, CancelDraftDrawer, ChangeRequestDrawer } from './SharedDrawers';
 import { DecideChangeDrawer, PaymentTermsDrawer, ReleaseDrawer, ReserveDrawer, ShortCloseDrawer, SourcingDrawer, VerifyDrawer } from './PurchaseDrawers';
@@ -260,7 +260,7 @@ function PipelineLayout({ order, role, items, customer, open, onBanner }: {
   const nav = useNavigate();
   const config = useSalesConfig();
   const live = isOpenOrder(order);
-  const gate = supplyGate(order);
+  const gate = supplyGate(order, config.data);
   const adv = advanceState(order.payment_terms);
   const verifiedAuth = order.authorisations.some((a) => a.verified_status === 'VERIFIED');
   const pendingAuth = order.authorisations.some((a) => a.verified_status === 'PENDING');
@@ -272,12 +272,14 @@ function PipelineLayout({ order, role, items, customer, open, onBanner }: {
 
   const lineAction = (l: OrderLine): ReactNode => {
     if (!purchase || !live || !gate.ok) return undefined;
-    const pending = num(l.reservation_pending_qty);
+    const toReserve = reservableQty(order, l);
+    const toSource = sourceableQty(order, l);
     const confirmed = confirmedFor(order, l);
     return (
       <>
         {confirmed.length > 0 && <Button kind="ghost" icon={<Ic icon={IconX} size={18} />} onClick={() => open({ kind: 'release', line: l })}>Release</Button>}
-        {pending > 0 && <Button kind="ghost" icon={<Ic icon={IconStack2} size={18} />} onClick={() => open({ kind: 'reserve', line: l })}>Reserve</Button>}
+        {toReserve > 0 && <Button kind="ghost" data-testid="line-reserve" icon={<Ic icon={IconStack2} size={18} />} onClick={() => open({ kind: 'reserve', line: l })}>Reserve</Button>}
+        {toSource > 0 && <Button kind="ghost" data-testid="line-source" icon={<Ic icon={IconShoppingCart} size={18} />} onClick={() => open({ kind: 'source', line: l, qty: toSource })}>Source</Button>}
         {['VERIFIED', 'PART_DELIVERED'].includes(order.status) && num(l.outstanding_delivery_qty) > 0 && confirmed.length === 0 && (
           <Button kind="ghost" data-testid="short-close" onClick={() => open({ kind: 'shortclose', line: l })}>Short-close</Button>
         )}
@@ -392,7 +394,8 @@ function ChangeRequestsCard({ order, items, onDecide }: { order: OrderDetail; it
 function PurchaseSide({ order, items, open, onBanner }: { order: OrderDetail; items: Record<string, Item>; open: (d: DrawerState) => void; onBanner: (b: Banner) => void }) {
   const nav = useNavigate();
   const live = isOpenOrder(order);
-  const gate = supplyGate(order);
+  const config = useSalesConfig();
+  const gate = supplyGate(order, config.data);
   const terms = order.payment_terms;
   const adv = advanceState(terms);
   const sourcingQ = useSourcingAuthorisations(order.id);
@@ -400,7 +403,7 @@ function PurchaseSide({ order, items, open, onBanner }: { order: OrderDetail; it
   const lineOf = (lineId: string) => order.lines.find((l) => l.sales_order_line_id === lineId);
   const shortName = (lineId: string) => { const l = lineOf(lineId); return l ? (l.description_snapshot ?? lineLabel(l, items)) : '—'; };
 
-  if (!terms) {
+  if (!terms && !gate.ok) {
     return (
       <>
         <Card className="w-full">
@@ -419,7 +422,7 @@ function PurchaseSide({ order, items, open, onBanner }: { order: OrderDetail; it
 
   return (
     <>
-      {adv === 'PENDING' && (
+      {adv === 'PENDING' && terms && (
         <Card className="w-full">
           <H3>Payment terms</H3>
           <p className="w-full text-[14px] leading-[20px] text-fg">
@@ -450,7 +453,7 @@ function PurchaseSide({ order, items, open, onBanner }: { order: OrderDetail; it
             })}
           </div>
         )}
-        {live && gate.ok && order.lines.some((l) => num(l.reservation_pending_qty) > 0) && (
+        {live && gate.ok && order.lines.some((l) => reservableQty(order, l) > 0) && (
           <Muted small>Short on stock? Use Reserve on a line, then authorise sourcing for the shortfall.</Muted>
         )}
       </Card>

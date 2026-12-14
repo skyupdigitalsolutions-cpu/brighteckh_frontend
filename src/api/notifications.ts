@@ -3,6 +3,8 @@
 //
 //   GET  /notifications?page=&page_size=(<=100)&unread=true   newest first
 //   GET  /notifications/unread-count                         { unread }
+//   GET  /notifications/nav-counts                           { unread, tabs } (bell + tab badges, 047)
+//   POST /notifications/nav-seen { nav_key }                 the caller opened that tab
 //   POST /notifications/:id/read                             the row (404 if it isn't the caller's)
 //   POST /notifications/read-all                             { marked }
 //   GET  /notifications/settings  · PUT /notifications/settings   (SYSTEM_ADMIN)
@@ -57,9 +59,14 @@ export type OutboxRow = {
 export type OutboxPage = { rows: OutboxRow[]; total: number; page: number; page_size: number };
 export type OutboxQuery = { status?: OutboxStatus; page?: number; page_size?: number };
 
+// Nav tab badges (backend 047, client feedback P4): GET /notifications/nav-counts = { unread, tabs[{ key, label, pending, fresh }] }.
+// The bell's unread number comes from the SAME response, so the bell and the tab badges always agree.
+export type NavTabCount = { key: string; label: string; pending: number; fresh: number };
+export type NavCounts = { unread: number; tabs: NavTabCount[] };
+
 const k = {
   all: ['notifications'] as const,
-  unread: ['notifications', 'unread-count'] as const,
+  unread: ['notifications', 'nav-counts'] as const,
   list: (pageSize: number) => ['notifications', 'list', pageSize] as const,
   settings: ['notifications-admin', 'settings'] as const,
   outbox: (q: OutboxQuery) => ['notifications-admin', 'outbox', q] as const,
@@ -68,6 +75,8 @@ const k = {
 export const notificationsApi = {
   list: (pageSize: number) => http.get<NotificationPage>('/notifications', { params: { page: 1, page_size: pageSize } }).then((r) => r.data),
   unreadCount: () => http.get<{ unread: number }>('/notifications/unread-count').then((r) => r.data),
+  navCounts: () => http.get<NavCounts>('/notifications/nav-counts').then((r) => r.data),
+  navSeen: (navKey: string) => http.post<{ nav_key: string; seen_at: string }>('/notifications/nav-seen', { nav_key: navKey }).then((r) => r.data),
   markRead: (id: string) => http.post<NotificationRow>(`/notifications/${id}/read`, {}).then((r) => r.data),
   markAllRead: () => http.post<{ marked: number }>('/notifications/read-all', {}).then((r) => r.data),
   settings: () => http.get<NotificationSettings>('/notifications/settings').then((r) => r.data),
@@ -78,14 +87,30 @@ export const notificationsApi = {
   run: () => http.post<{ added: number; dispatched: number }>('/notifications/run', {}).then((r) => r.data),
 };
 
-/** Polled every 30 s and on window focus (the bell badge). */
-export const useUnreadCount = () => useQuery({
+const navCountsQuery = {
   queryKey: k.unread,
-  queryFn: notificationsApi.unreadCount,
+  queryFn: notificationsApi.navCounts,
   refetchInterval: 30_000,
   refetchOnWindowFocus: true,
   staleTime: 10_000,
+};
+
+/** Bell badge: unread alerts, read from the nav-counts response (polled every 30 s, on focus, and after every save). */
+export const useUnreadCount = () => useQuery({ ...navCountsQuery, select: (r: NavCounts) => ({ unread: r.unread }) });
+
+/** Tab badges: nav path -> counts for the caller's role. */
+export const useNavCounts = () => useQuery({
+  ...navCountsQuery,
+  select: (r: NavCounts) => Object.fromEntries(r.tabs.map((t) => [t.key, t])) as Record<string, NavTabCount>,
 });
+
+/** The caller opened a tab: its badge clears (POST /notifications/nav-seen), then the counts refresh. */
+export function useMarkNavSeen() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: notificationsApi.navSeen, onSettled: () => qc.invalidateQueries({ queryKey: k.unread }) });
+}
+
+export const NAV_COUNTS_KEY = k.unread;
 
 /** The newest `pageSize` alerts (the bell panel); only fetched while the panel is open. */
 export const useNotificationList = (pageSize: number, enabled: boolean) => useQuery({

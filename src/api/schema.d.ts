@@ -5811,6 +5811,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/notifications/nav-counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pending work behind each of the caller's nav tabs + unread alerts (P4 badges)
+         * @description Per role, computed live. `fresh` = items that started waiting after the caller last opened the tab; the badge shows it, so it clears when the tab is opened and drops when the work is done.
+         */
+        get: operations["NotificationsController_navCounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notifications/send-document": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a quote / invoice to the customer via WhatsApp or Email (through the outbox)
+         * @description Logs the request in the outbox (SUPPRESSED while notifications are off). Delivery also needs an approved template and provider credentials; `blockers` lists what is still missing. Quotes: SALES / PURCHASE; invoices: FINANCE.
+         */
+        post: operations["NotificationsController_sendDocument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notifications/nav-seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The caller opened a nav tab: its current items count as seen */
+        post: operations["NotificationsController_navSeen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/notifications": {
         parameters: {
             query?: never;
@@ -6359,8 +6416,6 @@ export interface components {
             trade_name?: string;
             contact_person?: string;
             /** @example +91 98450 12345 */
-            mobile?: string;
-            /** @example +91 98450 12345 */
             whatsapp?: string;
             primary_email?: string;
             /** @description Billing address (printed on invoices) */
@@ -6379,6 +6434,11 @@ export interface components {
             pan?: string;
             /** @description Credit days for invoices (default 30) */
             credit_days?: number;
+            /**
+             * @description Mandatory since 14 Dec 2026 (client feedback S1): 10-digit Indian mobile
+             * @example +91 98450 12345
+             */
+            mobile: string;
             /** @description Legal / registered name */
             customer_name: string;
             /** @description Duplicate review (BR-01): what was searched and why this is not an existing customer */
@@ -6391,8 +6451,6 @@ export interface components {
             trade_name?: string;
             contact_person?: string;
             /** @example +91 98450 12345 */
-            mobile?: string;
-            /** @example +91 98450 12345 */
             whatsapp?: string;
             primary_email?: string;
             /** @description Billing address (printed on invoices) */
@@ -6411,6 +6469,11 @@ export interface components {
             pan?: string;
             /** @description Credit days for invoices (default 30) */
             credit_days?: number;
+            /**
+             * @description Omitted = unchanged; a customer saved without one must add it on edit
+             * @example +91 98450 12345
+             */
+            mobile?: string;
             customer_name?: string;
             duplicate_review_note?: string;
             confirm_not_duplicate?: boolean;
@@ -6445,13 +6508,17 @@ export interface components {
             pan?: string;
             payment_terms?: string;
             contact_person?: string;
-            mobile?: string;
             whatsapp?: string;
             email?: string;
             address?: string;
             /** @description Material / service scope */
             material_scope?: string;
             lead_time_days?: number;
+            /**
+             * @description Mandatory since 14 Dec 2026 (client feedback P3): 10-digit Indian mobile
+             * @example +91 98450 12345
+             */
+            mobile: string;
             /** @description Registered legal name */
             legal_name: string;
             duplicate_review_note: string;
@@ -17590,6 +17657,66 @@ export interface components {
         WarrantyTermDto: {
             /** @description Months from proof of delivery; null = use the default (3) */
             warranty_months: number | null;
+        };
+        NavTabCount: {
+            /**
+             * @description The UI nav path the count belongs to
+             * @example /p/requests
+             */
+            key: string;
+            /** @example Material requests */
+            label: string;
+            /** @description Items waiting for this role now (computed live from the owning tables) */
+            pending: number;
+            /** @description Of those, how many started waiting after the caller last opened the tab (all of them if never opened) */
+            fresh: number;
+        };
+        NavCountsResponse: {
+            /** @description The caller's unread alerts (same number as GET /notifications/unread-count) */
+            unread: number;
+            tabs: components["schemas"]["NavTabCount"][];
+        };
+        SendDocumentDto: {
+            /**
+             * @description REPAIR_QUOTE = BR-04 quote id, PRODUCT_QUOTE = BR-11 quotation id, INVOICE = any BR-08 invoice / cash bill id
+             * @enum {string}
+             */
+            document_kind: "REPAIR_QUOTE" | "PRODUCT_QUOTE" | "INVOICE";
+            /** Format: uuid */
+            document_id: string;
+            /** @enum {string} */
+            channel: "EMAIL" | "WHATSAPP";
+        };
+        SendDocumentResult: {
+            id: string;
+            event_code: string;
+            /** @enum {string} */
+            channel: "EMAIL" | "WHATSAPP";
+            /**
+             * @description SUPPRESSED = logged only (company switch off)
+             * @enum {string}
+             */
+            status: "SUPPRESSED" | "QUEUED";
+            status_reason: string | null;
+            recipient_name: string | null;
+            /** @description Email / WhatsApp number it would go to */
+            recipient_address: string | null;
+            document_number: string;
+            /** Format: date-time */
+            created_at: string;
+            /** @description true only when nothing below blocks delivery */
+            will_send: boolean;
+            /** @description Plain sentences: what still stops the message from going out */
+            blockers: string[];
+        };
+        NavSeenDto: {
+            /** @example /p/requests */
+            nav_key: string;
+        };
+        NavSeenResult: {
+            nav_key: string;
+            /** Format: date-time */
+            seen_at: string;
         };
         UserNotification: {
             id: string;
@@ -39677,6 +39804,161 @@ export interface operations {
             };
             /** @description Requires role: SYSTEM_ADMIN */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    NotificationsController_navCounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NavCountsResponse"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    NotificationsController_sendDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendDocumentDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SendDocumentResult"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: SALES | PURCHASE | FINANCE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    NotificationsController_navSeen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NavSeenDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NavSeenResult"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

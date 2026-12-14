@@ -141,7 +141,8 @@ export function ReassignDrawer({ open, onClose, jobId, jobNumber, current, curre
           </button>
         </div>
 
-        <div className="flex min-h-0 w-full flex-1 flex-col items-start gap-[16px] overflow-y-auto">
+        {/* P5 (14 Dec 2026): only the engineer list scrolls; current card, reason and footer always stay in view. */}
+        <div className="flex min-h-0 w-full flex-1 flex-col items-start gap-[12px] overflow-clip">
           {/* Current engineer card 177:116347 */}
           {current && (
             <div className="flex w-full shrink-0 items-center gap-[12px] overflow-clip rounded-[16px] border border-line bg-subtle px-[16px] py-[12px]">
@@ -166,11 +167,14 @@ export function ReassignDrawer({ open, onClose, jobId, jobNumber, current, curre
             searchPlaceholder="Search engineers"
             emptyText={current ? 'No other active engineers in this company.' : 'No active engineers in this company.'}
             error={req.error('engineer')}
+            className="min-h-0 flex-1 !gap-[12px]"
+            listClassName="min-h-0 flex-1 overflow-y-auto !gap-[8px] pr-[2px]"
           />
 
           {/* Reason 177:116372 (required only when replacing a current assignment — server rule). */}
           {reassigning && (
             <TextInput
+              className="shrink-0"
               label="Reason for reassignment"
               value={reason}
               onChange={(e) => setReason(e.target.value)}

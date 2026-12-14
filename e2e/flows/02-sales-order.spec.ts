@@ -180,37 +180,39 @@ test('2 · Sales order: quote → order → receive → product invoice', {
     await expect(S.getByRole('heading', { name: /Sourcing|Supplier POs/ })).toHaveCount(0);
   });
 
-  // APP BUG (contract mismatch): the order screen treats `reservation_pending_qty` as "still to reserve" and shows the line's
-  // Reserve button (the only entry to the Reserve -> "Authorise sourcing" drawers) only when it is > 0
-  // (src/pages/supply/order/OrderDetailPage.tsx:271-276, PurchaseDrawers.tsx:208 max = pending). The API defines it as the
-  // sum of reservation requests in state REQUESTED (in flight) — brightech-jms db/migrations/018 view br11_v_sales_order_lines
-  // — which is 0 for a fresh line. So Purchase never gets a Reserve / Authorise-sourcing action: those handoffs are API.
-  await step(pur, `verified order with terms: the line offers NO Reserve action (pending shows 0 of ${QTY} unreserved)`, async () => {
-    await expect(P.getByText('Payment terms recorded')).toBeVisible();
+  // Fixed 14 Dec 2026: the line's Reserve / Source actions use the server cap (accepted - requested / confirmed / consumed
+  // reservations), not `reservation_pending_qty` (REQUESTED only, 0 on a fresh line).
+  await step(pur, `reserves ${QTY} with no stock: the ledger refuses, the drawer offers sourcing`, async () => {
     await expect(P.getByText('None yet. Reserve from MAIN STORE allocatable stock per line.')).toBeVisible();
-    await expect(P.getByRole('button', { name: 'Reserve', exact: true }), 'Reserve action on an unreserved verified line').toHaveCount(0);
+    await P.getByTestId('line-reserve').click();
+    const d = drawer(P, 'Reserve stock');
+    await expect(d.getByText('Left to reserve')).toBeVisible();
+    await d.getByLabel('Reserve qty').fill(String(QTY));
+    await d.getByRole('button', { name: /^Reserve / }).click();
+    await expect(d.getByText(/Insufficient stock|less allocatable|refused/i).first()).toBeVisible();
+    await d.getByRole('button', { name: `Authorise sourcing for ${QTY}` }).click();
   });
-  note('bug', 'Order detail: no Reserve / Authorise sourcing action on a verified, unreserved line. Frontend reads '
-    + 'reservation_pending_qty as "qty still to reserve" (src/pages/supply/order/OrderDetailPage.tsx:271-276, '
-    + 'PurchaseDrawers.tsx:208); the API returns only REQUESTED (in-flight) requests (brightech-jms db/migrations/'
-    + '018_br11_sales_supply.sql view br11_v_sales_order_lines) = 0. Reservation + sourcing + SALES_ORDER PO done via API.');
-  note('gap', 'Reserve stock / Authorise sourcing + raise SALES_ORDER PO: UI unreachable (see bug) — apiStep fast-forwards.');
 
-  const sol = (await apiAs<{ lines: { sales_order_line_id: string }[] }>(team.purchase, 'GET', `/sales-orders/${orderId}`)).lines[0].sales_order_line_id;
-  await apiStep(team.purchase, `reserve ${QTY} with no stock: the ledger refuses (409 INSUFFICIENT_STOCK)`, async () => {
-    const r = await apiAs(team.purchase, 'POST', `/sales-order-lines/${sol}/reservations`, { qty: QTY }, { idem: true, expectStatus: 409 });
-    expect(JSON.stringify(r)).toMatch(/INSUFFICIENT_STOCK/);
-  });
-  await apiStep(team.purchase, 'authorise L1 sourcing for 10 and raise the SALES_ORDER supplier PO', async () => {
-    const auth = await apiAs<{ id: string }>(team.purchase, 'POST', `/sales-order-lines/${sol}/sourcing-authorisations`, {
-      quantity: QTY, supplier_id: sup.id, supplier_name: sup.legal_name, supplier_unit_price: 9800, selected_rank: 1,
-      supplier_offer_evidence_uri: `s3://flow/offer-${RUN}.pdf`, comparison_evidence_uri: `s3://flow/cmp-${RUN}.xlsx`,
-    });
-    const po = await apiAs<{ po_number: string; purchase_purpose: string }>(team.purchase, 'POST', `/sales-orders/${orderId}/purchase-orders`,
-      { sourcing_authorisation_ids: [auth.id] });
-    expect(po.purchase_purpose).toBe('SALES_ORDER');
-    poNo = po.po_number;
+  await step(pur, 'authorises L1 sourcing for 10 and raises the SALES_ORDER supplier PO from the drawer', async () => {
+    const d = drawer(P, 'Authorise sourcing');
+    await d.getByLabel('Supplier', { exact: true }).fill(sup.legal_name);
+    await d.getByLabel('Unit price (₹)').fill('9800');
+    await d.getByLabel('Qty to source').fill(String(QTY));
+    const gallery = d.locator('input[type=file]:not([capture])');
+    await attachPng(P, gallery.nth(0), `offer-${RUN}.png`);
+    await attachPng(P, gallery.nth(1), `cmp-${RUN}.png`);
+    await d.getByRole('button', { name: 'Authorise & raise PO' }).click();
+    await expect(d.getByText('Sourcing authorised').first()).toBeVisible();
+    const poText = (await d.getByText(/^PO-BLR-\d{6} raised$/).textContent()) ?? '';
+    poNo = poText.replace(' raised', '');
     expect(poNo).toMatch(/^PO-BLR-\d{6}$/);
+    await d.getByRole('button', { name: 'Close' }).click();
+  });
+  const sol = (await apiAs<{ lines: { sales_order_line_id: string }[] }>(team.purchase, 'GET', `/sales-orders/${orderId}`)).lines[0].sales_order_line_id;
+  await apiStep(team.purchase, 'the PO raised from the screen is a SALES_ORDER PO for this order', async () => {
+    const pos = await apiAs<{ po_number: string; purchase_purpose: string }[]>(team.purchase, 'GET', `/sales-orders/${orderId}/purchase-orders`);
+    expect(pos.map((x) => `${x.po_number}:${x.purchase_purpose}`)).toContain(`${poNo}:SALES_ORDER`);
+    expect(sol).toBeTruthy();
   });
 
   await step(pur, 'sees the sourcing and the SALES_ORDER supplier PO on the order', async () => {
@@ -268,11 +270,15 @@ test('2 · Sales order: quote → order → receive → product invoice', {
   await step(pur, 'sees the supplier PO RECEIVED on the order (stock in MAIN STORE)', async () => {
     await go(pur, `/p/supply/orders/${orderId}`);
     await expect(P.getByText(poNo).locator('xpath=ancestor::*[contains(@class,"border-b")][1]')).toContainText(/RECEIVED/i);
-    await expect(P.getByRole('button', { name: 'Reserve', exact: true })).toHaveCount(0); // same bug: still no Reserve action
   });
-  await apiStep(team.purchase, `reserve ${QTY} from MAIN STORE (ledger reservation CONFIRMED)`, async () => {
-    const r = await apiAs<{ state: string }>(team.purchase, 'POST', `/sales-order-lines/${sol}/reservations`, { qty: QTY }, { idem: true });
-    expect(r.state).toBe('CONFIRMED');
+  await step(pur, `reserves ${QTY} from MAIN STORE on the line (ledger reservation CONFIRMED)`, async () => {
+    await P.getByTestId('line-reserve').click();
+    const d = drawer(P, 'Reserve stock');
+    await d.getByLabel('Reserve qty').fill(String(QTY));
+    await d.getByRole('button', { name: /^Reserve / }).click();
+    await expect(d).toHaveCount(0);
+    await expect(P.getByText('Stock reserved').first()).toBeVisible();
+    await expect(P.getByTestId('line-reserve')).toHaveCount(0);
   });
   await step(pur, `sees the reservation CONFIRMED on the order`, async () => {
     await P.reload();

@@ -78,6 +78,7 @@ test('12 · Master data: inline new customer, duplicate review, approval, suppli
         await d.getByLabel('Duplicate review note', { exact: true }).fill('checked');
         await expect(d.getByRole('button', { name: 'Save customer' })).toBeDisabled();
         await expect(d.getByTestId('missing-fields')).toContainText('Confirm it is a different customer');
+        await expect(d.getByTestId('missing-fields')).toContainText('Mobile');
         await d.getByRole('button', { name: 'Cancel' }).click();
       });
 
@@ -119,6 +120,10 @@ test('12 · Master data: inline new customer, duplicate review, approval, suppli
         await P.getByRole('button', { name: 'New supplier' }).click();
         const d = drawer(P, 'New supplier');
         await d.getByLabel('Legal name', { exact: true }).fill(supName);
+        // S1 / P3 (14 Dec 2026): mobile is mandatory and must be a valid 10-digit Indian mobile
+        await d.getByLabel('Mobile', { exact: true }).fill('12345');
+        await expect(d.getByText('Enter a valid 10-digit mobile number')).toBeVisible();
+        await d.getByLabel('Mobile', { exact: true }).fill(`8${String(Date.now()).slice(-9)}`);
         await d.getByLabel('Duplicate review note', { exact: true }).fill('Searched name: no existing supplier');
         const res = P.waitForResponse((r) => r.url().endsWith('/api/suppliers') && r.request().method() === 'POST');
         await d.getByRole('button', { name: 'Save supplier' }).click();

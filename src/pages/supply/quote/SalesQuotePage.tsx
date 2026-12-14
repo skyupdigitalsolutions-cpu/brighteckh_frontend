@@ -14,6 +14,7 @@
 // Deviations: the customer's city (header meta) and the sender's name (sent meta) have no API field; the ACCEPTED /
 // PART ACCEPTED "Accepted" column has no API source (responses carry no lines) → omitted with a GapNote; a DRAFT
 // latest revision (TO PRICE) shows a "Purchase is pricing" note and no actions.
+import { SendDocumentCard } from '../../../ui/desktop/SendDocument';
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { IconClipboardList, IconSearch, IconSend, IconShoppingCart } from '@tabler/icons-react';
@@ -115,6 +116,7 @@ function SalesQuoteView({ quote }: { quote: QuoteDetail }) {
       <PageHeader title={quote.quote_number} meta={`${customer} · revision ${rev.revision_no}`} />
       <PageContent className="flex-1">
         {banner && <InlineAlert tone="success" title={banner.title}>{banner.body}</InlineAlert>}
+        {issued && <SendDocumentCard kind="PRODUCT_QUOTE" documentId={quote.id} />}
         <div className="flex min-h-[600px] w-full flex-1 items-stretch gap-[20px]">
           <DetailCard className="min-w-px flex-1">
             <CardHead title={`${quote.quote_number} · revision ${rev.revision_no}`}>

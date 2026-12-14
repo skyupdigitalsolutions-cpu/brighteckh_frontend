@@ -2,6 +2,7 @@
 // Actions (FINANCE): Record payment (POST /payments with this invoice allocated), Print (3 copies), Full credit note
 // (POST /invoices/:id/credit-note: WARRANTY_FAILURE needs the failed job on this invoice within its warranty window, or
 // INVOICE_CORRECTION). Allocations link to their receipts; a cancelling credit note links to its page.
+import { SendDocumentCard } from '../../ui/desktop/SendDocument';
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { IconPrinter } from '@tabler/icons-react';
@@ -59,6 +60,7 @@ function Detail({ inv }: { inv: InvoiceDetail }) {
           {live && balance > 0n && <Button onClick={() => setPay(true)}>Record payment</Button>}
         </div> : undefined} />
       <PageContent>
+        {finance && live && <SendDocumentCard kind="INVOICE" documentId={inv.id} />}
         {issued && <InlineAlert tone="success" title={`${cash ? 'Cash bill' : 'Invoice'} issued · ${inv.invoice_number}`}>When it is paid in full, its jobs close automatically.</InlineAlert>}
         {!live && <InlineAlert tone="blocked" title="Cancelled by a credit note">{creditNote ? <Link className="underline" to={`${base}/credit-notes/${creditNote.id}`}>{creditNote.credit_note_number}</Link> : 'See the credit note.'} The jobs can be invoiced again.</InlineAlert>}
         <Card>

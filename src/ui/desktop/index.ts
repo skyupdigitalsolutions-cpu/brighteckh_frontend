@@ -20,7 +20,7 @@ export { EmptyState, ErrorState, StateCard, QueryView, errorBody } from './State
 export { InlineAlert, FormErrors, GapNote, GatedAction } from './Feedback';
 export { ToastProvider, useToast } from './Toast';
 export { Avatar, AvatarStack, initials } from './Avatar';
-export { PageHeader } from './PageHeader';
+export { BackButton, PageHeader, parentPath } from './PageHeader';
 export { LookupPicker, LookupRadioList, type LookupSource, type LookupQueryLike } from './LookupPicker';
 export { RequiredLabel, MissingFields, useRequired, isEmptyValue, type RequiredSpec } from '../forms/required';
 export { Select, optionsFromChildren, type SelectOption } from './Select';

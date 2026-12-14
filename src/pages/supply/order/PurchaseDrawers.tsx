@@ -31,7 +31,7 @@ import {
   ADVANCE_KINDS, newIdempotencyKey, supplyApi, useSalesConfig, useSupplyMutation,
   type AdvanceKind, type Authorisation, type ChangeRequest, type OrderDetail, type OrderLine, type Reservation, type SourcingBody,
 } from '../api';
-import { lineLabel, num, rupeesToPaise, type Item } from './data';
+import { lineLabel, num, reservableQty, rupeesToPaise, type Item } from './data';
 import { Chips, CompactInput, EvidenceUpload, KVBox, OpenQuestion, Row2 } from './ui';
 import { useEvidence } from './evidence';
 
@@ -207,7 +207,8 @@ export function ReserveDrawer({ open, onClose, order, line, items, onDone, onSou
   open: boolean; onClose: () => void; order: OrderDetail; line: OrderLine | null; items: Record<string, Item>;
   onDone: Done; onSource: (line: OrderLine, qty: number) => void;
 }) {
-  const pending = num(line?.reservation_pending_qty);
+  // Left to reserve = the server's cap (accepted - requested / confirmed / consumed), not the REQUESTED-only sum.
+  const pending = line ? reservableQty(order, line) : 0;
   const [qty, setQty] = useState('');
   const [failed, setFailed] = useState<string | null>(null);
   // One Idempotency-Key per user click: a re-click after a network failure (no server answer) reuses it, so the server can't
@@ -222,7 +223,7 @@ export function ReserveDrawer({ open, onClose, order, line, items, onDone, onSou
   if (!line) return null;
 
   const uom = line.uom;
-  const err = req.error('qty') ?? (q > pending ? `Max ${formatQty(String(pending), uom)} — the line’s reservation pending.` : null);
+  const err = req.error('qty') ?? (q > pending ? `Max ${formatQty(String(pending), uom)} — left to reserve on this line.` : null);
   const label = lineLabel(line, items);
 
   const submit = () => {
@@ -268,7 +269,7 @@ export function ReserveDrawer({ open, onClose, order, line, items, onDone, onSou
         { label: 'Ordered', value: formatQty(line.accepted_qty, uom), mono: true },
         { label: 'Already reserved', value: formatQty(line.reserved_qty ?? '0', uom), mono: true },
         { label: 'Sourcing authorised', value: formatQty(line.sourcing_authorised_qty ?? '0', uom), mono: true },
-        { label: 'Reservation pending', value: formatQty(String(pending), uom), mono: true },
+        { label: 'Left to reserve', value: formatQty(String(pending), uom), mono: true },
       ]} />
       <GapNote code="API">MAIN STORE allocatable stock has no read endpoint here. The server checks the live ledger when you reserve and refuses a shortfall.</GapNote>
       <CompactInput

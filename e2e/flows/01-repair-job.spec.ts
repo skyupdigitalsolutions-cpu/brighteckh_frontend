@@ -138,7 +138,13 @@ test('1 · Repair job: intake → inspect → authorise → PO → receive → r
       dropBenign(eng, NO_REPORT_YET);
     });
 
-    await step(eng, 'runs an inspection session (start → stop)', async () => {
+    await step(eng, 'runs an inspection session (start → stop); the report stays locked until the timer starts', async () => {
+      // E1 (14 Dec 2026): report disabled before the timer, and a direct link shows the lock
+      await expect(E.getByTestId('open-report-locked')).toBeDisabled();
+      await E.goto(E.url().replace(/\/inspect$/, '/report'));
+      await expect(E.getByTestId('report-locked')).toBeVisible();
+      await E.getByRole('link', { name: 'Go to the inspection timer' }).click();
+      await expect(E).toHaveURL(new RegExp(`/jobs/${s.job}/inspect$`));
       await E.getByRole('button', { name: 'Start', exact: true }).click();
       await E.getByRole('button', { name: 'Stop', exact: true }).click();
       await expect(E.getByText('Session recorded · read-only')).toBeVisible();

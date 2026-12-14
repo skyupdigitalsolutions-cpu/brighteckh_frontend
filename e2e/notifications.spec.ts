@@ -5,7 +5,7 @@
 // the badge hidden. Logins + password come from e2e/support.ts (PLAYWRIGHT_DEMO_PASSWORD, never hard-coded).
 // "Mark all read" changes the demo user's read flags (POST /notifications/read-all) — nothing else is written.
 import { expect, test, type Page } from '@playwright/test';
-import { homeFor } from '../src/auth/access';
+import { homeFor, navFor } from '../src/auth/access';
 import type { Role } from '../src/api/types';
 import { openAs } from './role-smoke';
 import { DEMO_LOGINS, expectHealthy } from './support';
@@ -75,3 +75,41 @@ test('SYSTEM_ADMIN · Settings › Notifications tab renders', async ({ page }) 
   await expect(page.getByRole('combobox', { name: 'Outbox status' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Run reminders now' })).toBeVisible();
 });
+
+// ------------------------------------------------------------------ P4 · nav tab count badges (backend 047)
+// The badge on each pill = `fresh` from GET /notifications/nav-counts (work for THIS role that arrived since the user last
+// opened that tab). Per role: the API only names this role's own tabs; every pill shows exactly its own count (hidden at
+// 0); opening a badged tab clears its badge (POST /notifications/nav-seen). Writes only the demo user's "seen" stamps.
+type NavCountsBody = { unread: number; tabs: { key: string; label: string; pending: number; fresh: number }[] };
+for (const role of ROLES.filter((r) => r !== 'ENGINEER')) {
+  test(`${role} · tab badges show only this role's own pending work and clear when the tab is opened`, async ({ page }) => {
+    const first = page.waitForResponse((r) => r.url().endsWith('/api/notifications/nav-counts') && r.status() === 200);
+    await openAs(page, role, homeFor(role as Role));
+    const body = await (await first).json() as NavCountsBody;
+    const own = new Set(navFor(role as Role).map((i) => i.to));
+    for (const t of body.tabs) expect(own.has(t.key), `${t.key} is not one of ${role}'s tabs`).toBe(true);
+
+    const nav = page.getByRole('navigation', { name: 'Main' });
+    await expect(nav).toBeVisible();
+    const home = homeFor(role as Role);
+    for (const item of navFor(role as Role)) {
+      const t = body.tabs.find((x) => x.key === item.to);
+      const pill = nav.getByRole('link', { name: new RegExp(`^${item.label}`) }).first();
+      if (!t || t.fresh === 0 || item.to === home) {
+        if (item.to !== home) await expect(pill.getByTestId(`nav-badge-${item.label}`)).toHaveCount(0);
+        continue;
+      }
+      await expect(pill.getByTestId(`nav-badge-${item.label}`)).toHaveText(t.fresh > 99 ? '99+' : String(t.fresh));
+    }
+
+    // open the first badged tab: its badge clears
+    const badged = body.tabs.find((t) => t.fresh > 0 && t.key !== home);
+    if (badged) {
+      const item = navFor(role as Role).find((i) => i.to === badged.key)!;
+      const seen = page.waitForResponse((r) => r.url().endsWith('/api/notifications/nav-seen') && r.status() === 201);
+      await nav.getByRole('link', { name: new RegExp(`^${item.label}`) }).first().click();
+      await seen;
+      await expect(nav.getByTestId(`nav-badge-${item.label}`)).toHaveCount(0);
+    }
+  });
+}

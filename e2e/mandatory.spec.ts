@@ -36,8 +36,8 @@ export const CASES: Case[] = [
   { role: 'SALES', path: '/s/returns', open: 'Register return', submit: 'Register return', required: ['Original sales order'] },
   { role: 'PURCHASE', path: '/p/returns/supplier', open: 'Register supplier return', submit: 'Register', required: ['Purchase order'] },
   // Master data (036)
-  { role: 'SALES', path: '/s/customers', open: 'New customer', submit: 'Save customer', required: ['Customer name', 'Duplicate review note'] },
-  { role: 'PURCHASE', path: '/p/stock/suppliers', open: 'New supplier', submit: 'Save supplier', required: ['Legal name', 'Duplicate review note'] },
+  { role: 'SALES', path: '/s/customers', open: 'New customer', submit: 'Save customer', required: ['Customer name', 'Mobile', 'Duplicate review note'] },
+  { role: 'PURCHASE', path: '/p/stock/suppliers', open: 'New supplier', submit: 'Save supplier', required: ['Legal name', 'Mobile', 'Duplicate review note'] },
   { role: 'PURCHASE', path: '/p/stock/equipment', open: 'New equipment model', submit: 'Save model', required: ['Equipment model name', 'Repairable', 'Saleable', 'Duplicate review note'], prefilled: ['Repairable', 'Saleable'] },
   { role: 'PURCHASE', path: '/p/stock/items', open: 'New item', submit: 'Save draft', required: ['Standard name', 'Class (CC / SS / TT)', 'Record type', 'Base UOM', 'Use case', 'Stock flag', 'Duplicate review note'], prefilled: ['Base UOM'] },
   { role: 'PURCHASE', path: '/p/stock/assemblies', open: 'New assembly', submit: 'Save draft', required: ['Standard name', 'Class (CC / SS / TT)', 'Assembly type', 'Core function', 'BOM status', 'Repairable', 'Saleable', 'Duplicate review note'] },

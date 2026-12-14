@@ -3,8 +3,8 @@
 // DC date · Priority chips · Notes. Footer: Cancel (secondary) + "Save & add equipment" (primary).
 // POST /inward-receipts (CreateInwardReceiptDto). The JIN number is allocated by the DB — never sent.
 // Customer = kit LookupPicker over GET /lookups/customers (customerSource: PENDING_APPROVAL + APPROVED).
-// COURIER adds Courier name / AWB (DTO fields; the frame draws them only in the JIN header; optional — MANDATORY_FIELDS.md
-// flags whether they should be mandatory). Mandatory (same rules as the API + DB): customer, received at, channel, and the
+// COURIER adds Courier name / Docket-AWB no.; the docket / AWB is MANDATORY for a courier receipt since 14 Dec 2026 (client
+// feedback P1, API rule too; courier name stays optional). Mandatory (same rules as the API + DB): customer, received at, channel, and the
 // customer DC number unless "No DC (exception)" is chosen (sent as dc_exception_status PENDING); URGENT / CRITICAL need a
 // priority reason. Submit stays disabled until they are filled (src/ui/forms/required.tsx).
 import { useState } from 'react';
@@ -52,6 +52,7 @@ export function CreateJinDrawer({ open, onClose }: { open: boolean; onClose: () 
     customer: { label: 'Customer', value: f.customer, message: 'Choose the customer' },
     receivedAt: { label: 'Received at', value: f.receivedAt, message: 'Enter when the equipment was received' },
     channel: { label: 'Channel', value: f.channel, message: 'Choose how it arrived' },
+    awb: { label: 'Docket / AWB no.', value: f.awb, when: f.channel === 'COURIER', message: 'Enter the courier docket / AWB number' },
     dcNo: { label: 'Customer DC no.', value: f.dcNo, when: !f.noDc, message: 'Enter the customer DC number, or choose "No DC (exception)"' },
     priorityReason: { label: 'Priority reason', value: f.priorityReason, when: f.priority !== 'NORMAL', message: 'Say why this is urgent' },
   });
@@ -121,7 +122,7 @@ export function CreateJinDrawer({ open, onClose }: { open: boolean; onClose: () 
       {f.channel === 'COURIER' && (
         <FieldRow>
           <TextInput label="Courier" value={f.courierName} onChange={(e) => set('courierName', e.target.value)} />
-          <TextInput label="AWB" mono value={f.awb} onChange={(e) => set('awb', e.target.value)} />
+          <TextInput label="Docket / AWB no." mono value={f.awb} maxLength={120} onChange={(e) => set('awb', e.target.value)} {...req.bind('awb')} />
         </FieldRow>
       )}
       <ChoiceChips

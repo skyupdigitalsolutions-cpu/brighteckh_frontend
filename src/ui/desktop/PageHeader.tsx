@@ -4,11 +4,43 @@
 // primary, meta Desktop/Body 14/20 secondary (whitespace preserved, "A  |  B" spacing as drawn).
 // Team = <AvatarStack> (36px, -10px overlap, +n chip). Action = one primary <Button>.
 import type { ReactNode } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { IconArrowLeft } from '@tabler/icons-react';
 import { AvatarStack } from './Avatar';
-import { cx } from './Icon';
+import { Button } from './Button';
+import { cx, Ic } from './Icon';
 
-export function PageHeader({ title, meta, team, action, className }: {
+const ID_SEGMENT = /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|\d+)$/i;
+
+/** Parent list of a record URL: everything before the first id segment (/p/inward/<id>/x -> /p/inward). Null = not a record page. */
+export function parentPath(pathname: string): string | null {
+  const parts = pathname.split('/');
+  const i = parts.findIndex((p) => ID_SEGMENT.test(p));
+  if (i <= 1) return null;
+  return parts.slice(0, i).join('/') || '/';
+}
+
+/**
+ * Back button (client feedback P2, 14 Dec 2026): previous screen when the user came from inside the app, else the parent
+ * list of the record URL (a direct / shared link has no in-app history).
+ */
+export function BackButton({ to }: { to?: string }) {
+  const nav = useNavigate();
+  const loc = useLocation();
+  const fallback = to ?? parentPath(loc.pathname) ?? '/';
+  const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
+  return (
+    <Button kind="ghost" data-testid="page-back" aria-label="Back" icon={<Ic icon={IconArrowLeft} size={18} />}
+      onClick={() => (idx > 0 ? nav(-1) : nav(fallback))}>
+      Back
+    </Button>
+  );
+}
+
+export function PageHeader({ title, meta, team, action, className, back }: {
   title: ReactNode;
+  /** Back button: default = shown on record pages (URL has an id segment); false = never; a path = always, falling back there. */
+  back?: boolean | string;
   meta?: ReactNode;
   /** Engineers on the record/area. Only real people from the API — omit when unknown. */
   team?: { name: string; seed?: string }[];
@@ -16,8 +48,11 @@ export function PageHeader({ title, meta, team, action, className }: {
   action?: ReactNode;
   className?: string;
 }) {
+  const loc = useLocation();
+  const showBack = back === false ? false : typeof back === 'string' || back === true || parentPath(loc.pathname) != null;
   return (
     <header className={cx('flex w-full items-center gap-[16px] px-[20px]', className)}>
+      {showBack && <BackButton to={typeof back === 'string' ? back : undefined} />}
       <div className="flex min-w-px flex-1 flex-col items-start gap-[4px] overflow-clip">
         <h1 className="whitespace-nowrap text-[22px] font-semibold leading-[28px] text-fg">{title}</h1>
         {meta != null && meta !== '' && (

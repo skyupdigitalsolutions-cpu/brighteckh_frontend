@@ -13,6 +13,8 @@ import { JobCardMobile, MobilePage } from '../../ui/mobile';
 import { UserMenuMobile } from '../../layout/UserMenu';
 import { qk } from './data';
 import { ReturnsEntryCard } from './returns/ReturnsEntryCard';
+import { useNavCounts } from '../../api/notifications';
+import { useSeenOnOpen } from '../../layout/DesktopShell';
 import { WarrantyEntryCard } from './warranty/WarrantyPages';
 
 type MyJob = components['schemas']['MyJobRow'];
@@ -35,6 +37,8 @@ export function MyJobsPage() {
   const [manualErr, setManualErr] = useState<string | null>(null);
 
   const q = useQuery({ queryKey: qk.myJobs, queryFn: api.myJobs });
+  // P4: opening My jobs clears its "new jobs / parts to acknowledge" badge (engineer app has no top nav).
+  useSeenOnOpen('/jobs', useNavCounts().data);
   const hardError = q.error;
   const loading = q.isPending;
   const mine = (q.data ?? [])

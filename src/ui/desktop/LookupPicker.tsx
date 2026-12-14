@@ -337,7 +337,7 @@ function ListPanel({ anchorRef, panelRef, children }: {
 
 // ---------------------------------------------------------------- LookupRadioList (radio cards, P2b)
 export function LookupRadioList<T>({
-  title, value, onChange, source, searchable, searchPlaceholder, className, emptyText, name: groupName, error,
+  title, value, onChange, source, searchable, searchPlaceholder, className, listClassName, emptyText, name: groupName, error,
 }: {
   /** Heading above the cards, e.g. "Choose an engineer" (Desktop/H3 15/20 SemiBold). */
   title?: ReactNode;
@@ -348,6 +348,8 @@ export function LookupRadioList<T>({
   searchable?: boolean;
   searchPlaceholder?: string;
   className?: string;
+  /** Classes for the option list itself (e.g. make only the list scroll inside a fixed-height drawer). */
+  listClassName?: string;
   emptyText?: ReactNode;
   /** Radio group name (defaults to a unique id). */
   name?: string;
@@ -383,7 +385,7 @@ export function LookupRadioList<T>({
       ) : list.length === 0 ? (
         <p className="text-[14px] leading-[20px] text-fg-2">{emptyText ?? (q ? `No ${source.noun ?? 'results'} match “${q}”` : `No ${source.noun ?? 'options'} available`)}</p>
       ) : (
-        <div role="radiogroup" aria-label={typeof title === 'string' ? title : undefined} className="flex flex-col items-stretch gap-[16px]">
+        <div role="radiogroup" aria-label={typeof title === 'string' ? title : undefined} className={cx('flex flex-col items-stretch gap-[16px]', listClassName)}>
           {list.map((r) => {
             const rid = source.getId(r);
             const on = rid === value;

@@ -19,6 +19,7 @@
 // - Revision numbers are shown as stored (0-based), like the Purchase quote screens.
 // - Equipment = the unit's observed make · model (assembly names are PURCHASE-only).
 // - Sales never sees an unreleased DRAFT revision: the view shows the latest non-DRAFT revision.
+import { SendDocumentCard } from '../../../ui/desktop/SendDocument';
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { IconArrowLeft, IconClipboardText, IconEye, IconFileUnknown, IconPaperclip, IconSend } from '@tabler/icons-react';
@@ -371,6 +372,8 @@ export function SalesQuotePage() {
         {m.d.contextError && <InlineAlert tone="blocked" title="Some quote details didn't load">Job, customer or equipment couldn't be read. Prices and lines below are complete.</InlineAlert>}
         <RevisingAlert m={m} />
         <PageBody m={m} quote={m.quote} onFlash={setFlash} onRecord={() => setRecordOpen(true)} />
+        {/* S2 (14 Dec 2026): send via WhatsApp / Email through the outbox (logged only until the client's credentials). */}
+        <SendDocumentCard kind="REPAIR_QUOTE" documentId={m.quote.id} />
         {/* BR-08 job billing + no-charge waiver (kit build, 9 Dec 2026). */}
         <JobBillingCard jobId={m.quote.job_id} jobNumber={m.d.job?.job_number} />
       </>
@@ -379,7 +382,7 @@ export function SalesQuotePage() {
 
   return (
     <>
-      <PageHeader title={m.quote?.quote_number ?? 'Quote'} meta={m.quote ? headerMeta(m) : undefined} action={back} />
+      <PageHeader title={m.quote?.quote_number ?? 'Quote'} meta={m.quote ? headerMeta(m) : undefined} action={back} back={false} />
       <PageContent>{body}</PageContent>
       <Recorder m={m} open={recordOpen} onClose={() => setRecordOpen(false)} onRecorded={(r) => { setRecordOpen(false); setFlash({ kind: 'recorded', type: r.response.response_type }); }} />
     </>

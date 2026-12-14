@@ -97,13 +97,37 @@ export function advanceState(t: PaymentTerms | null | undefined): 'CONFIRMED' | 
 }
 
 /** 11B-02: reservation / sourcing need recorded terms and (when an advance is required) Finance's confirmation. */
-export function supplyGate(o: OrderDetail): { ok: boolean; reason: string | null } {
-  if (!o.payment_terms) return { ok: false, reason: 'Record payment terms first' };
+export function supplyGate(o: OrderDetail, config?: SalesConfig): { ok: boolean; reason: string | null } {
+  // Mirrors br11_assert_advance_cleared: no recorded terms is fine when the company advance policy is NONE (026).
+  if (!o.payment_terms) {
+    if (config?.policy?.advance_policy === 'NONE') return { ok: true, reason: null };
+    return { ok: false, reason: 'Record payment terms first' };
+  }
   if (advanceState(o.payment_terms) === 'PENDING') return { ok: false, reason: 'Waiting for Finance to confirm the advance' };
   return { ok: true, reason: null };
 }
 
-export const isOpenOrder = (o: OrderDetail) => o.status === 'VERIFIED' || o.status === 'PART_DELIVERED' || o.status === 'DELIVERED';
+/**
+ * Quantity Purchase can still reserve on a line. Same cap as the server's reservation guard: accepted minus every
+ * REQUESTED / CONFIRMED / CONSUMED request (FAILED and RELEASED free the quantity again), less any short-closed qty.
+ * (`reservation_pending_qty` is only the REQUESTED sum: 0 on a fresh line, which hid the Reserve button.)
+ */
+export function reservableQty(o: OrderDetail, l: OrderLine): number {
+  if (l.line_status === 'CANCELLED') return 0;
+  const held = o.reservations
+    .filter((r) => r.sales_order_line_id === l.sales_order_line_id && ['REQUESTED', 'CONFIRMED', 'CONSUMED'].includes(r.state))
+    .reduce((t, r) => t + num(r.requested_qty), 0);
+  return Math.max(0, num(l.accepted_qty) - num(l.short_closed_qty) - held);
+}
+
+/** Quantity still open for sourcing: the server caps APPROVED sourcing at the accepted qty; stock already reserved needs none. */
+export function sourceableQty(o: OrderDetail, l: OrderLine): number {
+  if (l.line_status === 'CANCELLED') return 0;
+  const cap = num(l.accepted_qty) - num(l.sourcing_authorised_qty);
+  return Math.max(0, Math.min(cap, reservableQty(o, l) - num(l.sourcing_authorised_qty)));
+}
+
+export const isOpenOrder =(o: OrderDetail) => o.status === 'VERIFIED' || o.status === 'PART_DELIVERED' || o.status === 'DELIVERED';
 
 /** Single UOM across lines (to add quantities into one label), else null. */
 export function commonUom(lines: OrderLine[]): string | null {

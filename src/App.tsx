@@ -1,4 +1,5 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { NAV_COUNTS_KEY } from './api/notifications';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { apiStatus } from './api/http';
 import { AuthProvider, RequireAuth, useMe } from './auth/AuthProvider';
@@ -55,7 +56,12 @@ import { FinanceBillingRoutes, PurchaseDispatchRoutes } from './pages/billing/ro
 import { FinanceWarrantyRoutes, PurchaseWarrantyRoutes, SalesWarrantyRoutes } from './pages/support/routes';
 import { WarrantyAssessmentPage, WarrantyWorklistPage } from './pages/engineer/warranty/WarrantyPages';
 
-const queryClient = new QueryClient({
+// Any successful save may add or clear pending work: refresh the nav badges + bell straight away (P4: badges update live,
+// not only on the 30 s poll).
+const queryClient: QueryClient = new QueryClient({
+  mutationCache: new MutationCache({
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: NAV_COUNTS_KEY }); },
+  }),
   defaultOptions: {
     queries: {
       staleTime: 15_000,

@@ -88,6 +88,7 @@ function CustomerForm({ onClose, existing, onSaved, approverRole, onUseExisting 
 
   const req = useRequired({
     customer_name: { label: 'Customer name', value: f.customer_name, message: 'Enter the legal / registered name' },
+    mobile: { label: 'Mobile', value: f.mobile, message: 'Enter a 10-digit mobile number' },
     duplicate_review_note: { label: 'Duplicate review note', value: f.duplicate_review_note, message: 'Say what you checked and why this is a new customer' },
     confirm: { label: 'Confirm it is a different customer', value: confirmed ? 'yes' : null, when: dup.sameName && !dup.blocking },
   });
@@ -100,7 +101,7 @@ function CustomerForm({ onClose, existing, onSaved, approverRole, onUseExisting 
     const opt = (v: string) => (v.trim() ? v.trim() : existing ? null : undefined);
     const body: CustomerBody = {
       customer_name: f.customer_name.trim(),
-      trade_name: opt(f.trade_name), contact_person: opt(f.contact_person), mobile: opt(f.mobile), whatsapp: opt(f.whatsapp),
+      trade_name: opt(f.trade_name), contact_person: opt(f.contact_person), mobile: f.mobile.trim(), whatsapp: opt(f.whatsapp),
       primary_email: opt(f.primary_email), billing_address: opt(f.billing_address), pan: f.pan.trim() ? f.pan.trim().toUpperCase() : (existing ? null : undefined),
       ...(gstin ? { gstin } : existing?.gstin ? { clear_gstin: true } : {}),
       ...(gstin ? {} : { state_code: state || (existing ? null : undefined) }),
@@ -145,7 +146,7 @@ function CustomerForm({ onClose, existing, onSaved, approverRole, onUseExisting 
         <TextInput label="Contact person" value={f.contact_person} maxLength={150} onChange={(e) => set('contact_person')(e.target.value)} />
       </FieldRow>
       <FieldRow gap={12}>
-        <TextInput label="Mobile" type="tel" inputMode="tel" autoComplete="tel" placeholder="98450 12345" value={f.mobile} maxLength={MOBILE_MAX_LENGTH} onChange={(e) => set('mobile')(e.target.value)} error={fmt.mobile} />
+        <TextInput label="Mobile" type="tel" inputMode="tel" autoComplete="tel" placeholder="98450 12345" value={f.mobile} maxLength={MOBILE_MAX_LENGTH} onChange={(e) => set('mobile')(e.target.value)} {...req.bind('mobile')} error={fmt.mobile ?? req.error('mobile')} />
         <TextInput label="WhatsApp" type="tel" inputMode="tel" autoComplete="tel" placeholder="98450 12345" value={f.whatsapp} maxLength={MOBILE_MAX_LENGTH} onChange={(e) => set('whatsapp')(e.target.value)} error={fmt.whatsapp} />
       </FieldRow>
       <TextInput label="Email" type="email" value={f.primary_email} maxLength={254} onChange={(e) => set('primary_email')(e.target.value)} error={fmt.primary_email} />

@@ -2,6 +2,8 @@
 // GET /engineer/returns (ENGINEER, company-wide — any active engineer may inspect / give an opinion): BR-12 receipt lines in
 // quarantine waiting for inspection + BR-13 warranty-defect lines waiting for an opinion, oldest first. Chips All / Inspection
 // / Opinion with server counts. Row → the action screen. Four states: loading list · error · empty · rows.
+import { useNavCounts } from '../../../api/notifications';
+import { useSeenOnOpen } from '../../../layout/DesktopShell';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { IconChevronRight, IconClipboardCheck } from '@tabler/icons-react';
@@ -23,6 +25,7 @@ export function ReturnsWorklistPage() {
   const q = useEngineerReturns({ kind: kind === 'ALL' ? undefined : kind });
   const counts = q.data?.counts_by_kind ?? {};
   const total = (counts.BR12_INSPECTION ?? 0) + (counts.BR13_OPINION ?? 0);
+  useSeenOnOpen('/jobs/returns', useNavCounts().data);
 
   return (
     <MobilePage title="Returns" back="/jobs" trailing={<UserMenuMobile />}>

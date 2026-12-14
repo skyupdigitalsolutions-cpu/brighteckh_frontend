@@ -13,7 +13,7 @@ import { formatDateTime } from '../../lib/format';
 import { Button, Card, cx, ErrorState, FormError, InlineAlert, SkeletonCard, StatusBadge, TextArea } from '../../ui/primitives';
 import { RequiredLabel, useRequired } from '../../ui/forms/required';
 import { GatedAction, PhotoCapture, type Capture } from '../../ui/mobile';
-import { useInspectionReport, useInvalidateJob, useReportMedia } from './data';
+import { useInspectionReport, useInspectionStarted, useInvalidateJob, useReportMedia } from './data';
 import { PhotoStrip } from '../../ui/desktop/Evidence';
 import { JobFrame, useJobAction } from './JobFrame';
 
@@ -38,8 +38,9 @@ function Report({ job }: { job: JobDetail }) {
   const me = useMe();
   const report = useInspectionReport(job.id);
   const canAct = job.current_assignment?.engineer_id === me.id && job.current_assignment.response === 'ACCEPTED';
+  const started = useInspectionStarted(job.id, job.current_assignment?.id);
 
-  if (report.isPending) return <><SkeletonCard /><SkeletonCard /></>;
+  if (report.isPending || (canAct && started === null)) return <><SkeletonCard /><SkeletonCard /></>;
   if (report.error) return <ErrorState title="Couldn't load the inspection report" onRetry={() => void report.refetch()} />;
 
   const r = report.data;
@@ -51,6 +52,15 @@ function Report({ job }: { job: JobDetail }) {
     return (
       <InlineAlert tone="neutral" title={r ? `Report is ${r.status.replace(/_/g, ' ')}` : 'No report yet'}>
         Only the engineer holding custody of this job can write the inspection report.
+      </InlineAlert>
+    );
+  }
+  if (!started) {
+    // E1 (14 Dec 2026): disabled until the inspection timer is started (the server refuses a submit without a session).
+    return (
+      <InlineAlert tone="neutral" title="Start the inspection first">
+        <span data-testid="report-locked">The inspection report opens once you start the inspection timer.</span>{' '}
+        <Link className="font-medium underline" to={`/jobs/${job.id}/inspect`}>Go to the inspection timer</Link>
       </InlineAlert>
     );
   }
