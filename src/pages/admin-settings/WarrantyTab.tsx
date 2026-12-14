@@ -56,7 +56,7 @@ export function WarrantyTab() {
                 <span role="columnheader" className="min-w-px flex-1">Name</span>
                 <span role="columnheader" className="w-[150px] shrink-0">Status</span>
                 <span role="columnheader" className="w-[130px] shrink-0">In use</span>
-                <span role="columnheader" className="w-[300px] shrink-0">Warranty term</span>
+                <span role="columnheader" className="w-[320px] shrink-0">Warranty term</span>
               </div>
               {q.data.rows.map((r) => <TermRow key={r.assembly_id} r={r} defaultMonths={q.data.default_months} />)}
             </div>
@@ -95,7 +95,7 @@ function TermRow({ r, defaultMonths }: { r: WarrantyTermRow; defaultMonths: numb
         <span role="cell" className="w-[130px] shrink-0 text-[13px] leading-[18px] text-fg-2">
           {r.warranty_months != null ? `${r.effective_months} months` : `Default · ${defaultMonths} months`}
         </span>
-        <span role="cell" className="flex w-[300px] shrink-0 items-center gap-[8px]">
+        <span role="cell" className="flex w-[320px] shrink-0 items-center gap-[8px]">
           <NumBox
             value={value} onChange={setValue} unit="months" placeholder={String(defaultMonths)} error={!valid}
             label={`Warranty months for ${r.assembly_code}`}

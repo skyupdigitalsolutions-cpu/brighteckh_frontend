@@ -6,6 +6,9 @@
 import type { ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { IconArrowLeft } from '@tabler/icons-react';
+import { useAuth } from '../../auth/AuthProvider';
+import { homeFor, navFor } from '../../auth/access';
+import type { Role } from '../../api/types';
 import { AvatarStack } from './Avatar';
 import { Button } from './Button';
 import { cx, Ic } from './Icon';
@@ -24,10 +27,19 @@ export function parentPath(pathname: string): string | null {
  * Back button (client feedback P2, 14 Dec 2026): previous screen when the user came from inside the app, else the parent
  * list of the record URL (a direct / shared link has no in-app history).
  */
+/** The role's nav tab that contains this path (longest prefix), else the role's home: always a real list screen.
+ *  (The raw URL parent is not: /f/invoices/preview/<id> -> /f/invoices/preview would open the invoice route with id "preview".) */
+export function backTarget(pathname: string, role: Role | undefined): string {
+  if (!role) return parentPath(pathname) ?? '/';
+  const tabs = navFor(role).map((i) => i.to).filter((to) => to !== pathname && (pathname === to || pathname.startsWith(to.endsWith('/') ? to : `${to}/`)));
+  return tabs.sort((a, b) => b.length - a.length)[0] ?? homeFor(role);
+}
+
 export function BackButton({ to }: { to?: string }) {
   const nav = useNavigate();
   const loc = useLocation();
-  const fallback = to ?? parentPath(loc.pathname) ?? '/';
+  const role = useAuth().me?.role as Role | undefined;
+  const fallback = to ?? backTarget(loc.pathname, role);
   const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
   return (
     <Button kind="ghost" data-testid="page-back" aria-label="Back" icon={<Ic icon={IconArrowLeft} size={18} />}

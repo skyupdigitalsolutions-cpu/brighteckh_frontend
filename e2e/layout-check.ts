@@ -70,6 +70,7 @@ export async function layoutIssues(page: Page, root: string | null): Promise<Lay
       const s = css(el);
       if (s.overflowX === 'auto' || s.overflowX === 'scroll' || s.textOverflow === 'ellipsis') continue;
       if (s.position === 'fixed' && !rootSel) continue;
+      if (s.position === 'absolute' && el.clientWidth <= 1) continue; // sr-only text: a 1px box on purpose
       if (inScrollRegion(el) || !shown(el)) continue;
       // Decoration only (no text, nothing to click / type / see as an image), e.g. a timeline dot whose ring is drawn on
       // purpose past its box: nothing readable or usable can be lost.

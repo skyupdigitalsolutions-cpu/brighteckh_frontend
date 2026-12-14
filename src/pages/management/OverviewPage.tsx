@@ -60,7 +60,7 @@ function GlanceCard({ rgb, flag, value, line, sub, to, title }: {
 }) {
   // The figure never wraps, so a long one (a rupee total) steps down in size to stay inside the card at laptop widths.
   const len = typeof value === 'string' || typeof value === 'number' ? String(value).length : 0;
-  const valueSize = len > 9 ? 'text-[26px] leading-[48px]' : len > 6 ? 'text-[32px] leading-[48px]' : 'text-[40px] leading-[48px]';
+  const valueSize = len > 8 ? 'text-[26px] leading-[48px]' : len > 6 ? 'text-[32px] leading-[48px]' : 'text-[40px] leading-[48px]';
   const cls = 'flex min-w-px flex-1 flex-col items-start gap-[12px] overflow-clip rounded-[22px] border p-[20px]';
   const style = {
     borderColor: `rgba(${rgb}, 0.35)`,
