@@ -6,6 +6,7 @@
 // target ("4 / 16 today") the card shows what the API supports ("4 verified today"); the progress fill is
 // done / (done + remaining), both real counts from the response (see TASKS below for each card's pair).
 // SeeAll / CardHead / Skel / JobsByStatus / IntakeThisWeek are shared with the Management (MD0) and Stores (STD0) dashboards.
+import { useNavCounts } from '../../../api/notifications';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { IconActivity, IconPlus, IconUsers } from '@tabler/icons-react';
@@ -130,6 +131,19 @@ function TaskCard({ t, o }: { t: Task; o?: Ov }) {
   );
 }
 
+/** Product-sales enquiries Sales raised that Purchase has not issued a quote for yet (nav count /p/supply/quotes, 049). */
+function EnquiriesToQuote() {
+  const c = useNavCounts().data?.['/p/supply/quotes'];
+  if (!c || c.pending <= 0) return null;
+  return (
+    <Link to="/p/supply/quotes" data-testid="dash-enquiries-to-quote"
+      className="flex w-full items-center gap-[10px] rounded-[16px] border border-line bg-dash-pill px-[16px] py-[10px] text-[14px] leading-[20px] text-dash-text hover:underline">
+      <span className="font-semibold">{plural(c.pending, 'sales enquiry', 'sales enquiries')} to quote</span>
+      <span className="text-dash-text-2">{c.fresh > 0 ? `${c.fresh} new · ` : ''}open Sales &amp; Supply › Quotes to price</span>
+    </Link>
+  );
+}
+
 function TodaysPriorities({ o }: { o?: Ov }) {
   return (
     <GlassCard className="flex min-w-px flex-1 flex-col items-start gap-[20px] bg-dash-card p-[24px]">
@@ -137,6 +151,7 @@ function TodaysPriorities({ o }: { o?: Ov }) {
       <div className="flex w-full items-start gap-[16px] overflow-clip">
         {TASKS.map((t) => <TaskCard key={t.key} t={t} o={o} />)}
       </div>
+      <EnquiriesToQuote />
     </GlassCard>
   );
 }

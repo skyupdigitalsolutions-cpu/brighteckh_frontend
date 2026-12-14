@@ -95,7 +95,7 @@ const ROOMY_MAX_PILLS = 8;
  * P4 badge: work that arrived since the user last opened the tab (`fresh`). Red, "99+" above 99, hidden at 0. The title
  * gives the full pending count.
  */
-function NavBadge({ count, label }: { count: NavTabCount | undefined; label: string }) {
+export function NavBadge({ count, label }: { count: NavTabCount | undefined; label: string }) {
   if (!count || count.fresh <= 0) return null;
   return (
     <span

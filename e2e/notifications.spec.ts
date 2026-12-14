@@ -87,7 +87,9 @@ for (const role of ROLES.filter((r) => r !== 'ENGINEER')) {
     await openAs(page, role, homeFor(role as Role));
     const body = await (await first).json() as NavCountsBody;
     const own = new Set(navFor(role as Role).map((i) => i.to));
-    for (const t of body.tabs) expect(own.has(t.key), `${t.key} is not one of ${role}'s tabs`).toBe(true);
+    // a key is one of this role's nav tabs, or a sub-tab inside one (e.g. /p/supply/quotes "Quotes to price")
+    const ownOrSub = (k: string) => own.has(k) || [...own].some((to) => to !== '/' && k.startsWith(`${to}/`));
+    for (const t of body.tabs) expect(ownOrSub(t.key), `${t.key} is not one of ${role}'s tabs`).toBe(true);
 
     const nav = page.getByRole('navigation', { name: 'Main' });
     await expect(nav).toBeVisible();

@@ -9,6 +9,8 @@
 // Deviations: the Margin column (90) has no API source — BR-11 quote lines carry no supplier cost → omitted with one
 // GapNote. "Start quote" (header action + drawer) is not drawn but is the only way Purchase can create a quote from a
 // RECEIVED enquiry (POST /sales-quotes).
+import { useNavCounts } from '../../../api/notifications';
+import { useSeenOnOpen } from '../../../layout/DesktopShell';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { IconPackage, IconPlus, IconSearch } from '@tabler/icons-react';
@@ -30,6 +32,7 @@ const COLS = { quote: 150, rev: 50, enquiry: 140, lines: 60, value: 150, stage: 
 const GAP = 12;
 
 export function PurchaseQuotesPage() {
+  useSeenOnOpen('/p/supply/quotes', useNavCounts().data); // opening the tab clears its badge
   const me = useMe();
   const isPurchase = me.role === 'PURCHASE';
   const [params, setParams] = useSearchParams();
