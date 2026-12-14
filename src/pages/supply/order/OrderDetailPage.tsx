@@ -28,7 +28,7 @@ import {
 import { apiStatus } from '../../../api/http';
 import { formatDate, formatDateTime, formatPaise, formatQty } from '../../../lib/format';
 import {
-  Badge, Button, EmptyState, ErrorState, FormErrors, GatedAction, Ic, InlineAlert, PageContent, PageHeader, StateCard, StatusPill, errorBody,
+  Badge, Button, CustomerContextCard, EmptyState, ErrorState, FormErrors, GatedAction, Ic, InlineAlert, PageContent, PageHeader, StateCard, StatusPill, errorBody,
 } from '../../../ui/desktop';
 import {
   supplyApi, useOrder, useSalesConfig, useSourcingAuthorisations, useSupplierPos, useSupplyMutation,
@@ -108,6 +108,7 @@ function OrderView({ order, role }: { order: OrderDetail; role: Role }) {
       <PageContent className="min-h-[808px]">
         {purchase && <SupplyTabs />}
         {banner && <InlineAlert tone={banner.tone} title={banner.title}>{banner.body}</InlineAlert>}
+        <CustomerContextCard customer={order.customer} customerId={order.customer_id} className="w-full" />
         {draftLike
           ? <DraftLayout order={order} role={role} items={items} customer={customer} quote={quote} open={setDrawer} />
           : <PipelineLayout order={order} role={role} items={items} customer={customer} open={setDrawer} onBanner={setBanner} />}

@@ -12,7 +12,7 @@
 // CancelRevisionDrawer — 238:47221 (560): "Cancel revision", blocked "This can't be undone"; footer Keep as is +
 //   Cancel revision (danger). API: POST /sales-quote-revisions/:id/cancel (no body). Deviation: the drawn Reason field
 //   is replaced by a GapNote (the cancel call takes no reason).
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { IconFilePlus, IconPlus, IconX } from '@tabler/icons-react';
 import {
   Button, DateField, Drawer, FieldRow, FormErrors, GapNote, Ic, InlineAlert, LookupPicker, NumberInput, ReadOnlyField, TextInput,
@@ -22,13 +22,18 @@ import {
   PRODUCT_CONDITIONS, supplyApi, useSupplyMutation, type CreateRevisionBody, type QuoteLineBody, type QuoteRevision,
 } from '../api';
 import { Chips } from './local';
-import { istYmd, itemSource, rupeesToPaise, type ItemRow } from './data';
+import { istYmd, itemSource, rupeesToPaise, useItems, type ItemRow } from './data';
+import type { components } from '../../../api/schema';
+
+export type EnquiryLine = components['schemas']['QuoteEnquiryLine'];
 
 type Condition = (typeof PRODUCT_CONDITIONS)[number];
 const QTY_RE = /^\d+(\.\d{1,4})?$/;
 
-export function AddLineDrawer({ open, onClose, revision, subtitle, onAdded }: {
+export function AddLineDrawer({ open, onClose, revision, subtitle, onAdded, prefill }: {
   open: boolean; onClose: () => void; revision: QuoteRevision; subtitle: string; onAdded: () => void;
+  /** Carry-forward: the enquiry line being priced — item, qty, condition and notes arrive filled; Purchase adds the price. */
+  prefill?: EnquiryLine | null;
 }) {
   const [item, setItem] = useState<ItemRow | null>(null);
   const [manufacturer, setManufacturer] = useState('');
@@ -41,6 +46,16 @@ export function AddLineDrawer({ open, onClose, revision, subtitle, onAdded }: {
   const [list, setList] = useState('');
   const [alt, setAlt] = useState('');
   const m = useSupplyMutation((b: QuoteLineBody) => supplyApi.addQuoteLine(revision.id, b));
+  const pre = useItems(open && prefill?.item_id ? [prefill.item_id] : []);
+  const preItem = prefill?.item_id ? pre.map[prefill.item_id] ?? null : null;
+  useEffect(() => {
+    if (!open || !prefill) return;
+    setQty(String(Number(prefill.requested_qty)));
+    setCondition((prefill.desired_condition as Condition | null) ?? null);
+    setSpec([prefill.product_description, prefill.notes].filter(Boolean).join(' — '));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, prefill?.id]);
+  useEffect(() => { if (open && preItem) setItem(preItem); }, [open, preItem]);
   const close = () => { reset(); onClose(); };
   const pricePaise = rupeesToPaise(price);
   const listPaise = list.trim() ? rupeesToPaise(list) : null;
@@ -82,8 +97,8 @@ export function AddLineDrawer({ open, onClose, revision, subtitle, onAdded }: {
       busy={m.isPending}
       width={600}
       bodyGap={16}
-      title="Add quote line"
-      subtitle={subtitle}
+      title={prefill ? `Price enquiry line ${prefill.line_no}` : 'Add quote line'}
+      subtitle={prefill ? `${subtitle} · item, qty, condition and notes come from the enquiry` : subtitle}
       onSubmit={submit}
       missing={req.missing}
       footer={(

@@ -12737,6 +12737,56 @@ export interface components {
             currency_code?: "INR";
             enquiry_id: string;
         };
+        CustomerContext: {
+            /** Format: uuid */
+            id: string;
+            customer_code: string;
+            customer_name: string;
+            trade_name: string | null;
+            contact_person: string | null;
+            mobile: string | null;
+            whatsapp: string | null;
+            email: string | null;
+            billing_address: string | null;
+            gstin: string | null;
+            state_code: string | null;
+            state_name: string | null;
+            /** @description customers.status (PENDING_APPROVAL / APPROVED / …) */
+            status: string;
+            credit_days: number;
+        };
+        QuoteEnquiryLine: {
+            /** Format: uuid */
+            id: string;
+            line_no: number;
+            product_description: string;
+            /** Format: uuid */
+            item_id: string | null;
+            item_code: string | null;
+            item_name: string | null;
+            item_status: string | null;
+            item_uom: string | null;
+            /** @description decimal string */
+            requested_qty: string;
+            uom: string;
+            /** @enum {string|null} */
+            desired_condition: "NEW" | "REFURBISHED" | "REPAIRED" | "OTHER" | null;
+            notes: string | null;
+            /** @description the latest revision already has a line for this item */
+            priced: boolean;
+        };
+        QuoteEnquiryContext: {
+            /** Format: uuid */
+            id: string;
+            enquiry_number: string;
+            enquiry_channel: string;
+            enquiry_details: string;
+            /** Format: uuid */
+            sales_owner_id: string;
+            /** Format: date-time */
+            created_at: string;
+            lines: components["schemas"]["QuoteEnquiryLine"][];
+        };
         QuoteLineWithAvailability: {
             /** Format: uuid */
             id: string;
@@ -12860,6 +12910,10 @@ export interface components {
             created_by_id: string;
             /** Format: date-time */
             created_at: string;
+            /** @description The customer as the master holds it now (live, not a copy) */
+            customer: components["schemas"]["CustomerContext"] | null;
+            /** @description The enquiry this quote prices, with its lines */
+            enquiry: components["schemas"]["QuoteEnquiryContext"] | null;
             availability_note: string;
             revisions: components["schemas"]["QuoteRevisionDetail"][];
         };
@@ -13238,6 +13292,8 @@ export interface components {
             closed_at: string | null;
             /** Format: date-time */
             created_at: string;
+            /** @description The customer as the master holds it now (live, not a copy) */
+            customer: components["schemas"]["CustomerContext"] | null;
             /** @description Per line: accepted / reserved / sourced / shipped / delivered / invoiced */
             lines: components["schemas"]["Br11VSalesOrderLinesRow"][];
             authorisations: components["schemas"]["Br11OrderAuthorisationEventsRow"][];

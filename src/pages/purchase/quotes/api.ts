@@ -28,7 +28,7 @@ export const useQuoteResponses = (jobId: string | undefined) =>
   });
 
 /** Every supplier offer line on the job's RFQs, for the reference / procurement offer pickers (Purchase only). */
-export type OfferOption = { line: OfferLine; label: string };
+export type OfferOption = { line: OfferLine; label: string; supplier: string; paymentTerms: string | null };
 export function useJobOfferLines(jobId: string, enabled: boolean) {
   const rfqsQ = useRfqs(enabled ? jobId : undefined);
   const details = useQueries({
@@ -42,7 +42,10 @@ export function useJobOfferLines(jobId: string, enabled: boolean) {
       const supplier = rfq.invites.find((i) => i.id === offer.supplier_invite_id)?.supplier_name_snapshot ?? 'Supplier';
       for (const line of offer.lines) {
         const part = [line.offered_make, line.offered_part_number].filter(Boolean).join(' ');
-        options.push({ line, label: [rfq.rfq_number ?? `RFQ ${rfq.rfq_seq}`, supplier, part || null, line.technical_status].filter(Boolean).join(' · ') });
+        options.push({
+          line, supplier, paymentTerms: offer.payment_terms ?? null,
+          label: [rfq.rfq_number ?? `RFQ ${rfq.rfq_seq}`, supplier, part || null, line.technical_status].filter(Boolean).join(' · '),
+        });
       }
     }
   }

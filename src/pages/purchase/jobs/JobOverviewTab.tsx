@@ -33,6 +33,7 @@ import { ErrorState, errorBody } from '../../../ui/desktop/States';
 import { GapNote } from '../../../ui/desktop/Feedback';
 import { Avatar } from '../../../ui/desktop/Avatar';
 import { Ic, cx } from '../../../ui/desktop/Icon';
+import { useCustomerContext } from '../../../ui/desktop/CustomerContext';
 import { displayVersion, enumLabel, formatDayTime, formatDuration } from '../../../lib/format';
 import {
   formatWaiting, isOpen, useJobInspectionReport, useJobInspectionSessions, type InspectionReport, type InspectionSessions,
@@ -198,6 +199,9 @@ function UnitCard({ ws, purchase }: { ws: WS; purchase: boolean }) {
   const { job, receipt, unit, unitsInGroup, customer, customerLoading } = ws;
   const loading = !receipt;
   const v = (x: string | null | undefined) => (loading ? <Skel w={110} /> : x?.trim() || '—');
+  // Carry-forward: the customer's contact details live from the customer master (a corrected phone / address shows here).
+  const ctx = useCustomerContext(receipt?.customer_id, purchase).data;
+  const cv = (x: string | null | undefined) => (!ctx ? <Skel w={110} /> : x?.trim() || '—');
   return (
     <section className={card}>
       <div className="flex w-full items-center gap-[10px] overflow-clip">
@@ -220,6 +224,14 @@ function UnitCard({ ws, purchase }: { ws: WS; purchase: boolean }) {
             : `${job.warranty_months} month${job.warranty_months === 1 ? '' : 's'}${job.warranty_term_source === 'DEFAULT' ? ' (default)' : ''}`}
         </KV>
       </div>
+      {purchase && (
+        <div className="flex w-full items-start gap-[40px] overflow-clip" data-testid="customer-context">
+          <KV label="Contact">{cv(ctx?.contact_person)}</KV>
+          <KV label="Phone" mono>{cv([ctx?.mobile, ctx?.whatsapp && ctx.whatsapp !== ctx.mobile ? ctx.whatsapp : null].filter(Boolean).join(' · '))}</KV>
+          <KV label="GSTIN" mono>{cv(ctx?.gstin)}</KV>
+          <KV label="Billing address">{cv(ctx?.billing_address)}</KV>
+        </div>
+      )}
     </section>
   );
 }

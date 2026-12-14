@@ -260,6 +260,10 @@ function RaisePo() {
   const [terms, setTerms] = useState('');
   const compliant = offers.options.filter((o) => o.line.technical_status === 'COMPLIANT');
   const toggle = (id: string) => setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+  // Carry-forward: the supplier's payment terms from the chosen offer fill the field (still editable; blank = none on the PO).
+  const offerTerms = compliant.find((o) => sel.includes(o.line.id))?.paymentTerms ?? null;
+  const [termsFrom, setTermsFrom] = useState<string | null>(null);
+  if (offerTerms && termsFrom !== offerTerms && !terms.trim()) { setTermsFrom(offerTerms); setTerms(offerTerms); }
   return (
     <div className="flex min-h-[738px] w-full flex-1 items-stretch gap-[16px]">
       <TabCard className="min-w-px flex-1">
@@ -288,7 +292,7 @@ function RaisePo() {
       </TabCard>
       <TabCard width={400}>
         <div className="flex w-full items-center overflow-clip"><h2 className={h2}>Raise PO</h2></div>
-        <CompactField label="Payment terms" value={terms} onChange={(e) => setTerms(e.target.value)} helper="Optional — e.g. 30 days from invoice" />
+        <CompactField label="Payment terms" value={terms} onChange={(e) => setTerms(e.target.value)} helper={termsFrom && terms === termsFrom ? 'From the supplier’s offer — edit if agreed otherwise' : 'Optional — e.g. 30 days from invoice'} />
         <div className="min-h-px w-px flex-1" />
         <FormErrors error={create.error} title="The PO wasn't created" />
         <Button kind="primary" block icon={<Ic icon={IconFilePlus} size={18} />} busy={create.isPending} disabled={sel.length === 0}

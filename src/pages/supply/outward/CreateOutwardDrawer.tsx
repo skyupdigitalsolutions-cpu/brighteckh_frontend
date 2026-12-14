@@ -5,12 +5,13 @@
 // reservation already on another DRAFT outward is refused by the server (shown via FormErrors).
 // Dispatch mode chips (exact enum) · Recipient * + Carrier (required for COURIER) · Destination address * · Tracking ref.
 // OTHER needs dispatch_mode_note (CreateOutwardDto, 11C-03) — not drawn; added as a field when OTHER is picked.
-// API over Figma: destination / recipient are typed (the customer lookup has no address fields).
+// Carry-forward (14 Dec 2026): recipient (contact person, else the customer name) and destination (billing address) are
+// pre-filled from the customer master via the order read (`customer`, live); both stay editable for a different ship-to.
 import { useMemo, useState } from 'react';
 import { IconCheck, IconTruckDelivery } from '@tabler/icons-react';
 import { formatQty } from '../../../lib/format';
 import {
-  Button, Drawer, EmptyState, FieldRow, FormErrors, Ic, InlineAlert, SelectField, StatusPill, TextInput, cx, errorBody, useRequired,
+  Button, CustomerContextCard, Drawer, EmptyState, FieldRow, FormErrors, Ic, InlineAlert, SelectField, StatusPill, TextInput, cx, errorBody, useRequired,
 } from '../../../ui/desktop';
 import {
   DISPATCH_MODES, supplyApi, useOrder, useOrders, useSupplyMutation, type CreateOutwardBody, type DispatchMode,
@@ -47,6 +48,12 @@ function Inner({ initialOrderId, onClose, onCreated }: { initialOrderId?: string
   if (order.data && seeded !== order.data.id) {
     setSeeded(order.data.id);
     setPicked(new Set(confirmed.map((r) => r.id)));
+    const cust = order.data.customer;
+    if (cust) {
+      // a newly chosen order = its customer's details (the user can still edit them for a different ship-to)
+      setRecipient(cust.contact_person ?? cust.customer_name ?? '');
+      setAddress(cust.billing_address ?? '');
+    }
   }
 
   const row = orders.data?.rows.find((r) => r.id === orderId);
@@ -156,6 +163,7 @@ function Inner({ initialOrderId, onClose, onCreated }: { initialOrderId?: string
         <TextInput label="Recipient" value={recipient} onChange={(e) => setRecipient(e.target.value)} {...req.bind('recipient')} />
         <TextInput label="Carrier" value={carrier} onChange={(e) => setCarrier(e.target.value)} {...req.bind('carrier')} />
       </FieldRow>
+      {order.data?.customer && <CustomerContextCard customer={order.data.customer} compact title="Ship to (customer master)" />}
       <TextInput label="Destination address" value={address} onChange={(e) => setAddress(e.target.value)} {...req.bind('address')} />
       <TextInput label="Tracking reference" value={tracking} onChange={(e) => setTracking(e.target.value)} placeholder="Add after booking" />
       <FormErrors error={create.error} title="The outward wasn't created" />

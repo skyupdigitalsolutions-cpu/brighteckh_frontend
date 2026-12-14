@@ -15,6 +15,7 @@
 // Deviations: Supplier cost / Margin columns and the Supplier cost (landed) / Margin totals have no API source
 // (BR-11 quote lines carry no supplier cost) → omitted with one GapNote. Revision terms are read-only (the API has
 // no call to edit a DRAFT revision's terms; they are set by Start quote / New revision).
+import { CustomerContextCard } from '../../../ui/desktop';
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { IconFilePlus, IconLock, IconPlus, IconSearch, IconX } from '@tabler/icons-react';
@@ -31,7 +32,7 @@ import { CardHead, DetailCard, KvBox, KvRow, LockNote, Spacer } from './local';
 import { ALL_CUSTOMER_STATUSES, ISSUABLE_ITEM, latestRevision, revisionValue, useItems } from './data';
 import { BuilderLinesTable } from './QuoteLines';
 import { QuoteSkeleton } from './SalesQuotePage';
-import { AddLineDrawer, CancelRevisionDrawer, NewRevisionDrawer } from './BuilderDrawers';
+import { AddLineDrawer, CancelRevisionDrawer, NewRevisionDrawer, type EnquiryLine } from './BuilderDrawers';
 
 export function QuoteBuilderPage() {
   const { id = '' } = useParams();
@@ -64,6 +65,7 @@ function Builder({ quote }: { quote: QuoteDetail }) {
   const rev = latestRevision(quote);
   const [banner, setBanner] = useState<Banner>(null);
   const [drawer, setDrawer] = useState<'line' | 'revision' | 'cancel' | null>(null);
+  const [prefill, setPrefill] = useState<EnquiryLine | null>(null);
 
   if (!rev) {
     return (
@@ -89,16 +91,26 @@ function Builder({ quote }: { quote: QuoteDetail }) {
               <CardHead title={`${quote.quote_number} · revision ${rev.revision_no}`}>
                 <StatusPill domain="supplyRevision" value={rev.revision_status} />
                 {isPurchase && draft && (
-                  <Button kind="secondary" icon={<Ic icon={IconPlus} size={18} />} onClick={() => setDrawer('line')}>Add line</Button>
+                  <Button kind="secondary" icon={<Ic icon={IconPlus} size={18} />} onClick={() => { setPrefill(null); setDrawer('line'); }}>Add line</Button>
                 )}
               </CardHead>
               <BuilderLinesTable lines={rev.lines} locked={!draft} />
               <p className="w-full text-[12px] leading-[16px] text-fg-muted">Stock is indicative (ledger allocatable) — nothing is reserved by a quote.</p>
             </DetailCard>
+            {quote.enquiry && (
+              <EnquiryLinesCard
+                lines={quote.enquiry.lines}
+                enquiryNumber={quote.enquiry.enquiry_number}
+                details={quote.enquiry.enquiry_details}
+                canPrice={isPurchase && draft}
+                onPrice={(l) => { setPrefill(l); setDrawer('line'); }}
+              />
+            )}
             <TermsCard rev={rev} />
           </div>
 
           <div className="flex w-[360px] shrink-0 flex-col gap-[20px]">
+            <CustomerContextCard customer={quote.customer} customerId={quote.customer_id} />
             <DetailCard className="w-full">
               <CardHead title="Totals"><Badge tone="neutral" label="PURCHASE ONLY" /></CardHead>
               <KvBox>
@@ -147,7 +159,8 @@ function Builder({ quote }: { quote: QuoteDetail }) {
               onClose={() => setDrawer(null)}
               revision={rev}
               subtitle={`${quote.quote_number} · revision ${rev.revision_no} (DRAFT)`}
-              onAdded={() => setDrawer(null)}
+              onAdded={() => { setDrawer(null); setPrefill(null); }}
+              prefill={prefill}
             />
           )}
           {!draft && (
@@ -252,5 +265,43 @@ function IssuePanel({ quote, rev, prevIssued, onIssued, onCancel }: {
       <FormErrors error={m.error} title="The revision wasn't issued" />
       <Button kind="ghost" block icon={<Ic icon={IconX} size={18} />} onClick={onCancel}>Cancel quote</Button>
     </div>
+  );
+}
+
+// Carry-forward: what Sales recorded on the enquiry. "Price" opens Add line with the item / qty / condition / notes filled in.
+function EnquiryLinesCard({ lines, enquiryNumber, details, canPrice, onPrice }: {
+  lines: EnquiryLine[]; enquiryNumber: string; details: string; canPrice: boolean; onPrice: (l: EnquiryLine) => void;
+}) {
+  const open = lines.filter((l) => !l.priced).length;
+  return (
+    <DetailCard className="w-full">
+      <CardHead title={`Enquiry ${enquiryNumber} · what the customer asked for`}>
+        {lines.length > 0 && <Badge tone={open ? 'progress' : 'success'} label={open ? `${open} TO PRICE` : 'ALL PRICED'} />}
+      </CardHead>
+      {details && <p className="w-full text-[13px] leading-[18px] text-fg-2 [overflow-wrap:anywhere]">{details}</p>}
+      <div className="flex w-full flex-col gap-[8px]" data-testid="enquiry-lines">
+        {lines.map((l) => (
+          <div key={l.id} className="flex w-full items-center gap-[12px] rounded-[16px] bg-subtle px-[16px] py-[10px] text-[14px] leading-[20px]">
+            <span className="w-[24px] shrink-0 font-mono text-fg-2">{l.line_no}</span>
+            <div className="flex min-w-0 flex-1 flex-col">
+              <span className="font-medium text-fg [overflow-wrap:anywhere]">
+                {l.item_code ? `${l.item_code} · ${l.item_name ?? l.product_description}` : l.product_description}
+              </span>
+              <span className="text-[12px] text-fg-2 [overflow-wrap:anywhere]">
+                {[l.item_code && l.item_name !== l.product_description ? l.product_description : null,
+                  l.desired_condition ? enumLabel(l.desired_condition) : null, l.notes].filter(Boolean).join(' · ') || '—'}
+              </span>
+            </div>
+            <span className="shrink-0 font-mono text-fg">{Number(l.requested_qty)} {l.uom}</span>
+            {l.priced
+              ? <Badge tone="success" label="PRICED" />
+              : canPrice && l.item_id
+                ? <Button kind="secondary" onClick={() => onPrice(l)} data-testid={`price-enquiry-line-${l.line_no}`}>Price</Button>
+                : !l.item_id ? <span className="shrink-0 text-[12px] text-fg-muted">No catalogue item — use Add line</span> : null}
+          </div>
+        ))}
+        {lines.length === 0 && <p className="text-[13px] text-fg-muted">The enquiry has no lines.</p>}
+      </div>
+    </DetailCard>
   );
 }

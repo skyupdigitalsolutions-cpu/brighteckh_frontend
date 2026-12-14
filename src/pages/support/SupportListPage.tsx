@@ -11,6 +11,7 @@ import {
   Button, ChoiceChips, Drawer, EmptyState, ErrorState, FilterMenu, FormErrors, Ic, LookupPicker, PageContent, PageHeader, Pagination,
   PriorityChip, SearchField, SelectField, SkeletonRows, StatusPill, TableCard, TD, TH, THead, TabLink, TextAreaField, TextInput, ToolbarCard,
   ToolbarSpacer, TR, errorBody, useRequired, useToast, type FilterOption,
+  CustomerContextCard, useCustomerContext,
 } from '../../ui/desktop';
 import { customerPickSource } from '../billing/sources';
 import { nice } from '../billing/api';
@@ -130,6 +131,15 @@ export function RegisterCaseDrawer({ open, onClose }: { open: boolean; onClose: 
   const [job, setJob] = useState('');
   const [ref, setRef] = useState('');
   const jobs = useCustomerJobs({ customer_id: cust ?? undefined, page_size: 100 }, open && !!cust);
+  // Carry-forward: the picked customer's contact person + mobile (else email) from the customer master fill the contact fields
+  // (editable — the caller may be someone else at the customer).
+  const ctx = useCustomerContext(cust, open);
+  const [filledFor, setFilledFor] = useState<string | null>(null);
+  if (ctx.data && cust && filledFor !== cust) {
+    setFilledFor(cust);
+    setContact(ctx.data.contact_person ?? '');
+    setDetail(ctx.data.mobile ?? ctx.data.whatsapp ?? ctx.data.email ?? '');
+  }
   const req = useRequired({
     cust: { label: 'Customer', value: cust },
     type: { label: 'Complaint type', value: type, message: 'Pick one' },
@@ -143,7 +153,7 @@ export function RegisterCaseDrawer({ open, onClose }: { open: boolean; onClose: 
     priority, ...(job ? { original_job_id: job } : {}), ...(ref.trim() ? { customer_reference: ref.trim() } : {}),
   }));
   useEffect(() => {
-    if (open) { setCust(null); setType(null); setChannel(''); setContact(''); setDetail(''); setFault(''); setPriority('NORMAL'); setJob(''); setRef(''); req.reset(); m.reset(); }
+    if (open) { setFilledFor(null); setCust(null); setType(null); setChannel(''); setContact(''); setDetail(''); setFault(''); setPriority('NORMAL'); setJob(''); setRef(''); req.reset(); m.reset(); }
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   const rows = jobs.data?.rows ?? [];
   return (
@@ -155,6 +165,7 @@ export function RegisterCaseDrawer({ open, onClose }: { open: boolean; onClose: 
         <Button type="submit" busy={m.isPending} disabled={!req.ok || !!contactError(detail)}>Register case</Button>
       </>}>
       <LookupPicker label="Customer" source={customerPickSource} value={cust} onChange={(id) => { setCust(id); setJob(''); }} {...req.bind('cust')} />
+      {cust && <CustomerContextCard customer={ctx.data ?? null} customerId={cust} compact />}
       <ChoiceChips label="Complaint type" required value={type} onChange={setType} error={req.error('type')} options={COMPLAINT_TYPES.map((v) => ({ value: v, label: nice(v) }))} />
       <SelectField label="Channel" value={channel} onChange={(e) => setChannel(e.target.value)} placeholder="How the customer reached us" {...req.bind('channel')}>
         {CHANNELS.map((c) => <option key={c} value={c}>{nice(c)}</option>)}

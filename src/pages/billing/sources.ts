@@ -3,7 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { http } from '../../api/http';
 import type { LookupSource } from '../../ui/desktop';
-import type { Customer, Page } from '../masters/api';
+import type { Customer, Page, Supplier } from '../masters/api';
 
 const NONE = { data: {} as Record<string, Customer>, isPending: false, isFetching: false, isError: false, error: null, refetch: () => undefined };
 
@@ -23,4 +23,20 @@ export const customerPickSource: LookupSource<Customer> = {
   getLabel: (r) => r.customer_name,
   getSub: (r) => `${r.customer_code}${r.status === 'APPROVED' ? '' : ' · pending approval'}`,
   noun: 'customers',
+};
+
+const NO_SUPPLIERS = { ...NONE, data: {} as Record<string, Supplier> };
+
+/** Supplier Master (GET /suppliers, ACTIVE): pick a supplier instead of typing its name; the row carries its contact + terms. */
+export const supplierPickSource: LookupSource<Supplier> = {
+  useSearch: (search, enabled) => useQuery({
+    queryKey: ['md', 'suppliers', 'pick', search],
+    queryFn: () => http.get<Page<Supplier>>('/suppliers', { params: { page_size: 25, status: 'ACTIVE', ...(search ? { search } : {}) } }).then((r) => r.data),
+    enabled,
+  }),
+  useResolve: () => NO_SUPPLIERS,
+  getId: (r) => r.id,
+  getLabel: (r) => r.display_name || r.legal_name,
+  getSub: (r) => [r.supplier_code, r.contact_person, r.mobile].filter(Boolean).join(' · '),
+  noun: 'suppliers',
 };

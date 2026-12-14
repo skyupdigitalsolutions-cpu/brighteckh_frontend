@@ -24,3 +24,4 @@ export { BackButton, PageHeader, parentPath } from './PageHeader';
 export { LookupPicker, LookupRadioList, type LookupSource, type LookupQueryLike } from './LookupPicker';
 export { RequiredLabel, MissingFields, useRequired, isEmptyValue, type RequiredSpec } from '../forms/required';
 export { Select, optionsFromChildren, type SelectOption } from './Select';
+export { CustomerContextCard, useCustomerContext, type CustomerCtx } from './CustomerContext';

@@ -21,6 +21,8 @@
 // - Decide change request — PO3 244:48700 (600): KV box, Decision chips APPROVED / REJECTED, Note, footer Cancel · Save
 //   decision. API POST /sales-change-requests/:id/decide {decision, decision_note}. "Raised by" name isn't in the row
 //   (requested_by_id only) → the date is shown.
+import { supplierPickSource } from '../../billing/sources';
+import type { Supplier } from '../../masters/api';
 import { useRef, useState, type ReactNode } from 'react';
 import { IconCheck, IconShieldCheck, IconShoppingCart, IconStack2, IconX } from '@tabler/icons-react';
 import { apiStatus } from '../../../api/http';
@@ -361,6 +363,8 @@ export function SourcingDrawer({ open, onClose, order, line, items, initialQty, 
   open: boolean; onClose: () => void; order: OrderDetail; line: OrderLine | null; items: Record<string, Item>; initialQty: number; onDone: Done;
 }) {
   const [supplier, setSupplier] = useState('');
+  const [supplierId, setSupplierId] = useState<string | null>(null);
+  const [supplierRow, setSupplierRow] = useState<Supplier | null>(null);
   const [price, setPrice] = useState('');
   const [rank, setRank] = useState<(typeof RANKS)[number]>('1');
   const [qty, setQty] = useState('');
@@ -395,7 +399,7 @@ export function SourcingDrawer({ open, onClose, order, line, items, initialQty, 
     mdEv: { label: 'MD approval evidence', value: mdEv.uri, when: nonL1, message: 'Attach the MD’s approval.' },
   });
   const reset = () => {
-    setSupplier(''); setPrice(''); setRank('1'); setQty(''); setMd(null); setMdAt(todayIso()); req.reset();
+    setSupplier(''); setSupplierId(null); setSupplierRow(null); setPrice(''); setRank('1'); setQty(''); setMd(null); setMdAt(todayIso()); req.reset();
     offerEv.clear(); compEv.clear(); mdEv.clear(); m.reset();
   };
   const close = () => { reset(); onClose(); };
@@ -411,6 +415,7 @@ export function SourcingDrawer({ open, onClose, order, line, items, initialQty, 
     m.mutate({
       quantity: q,
       supplier_name: supplier.trim(),
+      ...(supplierId ? { supplier_id: supplierId } : {}),
       supplier_unit_price: unit,
       supplier_offer_evidence_uri: offerEv.uri!,
       comparison_evidence_uri: compEv.uri!,
@@ -467,8 +472,19 @@ export function SourcingDrawer({ open, onClose, order, line, items, initialQty, 
     >
       <p className="w-full text-[14px] font-medium leading-[20px] text-fg">Supplier offer (Purchase only)</p>
       <GapNote code="API">No offer-comparison read exists for a sales line: enter the chosen offer and attach the supplier offer and the comparison.</GapNote>
+      <LookupPicker
+        label="Supplier (master)" placeholder="Search the Supplier Master" value={supplierId} source={supplierPickSource}
+        helper="Picking fills the supplier name and links the PO to the master. Not listed? Type the name below."
+        onChange={(id, row) => { setSupplierId(id ?? null); setSupplierRow(row ?? null); if (row) setSupplier(row.display_name || row.legal_name); }}
+      />
+      {supplierRow && (
+        <p className="w-full text-[12px] leading-[16px] text-fg-2" data-testid="supplier-context">
+          {[supplierRow.supplier_code, supplierRow.contact_person, supplierRow.mobile, supplierRow.email, supplierRow.gstin && `GSTIN ${supplierRow.gstin}`,
+            supplierRow.payment_terms && `Terms: ${supplierRow.payment_terms}`].filter(Boolean).join(' · ')}
+        </p>
+      )}
       <Row2>
-        <CompactInput label="Supplier" required value={supplier} maxLength={200} onChange={(e) => setSupplier(e.target.value)} onBlur={() => req.touch('supplier')} placeholder="Supplier name" error={req.error('supplier')} />
+        <CompactInput label="Supplier" required value={supplier} maxLength={200} onChange={(e) => { setSupplier(e.target.value); if (supplierId) { setSupplierId(null); setSupplierRow(null); } }} onBlur={() => req.touch('supplier')} placeholder="Supplier name" error={req.error('supplier')} />
         <CompactInput label="Unit price (₹)" required inputMode="decimal" mono value={price} onChange={(e) => setPrice(e.target.value)} onBlur={() => req.touch('price')} placeholder="17,064.00" error={req.error('price')} />
       </Row2>
       <Row2>

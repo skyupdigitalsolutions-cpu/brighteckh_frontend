@@ -37,6 +37,7 @@
 // - Mandatory (same as RepairQuoteLineDto / ReviseQuoteDto + DB): at least one line; per line a description, quantity > 0,
 //   unit and unit price; a revision reason on every revise; approver + reason once higher-discount approval is shown.
 //   "Save draft" stays disabled until they are filled (src/ui/forms/required.tsx) and "Still needed: …" says why.
+import { useJobMrsDesk } from '../requests/api';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { IconAlertTriangle, IconFilePlus, IconLock, IconPlus, IconSend, IconShieldCheck, IconX } from '@tabler/icons-react';
@@ -242,6 +243,25 @@ export function QuoteBuilder({ job, quote, responses, canWork, canSeeCost, start
     procOffer: latest?.procurement_offer_line_id ?? '',
   }), [quote, latest]);
   const [form, setForm] = useState(initial);
+  // Carry-forward: a NEW quote starts from the job's latest sent material request (part, qty, UoM) instead of one blank line;
+  // Purchase adds the prices (and any labour / service lines). Only while the form is still the untouched blank line.
+  const mrs = useJobMrsDesk(isCreate && canWork ? job.id : undefined);
+  const [seededMr, setSeededMr] = useState<string | null>(null);
+  const sourceMr = (mrs.data ?? []).find((r) => !['DRAFT', 'WITHDRAWN'].includes(r.status) && r.lines.length > 0);
+  if (isCreate && sourceMr && seededMr !== sourceMr.id) {
+    setSeededMr(sourceMr.id);
+    const untouched = form.lines.length === 1 && !form.lines[0]!.line_description.trim() && !form.lines[0]!.price.trim();
+    if (untouched) {
+      setForm((f) => ({
+        ...f,
+        lines: sourceMr.lines.map<DraftLine>((l) => ({
+          key: newKey(), isNew: true, line_type: 'MATERIAL',
+          line_description: [l.item_code, l.item_name].filter(Boolean).join(' · ') || 'Material',
+          quantity: trimDec(l.quantity), uom: l.uom_snapshot, price: '',
+        })),
+      }));
+    }
+  }
   const [reason, setReason] = useState('');
   const [showApproval, setShowApproval] = useState(false);
   const [approver, setApprover] = useState<string | null>(null);
@@ -441,6 +461,9 @@ export function QuoteBuilder({ job, quote, responses, canWork, canSeeCost, start
 
           {editable && (
             <div className="flex items-start overflow-clip">
+              {isCreate && sourceMr && seededMr === sourceMr.id && (
+                <span className="text-[12px] leading-[16px] text-fg-2" data-testid="lines-from-mr">Lines from {sourceMr.request_number ?? 'the material request'}: add the prices.</span>
+              )}
               <Button kind="ghost" icon={<Ic icon={IconPlus} size={18} />} onClick={() => setForm((f) => ({ ...f, lines: [...f.lines, blankLine()] }))}>Add line</Button>
             </div>
           )}
