@@ -28,7 +28,8 @@ export async function layoutIssues(page: Page, root: string | null): Promise<Lay
       const text = ((el as HTMLElement).innerText ?? el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 70);
       return `<${el.tagName.toLowerCase()}${cls ? '.' + cls : ''}> "${text}"`;
     };
-    // Page mode skips overlays: an open drawer, popovers, toasts (fixed-position layers over the page by design).
+    // Page mode skips overlays: an open drawer, popovers, toasts (fixed-position layers over the page by design), and sticky
+    // bars (the engineer action bar, sticky headers): page content scrolls UNDER them, which is not an overlap a user sees.
     const overlayCache = new Map<Element, boolean>();
     const inOverlay = (el: Element): boolean => {
       if (rootSel) return false;
@@ -36,7 +37,7 @@ export async function layoutIssues(page: Page, root: string | null): Promise<Lay
       if (hit !== undefined) return hit;
       let r = false;
       if (el.closest('[role="dialog"]')) r = true;
-      else if (el !== document.body && el.parentElement) r = css(el).position === 'fixed' || inOverlay(el.parentElement);
+      else if (el !== document.body && el.parentElement) r = ['fixed', 'sticky'].includes(css(el).position) || inOverlay(el.parentElement);
       overlayCache.set(el, r);
       return r;
     };

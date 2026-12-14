@@ -83,6 +83,19 @@ export function useSendQuote(quoteId: string, jobId: string | undefined) {
   });
 }
 
+/** POST /quotes/:id/take-over (SALES): a quote whose Sales person is no longer active becomes the caller's (safety net). */
+export function useTakeOverQuote(quoteId: string, jobId: string | undefined) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => http.post<S<'Br04CustomerQuoteRevisionsRow'>>(`/quotes/${quoteId}/take-over`).then((r) => r.data),
+    onSuccess: () => Promise.all([
+      qc.invalidateQueries({ queryKey: pk.quote(quoteId) }),
+      ...(jobId ? [qc.invalidateQueries({ queryKey: pk.quotes(jobId) })] : []),
+      qc.invalidateQueries({ queryKey: salesKeys }),
+    ]),
+  });
+}
+
 /** POST /jobs/:id/quote-responses (SALES). `br04_quote_revision_id` is the BR-04 revision id. */
 export function useRecordResponse(jobId: string, quoteId: string) {
   const qc = useQueryClient();

@@ -110,6 +110,12 @@ function Builder({ quote }: { quote: QuoteDetail }) {
 
             <DetailCard className="w-full flex-1">
               <CardHead title={draft ? 'Issue to Sales' : 'Revision history'} />
+              {row && (
+                <p className="text-[13px] leading-[18px] text-fg-2" data-testid="goes-to-sales">
+                  {draft ? 'Goes to' : 'Sent to Sales:'} <span className="font-medium text-fg">{row.sales_owner_name ?? 'the Sales owner'}</span>
+                  {' '}(owner of enquiry {row.enquiry_number}){row.sales_owner_active ? '' : ' · no longer active, so every Sales user sees it'}
+                </p>
+              )}
               {(history.length > 1 || !draft) && <RevisionList revisions={history} />}
               <Spacer />
               {isPurchase && draft && (

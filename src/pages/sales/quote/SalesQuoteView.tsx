@@ -31,8 +31,9 @@ import { http, apiStatus } from '../../../api/http';
 import { useMe } from '../../../auth/AuthProvider';
 import { enumLabel, formatDate, formatDayTime } from '../../../lib/format';
 import { isUuid } from '../../purchase/quotes/api';
+import { useSalesQuotes } from '../api';
 import {
-  daysSince, deriveStage, pickRevisions, useSalesQuoteData, useSendQuote, validityPassed,
+  daysSince, deriveStage, pickRevisions, useSalesQuoteData, useSendQuote, useTakeOverQuote, validityPassed,
   type ResponseEvent, type ResponseRecorded, type SalesQuote, type SalesRevision, type SalesStage,
 } from './api';
 import {
@@ -56,12 +57,19 @@ function useModel(quoteId: string | undefined) {
   const isLatest = !!shown && shown.id === revs?.overallLatest.id;
   const customerName = d.customer?.customer_name ?? (d.contextPending ? '…' : '—');
   const equipment = [d.unit?.observed_make, d.unit?.observed_model].filter(Boolean).join(' · ') || (d.contextPending ? '…' : '—');
+  // Safety net (14 Dec 2026): a released / sent quote whose Sales person is no longer active is listed for every Sales user
+  // (GET /sales/quotes, assignee_active=false); any of them can take it over.
+  const notMine = isSales && isLatest && ['RELEASED_TO_SALES', 'SENT'].includes(shown?.quote_status ?? '') && shown?.assigned_sales_id !== me.id;
+  const rowQ = useSalesQuotes({ search: quote?.quote_number, page_size: 10 }, notMine && !!quote);
+  const listRow = rowQ.data?.rows.find((r) => r.quote_id === quote?.id);
+  const canTakeOver = notMine && listRow?.assignee_active === false;
   return {
+    canTakeOver, assigneeName: listRow?.assigned_sales_name ?? null,
     me, d, quote, shown, derived, isLatest, customerName, equipment,
     overallLatest: revs?.overallLatest,
     // Hidden, not disabled (rule 4). The server also requires the caller to be the assigned Sales person.
     canSend: isSales && isLatest && shown?.quote_status === 'RELEASED_TO_SALES' && shown.assigned_sales_id === me.id,
-    releasedToOther: shown?.quote_status === 'RELEASED_TO_SALES' && shown.assigned_sales_id !== me.id,
+    releasedToOther: shown?.quote_status === 'RELEASED_TO_SALES' && shown.assigned_sales_id !== me.id && !canTakeOver,
     // Backend gap (G-S6): POST /jobs/:id/quote-responses only checks that the revision belongs to the job/company.
     // It does NOT check that the revision is the quote's LATEST one or that it is SENT, so a response could be
     // recorded against a DRAFT, RELEASED_TO_SALES or SUPERSEDED revision. The UI is the only guard: recording is
@@ -70,6 +78,19 @@ function useModel(quoteId: string | undefined) {
   };
 }
 type Model = ReturnType<typeof useModel>;
+
+function TakeOver({ m, quoteId }: { m: Model; quoteId: string }) {
+  const take = useTakeOverQuote(quoteId, m.quote?.job_id);
+  return (
+    <div className="flex w-full flex-col gap-[8px]" data-testid="take-over">
+      <InlineAlert tone="blocked" title="Its Sales person is no longer active">
+        {m.assigneeName ? `${m.assigneeName} can't work on it any more. ` : ''}Take it over to send it and record the customer's reply.
+      </InlineAlert>
+      <div><Button kind="primary" busy={take.isPending} onClick={() => take.mutate()}>Take over this quote</Button></div>
+      <FormErrors error={take.error} title="The quote wasn't taken over" />
+    </div>
+  );
+}
 
 // ------------------------------------------------------------------ shared blocks
 function FlashAlert({ flash }: { flash: Flash | null }) {
@@ -203,6 +224,7 @@ function SendCard({ m, onSent, className }: { m: Model; onSent: (f: Flash) => vo
       {m.releasedToOther && (
         <InlineAlert tone="neutral" title="Released to another Sales colleague">Only the Sales person Purchase released it to can send it.</InlineAlert>
       )}
+      {m.canTakeOver && <TakeOver m={m} quoteId={quote.id} />}
       <PaneLines lines={rev.lines} />
       <Totals quote={quote} rev={rev} variant="pane" />
       {quote.quote_type === 'ASSEMBLED' && <p className="text-[12px] leading-[16px] text-fg-2">Assembled quotation — every component line is shown to the customer (full breakup).</p>}

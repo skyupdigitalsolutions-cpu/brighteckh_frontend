@@ -216,6 +216,19 @@ test('1 · Repair job: intake → inspect → authorise → PO → receive → r
       await apiAs(t.purchase, 'POST', `/quotes/${s.quote}/release-to-sales`, { assigned_sales_id: t.sales.id });
     });
 
+    // ================================================================== Release reaches the assigned Sales person everywhere
+    await step(sal, 'the released quote is on the dashboard, in the bell and on the To send badge', async () => {
+      await go(sal, '/s');
+      await expect(S.getByRole('link', { name: new RegExp(s.quoteNumber) }).first()).toBeVisible();
+      const nav = S.getByRole('navigation', { name: 'Main' });
+      await expect(nav.getByTestId('nav-badge-To send')).toBeVisible();
+      await S.locator('[data-notification-bell]').first().click();
+      const panel = S.getByTestId('notification-panel');
+      await expect(panel.getByText('Quote ready to send').first()).toBeVisible();
+      await expect(panel.getByText(s.quoteNumber).first()).toBeVisible();
+      await S.keyboard.press('Escape');
+    });
+
     // ================================================================== Sales sends the quote
     await step(sal, 'sees the released quote in To send and sends it to the customer', async () => {
       await go(sal, `/s/to-send?q=${s.quote}`);

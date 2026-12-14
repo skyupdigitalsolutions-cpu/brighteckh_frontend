@@ -1470,6 +1470,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/quotes/{id}/take-over": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sales takes over a released quote whose Sales person is no longer an active Sales user (safety net) */
+        post: operations["Br04Controller_takeOverQuote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/quotes/{id}/send": {
         parameters: {
             query?: never;
@@ -15908,9 +15925,13 @@ export interface components {
             freight_charge: string | null;
             /**
              * Format: uuid
-             * @description br04_quote_sales_handoffs.assigned_sales_id (always the caller)
+             * @description The Sales person the revision was released to: the caller, or (safety net) someone no longer an active Sales user
              */
             assigned_sales_id: string;
+            /** @description Full name of the assigned Sales person */
+            assigned_sales_name: string | null;
+            /** @description false = the assignee is no longer an active Sales user: every Sales user sees the quote and can take it over (POST /quotes/:id/take-over) */
+            assignee_active: boolean;
             /**
              * Format: date-time
              * @description br04_quote_sales_handoffs.released_at
@@ -16354,6 +16375,14 @@ export interface components {
             /** Format: uuid */
             enquiry_id: string;
             enquiry_number: string;
+            /**
+             * Format: uuid
+             * @description The enquiry's Sales owner: the Sales person an issued quote goes to
+             */
+            sales_owner_id: string;
+            sales_owner_name: string | null;
+            /** @description false = the owner is no longer an active Sales user (every Sales user still sees product quotes) */
+            sales_owner_active: boolean;
             /**
              * Format: uuid
              * @description LATEST br11_quote_revisions.id
@@ -23497,6 +23526,63 @@ export interface operations {
                 };
             };
             /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br04Controller_takeOverQuote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Br04CustomerQuoteRevisionsRow"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: SALES */
             403: {
                 headers: {
                     [name: string]: unknown;

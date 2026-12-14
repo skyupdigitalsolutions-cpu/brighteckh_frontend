@@ -21,6 +21,7 @@
 import { Link } from 'react-router-dom';
 import { IconInbox, IconSend } from '@tabler/icons-react';
 import { useAuth } from '../../../auth/AuthProvider';
+import { useNavCounts } from '../../../api/notifications';
 import { formatINR } from '../../../lib/format';
 import { cx, EmptyState, ErrorState, GapNote, GlassCard, PageContent, PageHeader, StateCard, errorBody } from '../../../ui/desktop';
 import {
@@ -254,8 +255,11 @@ export function SalesDashboardPage() {
   const expiringQ = useSalesQuotes({ stage: ['TO_SEND', 'AWAITING', 'IN_DISCUSSION'], valid_until_before: istDate(8), page_size: 100 });
 
   const counts = toSendQ.data?.counts_by_stage;
+  // Product quotes Purchase issued to you (BR-11) come from the nav-count source, not GET /sales/quotes (repair only).
+  const productToSend = useNavCounts().data?.['/s/product-quotes']?.pending ?? 0;
   const meta = counts
     ? `Sales · ${plural(counts.TO_SEND, 'quote', 'quotes')} ready to send · ${counts.AWAITING} awaiting a reply`
+      + (productToSend ? ` · ${plural(productToSend, 'product quote', 'product quotes')} to send` : '')
     : 'Sales';
   const fatal = toSendQ.isError && !toSendQ.data;
 
@@ -269,6 +273,12 @@ export function SalesDashboardPage() {
           </StateCard>
         ) : (
           <>
+            {productToSend > 0 && (
+              <Link to="/s/product-quotes" data-testid="dash-product-quotes"
+                className="glass-strong flex w-full items-center gap-[10px] rounded-[18px] px-[18px] py-[12px] text-[14px] leading-[20px] text-fg hover:underline">
+                <IconSend size={18} aria-hidden /> {plural(productToSend, 'product quote', 'product quotes')} issued by Purchase, ready to send to the customer
+              </Link>
+            )}
             <div className="flex w-full items-start gap-[20px]" aria-busy={toSendQ.isPending}>
               <TodaysPriorities
                 toSend={toSendQ.data}

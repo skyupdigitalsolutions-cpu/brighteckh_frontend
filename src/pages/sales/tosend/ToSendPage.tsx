@@ -140,6 +140,11 @@ function RailCard({ r, active, onSelect }: { r: SalesQuoteRow; active: boolean; 
       </span>
       <span className="w-full truncate whitespace-nowrap text-[14px] font-medium leading-[20px] text-fg">{r.customer_name}</span>
       <span className="whitespace-nowrap font-mono text-[14px] leading-[20px] text-fg-2" title="Pre-tax">{formatINR(r.revised_pre_tax)}</span>
+      {!r.assignee_active && (
+        <span className="text-[12px] font-medium leading-[16px] text-warn-fg" data-testid="unassigned-quote">
+          Unassigned · {r.assigned_sales_name ?? 'its Sales person'} is no longer active, any Sales user can take it over
+        </span>
+      )}
     </button>
   );
 }

@@ -37,11 +37,11 @@
 // - Mandatory (same as RepairQuoteLineDto / ReviseQuoteDto + DB): at least one line; per line a description, quantity > 0,
 //   unit and unit price; a revision reason on every revise; approver + reason once higher-discount approval is shown.
 //   "Save draft" stays disabled until they are filled (src/ui/forms/required.tsx) and "Still needed: …" says why.
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { IconAlertTriangle, IconFilePlus, IconLock, IconPlus, IconSend, IconShieldCheck, IconX } from '@tabler/icons-react';
 import type { Job, Quote, RepairQuoteLineBody } from '../api';
-import { employeeSource, useCreateQuote, useJobProgress, useReleaseToSales, useReviseQuote } from '../api';
+import { employeeSource, useCreateQuote, useEmployeeLookup, useJobProgress, useReleaseToSales, useReviseQuote } from '../api';
 import {
   Badge, Button, ButtonLink, DateField, Drawer, FormErrors, GapNote, InlineAlert, LookupPicker, MissingFields, Select, SelectField,
   StatusPill, TextInput, cx, Ic, useRequired, useToast, type RequiredSpec,
@@ -633,6 +633,10 @@ function ReleaseDrawer({ open, onClose, onSubmit, busy, error, subtitle }: {
   open: boolean; onClose: () => void; onSubmit: (salesId: string) => void; busy: boolean; error: unknown; subtitle: string;
 }) {
   const [salesId, setSalesId] = useState<string | null>(null);
+  // Exactly one active Sales user -> pre-select them, so a quote is never released unassigned by mistake.
+  const salesQ = useEmployeeLookup({ role: ['SALES'], page_size: 2 }, open);
+  const only = salesQ.data?.total === 1 ? salesQ.data.rows[0] : undefined;
+  useEffect(() => { if (open && only && !salesId) setSalesId(only.id); }, [open, only, salesId]);
   const req = useRequired({ sales: { label: 'Sales person', value: salesId, message: 'Choose the Sales person.' } });
   return (
     <Drawer
@@ -660,6 +664,12 @@ function ReleaseDrawer({ open, onClose, onSubmit, busy, error, subtitle }: {
         clearable
         {...req.bind('sales')}
       />
+      {only && salesId === only.id && (
+        <p className="text-[13px] leading-[18px] text-fg-2" data-testid="only-sales">{only.full_name} is the only active Sales user, so the quote goes to them.</p>
+      )}
+      {salesQ.data?.total === 0 && (
+        <InlineAlert tone="blocked" title="No active Sales user">Ask the System Admin to add a Sales login before releasing this quote.</InlineAlert>
+      )}
       <FormErrors error={error} title="The quote wasn't released" />
     </Drawer>
   );
