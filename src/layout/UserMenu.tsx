@@ -18,7 +18,7 @@ import { cx } from '../ui/desktop/Icon';
 
 export const initials = initialsOf;
 
-function Identity() {
+export function Identity() {
   const me = useMe();
   const { companyName, companyCode } = useAuth();
   return (

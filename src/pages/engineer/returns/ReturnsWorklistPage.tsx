@@ -10,7 +10,6 @@ import { IconChevronRight, IconClipboardCheck } from '@tabler/icons-react';
 import { formatDayTime, formatQty } from '../../../lib/format';
 import { cx, EmptyState, ErrorState, LoadingList, StatusBadge } from '../../../ui/primitives';
 import { MobilePage } from '../../../ui/mobile';
-import { UserMenuMobile } from '../../../layout/UserMenu';
 import { useEngineerReturns, type WorkKind, type WorkRow } from './api';
 
 const CHIPS: { key: WorkKind | 'ALL'; label: string }[] = [
@@ -28,7 +27,7 @@ export function ReturnsWorklistPage() {
   useSeenOnOpen('/jobs/returns', useNavCounts().data);
 
   return (
-    <MobilePage title="Returns" back="/jobs" trailing={<UserMenuMobile />}>
+    <MobilePage title="Returns">
       {q.isPending ? <LoadingList /> : q.isError ? (
         <ErrorState title="Couldn't load returns" message="Check your connection, then try again." onRetry={() => void q.refetch()} />
       ) : total === 0 ? (

@@ -5604,6 +5604,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/engineer/active-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The caller's open inspection / repair sessions (ENGINEER only)
+         * @description One row per ACTIVE or PAUSED session of the caller (BR-03 inspection, BR-07 repair), with active / paused seconds computed by the database up to server_now. Running first, then newest. Read-only.
+         */
+        get: operations["EngineerSessionsDeskController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/settings/companies": {
         parameters: {
             query?: never;
@@ -17539,6 +17559,33 @@ export interface components {
             counts_by_kind: {
                 [key: string]: number;
             };
+        };
+        EngineerActiveSession: {
+            /** @enum {string} */
+            kind: "INSPECTION" | "REPAIR";
+            /** Format: uuid */
+            session_id: string;
+            /** Format: uuid */
+            job_id: string;
+            job_number: string;
+            /** @enum {string} */
+            status: "ACTIVE" | "PAUSED";
+            /** Format: date-time */
+            started_at: string;
+            /** @description ACTIVE segment seconds up to server_now (open segment included) */
+            active_seconds: number;
+            /** @description PAUSED segment seconds up to server_now */
+            paused_seconds: number;
+            /** @description Reason of the open pause (PAUSED only) */
+            pause_reason?: Record<string, never>;
+        };
+        EngineerActiveSessions: {
+            /**
+             * Format: date-time
+             * @description Database clock when the totals were computed
+             */
+            server_now: string;
+            sessions: components["schemas"]["EngineerActiveSession"][];
         };
         AdminCompanyRow: {
             /** Format: uuid */
@@ -39139,6 +39186,61 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EngineerReturnsPage"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: ENGINEER */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    EngineerSessionsDeskController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EngineerActiveSessions"];
                 };
             };
             /** @description Validation or business-rule failure (including a malformed :id) */

@@ -25,7 +25,8 @@ async function openPanel(page: Page) {
   await expect(panel(page).getByRole('alert')).toHaveCount(0);
 }
 
-for (const role of ROLES) {
+// ENGINEER: the bell is the Alerts tab of the engineer tab bar (EngineerShell), tested below.
+for (const role of ROLES.filter((r) => r !== 'ENGINEER')) {
   test.describe(`${role} (${DEMO_LOGINS[role]}) · notifications`, () => {
     test('bell renders; panel opens with the empty state or rows; Escape closes it', async ({ page }) => {
       const errors = await openAs(page, role, homeFor(role as Role));
@@ -115,3 +116,16 @@ for (const role of ROLES.filter((r) => r !== 'ENGINEER')) {
     }
   });
 }
+
+test('ENGINEER · Alerts tab (with the unread badge) opens the full-screen alert list', async ({ page }) => {
+  const errors = await openAs(page, 'ENGINEER', '/jobs');
+  await expectHealthy(page, errors, { mobile: true });
+  const tab = page.getByRole('navigation', { name: 'Engineer' }).getByRole('link', { name: /^Alerts/ });
+  await expect(tab).toBeVisible();
+  await tab.click();
+  await expect(page).toHaveURL(/\/jobs\/alerts$/);
+  const list = panel(page);
+  await expect(list).toBeVisible();
+  await expect(list.getByText("You're all caught up").or(list.getByRole('list', { name: 'Latest notifications' })).first()).toBeVisible();
+  await expect(tab).toHaveAttribute('aria-current', 'page');
+});

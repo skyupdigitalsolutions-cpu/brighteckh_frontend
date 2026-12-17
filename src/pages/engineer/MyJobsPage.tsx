@@ -10,7 +10,6 @@ import { api } from '../../api/endpoints';
 import type { components } from '../../api/schema';
 import { Button, cx, EmptyState, ErrorState, LoadingList, PriorityFlag, StatusBadge } from '../../ui/primitives';
 import { JobCardMobile, MobilePage } from '../../ui/mobile';
-import { UserMenuMobile } from '../../layout/UserMenu';
 import { qk } from './data';
 import { ReturnsEntryCard } from './returns/ReturnsEntryCard';
 import { useNavCounts } from '../../api/notifications';
@@ -57,7 +56,7 @@ export function MyJobsPage() {
   const retry = () => { void q.refetch(); };
 
   return (
-    <MobilePage title="My jobs" trailing={<UserMenuMobile />}>
+    <MobilePage title="My jobs">
       <ReturnsEntryCard />
       <WarrantyEntryCard />
       {hardError ? (

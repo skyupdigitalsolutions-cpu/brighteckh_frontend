@@ -66,7 +66,9 @@ export function JobFrame({ jobId, title, flow, step, children, actions }: {
 function ActionSlot({ children }: { children: ReactNode }) {
   if (children == null || children === false) return null;
   return (
-    <div className="sticky bottom-0 z-10 border-t border-line bg-surface px-4 pb-7 pt-3">
+    // Sticks on top of the shell's tab bar (--eng-bottom); outside the shell it pads for the phone's home bar.
+    <div className="sticky z-10 border-t border-line bg-surface px-4 pt-3"
+      style={{ bottom: 'var(--eng-bottom, 0px)', paddingBottom: 'calc(12px + var(--eng-actions-safe, env(safe-area-inset-bottom)))' }}>
       <div className="flex flex-col gap-3">{children}</div>
     </div>
   );

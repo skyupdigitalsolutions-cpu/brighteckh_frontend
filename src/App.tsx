@@ -56,12 +56,19 @@ import { InspectReturnPage, SupplierOpinionPage } from './pages/engineer/returns
 import { FinanceBillingRoutes, PurchaseDispatchRoutes } from './pages/billing/routes';
 import { FinanceWarrantyRoutes, PurchaseWarrantyRoutes, SalesWarrantyRoutes } from './pages/support/routes';
 import { WarrantyAssessmentPage, WarrantyWorklistPage } from './pages/engineer/warranty/WarrantyPages';
+import { EngineerShell } from './pages/engineer/shell/EngineerShell';
+import { EngineerAccountPage, EngineerAlertsPage } from './pages/engineer/shell/EngineerTabPages';
+import { ACTIVE_SESSIONS_KEY } from './pages/engineer/shell/activeSessions';
 
 // Any successful save may add or clear pending work: refresh the nav badges + bell straight away (P4: badges update live,
 // not only on the 30 s poll).
 const queryClient: QueryClient = new QueryClient({
   mutationCache: new MutationCache({
-    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: NAV_COUNTS_KEY }); },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: NAV_COUNTS_KEY });
+      // Engineer running timer: a session start / pause / resume / stop shows in the top bar at once.
+      void queryClient.invalidateQueries({ queryKey: ACTIVE_SESSIONS_KEY });
+    },
   }),
   defaultOptions: {
     queries: {
@@ -95,23 +102,28 @@ export function App() {
 
             {/* Engineer — mobile-first BR-03 + BR-07 flow */}
             <Route path="/jobs" element={<RequireAuth><RoleGate roles={['ENGINEER']} /></RequireAuth>}>
-              <Route index element={<MyJobsPage />} />
-              {/* BR-12 inspection + BR-13 engineer opinion (no Figma frames; kit build). Static paths win over :jobId. */}
-              <Route path="returns" element={<ReturnsWorklistPage />} />
-              <Route path="returns/inspect/:caseId/:lineId" element={<InspectReturnPage />} />
-              <Route path="returns/opinion/:caseId/:lineId" element={<SupplierOpinionPage />} />
-              {/* BR-09 warranty technical assessment (kit build). */}
-              <Route path="warranty" element={<WarrantyWorklistPage />} />
-              <Route path="warranty/:caseId/:jobId" element={<WarrantyAssessmentPage />} />
-              <Route path=":jobId" element={<JobDetailPage />} />
-              <Route path=":jobId/inspect" element={<InspectPage />} />
-              <Route path=":jobId/report" element={<InspectionReportPage />} />
-              <Route path=":jobId/material" element={<MaterialRequestPage />} />
-              <Route path=":jobId/repair/material" element={<RepairMaterialPage />} />
-              <Route path=":jobId/repair/timer" element={<RepairTimerPage />} />
-              <Route path=":jobId/repair/report" element={<RepairReportPage />} />
-              <Route path=":jobId/repair/test" element={<TestPage />} />
-              <Route path=":jobId/repair/handoff" element={<HandoffPage />} />
+              {/* Engineer shell: running timer bar (top) + tab bar (bottom), mounted once for every /jobs screen. */}
+              <Route element={<EngineerShell />}>
+                <Route index element={<MyJobsPage />} />
+                {/* BR-12 inspection + BR-13 engineer opinion (no Figma frames; kit build). Static paths win over :jobId. */}
+                <Route path="returns" element={<ReturnsWorklistPage />} />
+                <Route path="returns/inspect/:caseId/:lineId" element={<InspectReturnPage />} />
+                <Route path="returns/opinion/:caseId/:lineId" element={<SupplierOpinionPage />} />
+                {/* BR-09 warranty technical assessment (kit build). */}
+                <Route path="warranty" element={<WarrantyWorklistPage />} />
+                <Route path="warranty/:caseId/:jobId" element={<WarrantyAssessmentPage />} />
+                <Route path=":jobId" element={<JobDetailPage />} />
+                <Route path=":jobId/inspect" element={<InspectPage />} />
+                <Route path=":jobId/report" element={<InspectionReportPage />} />
+                <Route path=":jobId/material" element={<MaterialRequestPage />} />
+                <Route path=":jobId/repair/material" element={<RepairMaterialPage />} />
+                <Route path=":jobId/repair/timer" element={<RepairTimerPage />} />
+                <Route path=":jobId/repair/report" element={<RepairReportPage />} />
+                <Route path=":jobId/repair/test" element={<TestPage />} />
+                <Route path=":jobId/repair/handoff" element={<HandoffPage />} />
+                <Route path="alerts" element={<EngineerAlertsPage />} />
+                <Route path="account" element={<EngineerAccountPage />} />
+              </Route>
             </Route>
 
             {/* Purchase — desktop shell. Placeholders are replaced by the screen groups' <…Routes>. */}

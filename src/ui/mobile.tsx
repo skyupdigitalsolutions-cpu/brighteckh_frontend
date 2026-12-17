@@ -1,6 +1,6 @@
 // Engineer mobile components from Figma: App bar / Mobile (5:293), Job step tracker (14:84),
 // Session timer (6:568), Photo capture (6:499), Gated action (5:409), Job card / Mobile (7:481).
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   IconArrowLeft, IconCamera, IconCheck, IconChevronRight, IconLock, IconPhoto, IconPlayerPause,
@@ -13,11 +13,19 @@ import { Button, cx } from './primitives';
 import { EvidenceThumb } from './desktop/Evidence';
 
 // ---------------------------------------------------------------- App bar
+/** Provided by src/pages/engineer/shell/EngineerShell (it renders the tab bar with the Alerts badge + the timer bar). */
+export const EngineerShellContext = createContext(false);
+const useInEngineerShell = () => useContext(EngineerShellContext);
 export function AppBarMobile({ title, back, trailing }: { title: string; back?: string | true; trailing?: ReactNode }) {
   const navigate = useNavigate();
   const { companyCode } = useAuth();
+  const inShell = useInEngineerShell();
   return (
-    <header className="sticky top-0 z-20 flex h-14 items-center gap-1 bg-inverse pl-2 pr-3 text-fg-inverse">
+    // Sticks under the engineer shell's running-timer bar (--eng-top) and takes the notch padding when no timer bar does.
+    <header
+      className="sticky z-20 flex min-h-14 items-center gap-1 bg-inverse pl-[max(8px,env(safe-area-inset-left))] pr-[max(12px,env(safe-area-inset-right))] text-fg-inverse"
+      style={{ top: 'var(--eng-top, 0px)', paddingTop: 'var(--eng-appbar-safe, env(safe-area-inset-top))' }}
+    >
       {back ? (
         <button
           type="button"
@@ -28,13 +36,14 @@ export function AppBarMobile({ title, back, trailing }: { title: string; back?: 
           <IconArrowLeft size={24} stroke={2} />
         </button>
       ) : <span className="w-2" />}
-      <h1 className="min-w-0 flex-1 truncate text-xl font-semibold leading-[26px]">{title}</h1>
+      <h1 className="min-w-0 flex-1 truncate text-lg font-semibold leading-[26px]">{title}</h1>
       {/* G6: company comes from the JWT — read-only indicator. */}
-      <span className="rounded bg-company-accent px-2 py-1 font-mono text-[13px] font-medium leading-[18px]" title="Company (from your login)">
+      <span className="shrink-0 rounded bg-company-accent px-2 py-1 font-mono text-[13px] font-medium leading-[18px]" title="Company (from your login)">
         {companyCode ?? '…'}
       </span>
-      {/* In-app alerts (migration 042): every engineer screen uses this bar. */}
-      <NotificationBell variant="mobile" />
+      {/* In-app alerts: the engineer shell's Alerts tab (with the unread badge) replaces the bell here; the bell stays only
+          where a page is rendered outside the shell. */}
+      {!inShell && <NotificationBell variant="mobile" />}
       {trailing}
     </header>
   );
@@ -59,7 +68,7 @@ export function StepTracker({ steps, current, done }: { steps: Step[]; current: 
           </>
         );
         return s.to && !isCur ? (
-          <Link key={s.key} to={s.to} className="flex min-w-0 flex-1 flex-col gap-1.5" aria-label={`${s.label}${isDone ? ' (done)' : ''}`}>{body}</Link>
+          <Link key={s.key} to={s.to} className="flex min-h-[44px] min-w-0 flex-1 flex-col gap-1.5" aria-label={`${s.label}${isDone ? ' (done)' : ''}`}>{body}</Link>
         ) : (
           <div key={s.key} className="flex min-w-0 flex-1 flex-col gap-1.5" aria-current={isCur ? 'step' : undefined}>{body}</div>
         );
@@ -275,9 +284,10 @@ export function MobilePage({ title, back, children, actions, trailing }: {
   title: string; back?: string | true; children: ReactNode; actions?: ReactNode; trailing?: ReactNode;
 }) {
   return (
-    <div className="mx-auto flex min-h-full w-full max-w-[480px] flex-col bg-canvas">
+    // Single column, max 480; pads for the shell's bottom tab bar (--eng-bottom) so nothing sits under it.
+    <div className="mx-auto flex min-h-full w-full min-w-0 max-w-[480px] flex-col bg-canvas" style={{ paddingBottom: 'var(--eng-bottom, 0px)' }}>
       <AppBarMobile title={title} back={back} trailing={trailing} />
-      <main className="flex flex-1 flex-col gap-3 p-4">{children}</main>
+      <main className="flex min-w-0 flex-1 flex-col gap-3 break-words p-4">{children}</main>
       {actions}
     </div>
   );

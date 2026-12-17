@@ -100,13 +100,14 @@ export function NotificationBell({ variant = 'desktop' }: { variant?: 'desktop' 
   );
 }
 
-function NotificationPanel({ unread, onClose }: { unread: number; onClose: () => void }) {
+/** The alert list. Popover body on desktop / in the app bar; `asPage` = the engineer's full-screen Alerts tab (/jobs/alerts). */
+export function NotificationPanel({ unread, onClose, asPage }: { unread: number; onClose: () => void; asPage?: boolean }) {
   const navigate = useNavigate();
   const list = useNotificationList(PANEL_SIZE, true);
   const markRead = useMarkRead();
   const markAll = useMarkAllRead();
   const panelRef = useRef<HTMLDivElement>(null);
-  useEffect(() => { panelRef.current?.focus(); }, []);
+  useEffect(() => { if (!asPage) panelRef.current?.focus(); }, [asPage]);
 
   const open = (n: NotificationRow) => {
     if (!n.read_at) markRead.mutate(n.id);
@@ -123,7 +124,9 @@ function NotificationPanel({ unread, onClose }: { unread: number; onClose: () =>
       ref={panelRef}
       tabIndex={-1}
       data-testid="notification-panel"
-      className="glass-strong flex max-h-[min(600px,calc(100vh-96px))] flex-col gap-[2px] overflow-clip rounded-t-popover p-[8px] shadow-popover focus:outline-none"
+      className={asPage
+        ? 'flex flex-col gap-[2px] rounded-[10px] border border-line bg-surface p-[4px] focus:outline-none'
+        : 'glass-strong flex max-h-[min(600px,calc(100vh-96px))] flex-col gap-[2px] overflow-clip rounded-t-popover p-[8px] shadow-popover focus:outline-none'}
     >
       <div className="flex w-full items-center gap-[8px] px-[12px] py-[8px]">
         <p className="min-w-0 flex-1 text-[15px] font-semibold leading-[20px] text-fg">
@@ -144,7 +147,7 @@ function NotificationPanel({ unread, onClose }: { unread: number; onClose: () =>
       {markAll.isError && <div className="px-[4px]"><FormErrors error={markAll.error} title="Couldn't mark them read" /></div>}
       {markRead.isError && <div className="px-[4px]"><FormErrors error={markRead.error} title="Couldn't mark it read" /></div>}
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className={asPage ? '' : 'min-h-0 flex-1 overflow-y-auto'}>
         {list.isPending ? (
           <div role="status" aria-label="Loading notifications" className="flex flex-col gap-[6px] p-[4px]">
             {Array.from({ length: 4 }, (_, i) => (

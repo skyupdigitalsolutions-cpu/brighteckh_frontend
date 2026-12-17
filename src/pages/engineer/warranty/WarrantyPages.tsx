@@ -12,7 +12,6 @@ import { formatDate, formatDateTime, formatDayTime } from '../../../lib/format';
 import { ActionBar, Button, Card, cx, EmptyState, ErrorState, FormError, InlineAlert, KV, LoadingList, StatusBadge, TextArea } from '../../../ui/primitives';
 import { MobilePage } from '../../../ui/mobile';
 import { MissingFields, RequiredLabel, useRequired } from '../../../ui/forms/required';
-import { UserMenuMobile } from '../../../layout/UserMenu';
 import { OUTCOMES, supportApi, useEngineerAssessments, useSupportCase, useSupportMutation, type AssessmentRow } from '../../support/api';
 
 const nice = (v: string) => v.replace(/_/g, ' ').toLowerCase().replace(/^./, (c) => c.toUpperCase());
@@ -38,7 +37,7 @@ export function WarrantyEntryCard() {
 export function WarrantyWorklistPage() {
   const q = useEngineerAssessments({ page_size: 100 });
   return (
-    <MobilePage title="Warranty" back="/jobs" trailing={<UserMenuMobile />}>
+    <MobilePage title="Warranty">
       {q.isPending ? <LoadingList /> : q.isError ? (
         <ErrorState title="Couldn't load warranty work" message="Check your connection, then try again." onRetry={() => void q.refetch()} />
       ) : q.data.rows.length === 0 ? (

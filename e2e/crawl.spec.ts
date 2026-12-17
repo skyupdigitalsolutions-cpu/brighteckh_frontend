@@ -52,9 +52,11 @@ for (const role of ROLES) {
     test.setTimeout(60 * 60_000);
     // Every locator read / action gives up after 5 s (the default is no limit: a dialog with no <h2> hung the run).
     page.setDefaultTimeout(5_000);
+    // Page loads (dev server compiling on demand + a remote staging DB) get longer than other actions.
+    page.setDefaultNavigationTimeout(30_000);
     const mobile = role === 'ENGINEER';
     // A laptop-width window by default (the suite's 1440 hides overflow a 1280-1366 screen shows); CRAWL_WIDTH to change it.
-    await page.setViewportSize(mobile ? { width: 390, height: 844 } : { width: Number(process.env.CRAWL_WIDTH ?? 1280), height: 800 });
+    await page.setViewportSize(mobile ? { width: Number(process.env.CRAWL_MOBILE_WIDTH ?? 375), height: 812 } : { width: Number(process.env.CRAWL_WIDTH ?? 1280), height: 800 });
     const pills = pillsFor(role as Role).map((p) => p.to);
     const prefixes = [...new Set(pills.map((p) => '/' + p.split('/')[1]))];
     const issues: Issue[] = [];
@@ -86,7 +88,8 @@ for (const role of ROLES) {
     });
     await page.addInitScript(() => { window.print = () => undefined; window.open = () => null; });
     await seedSession(page, await apiLogin(page.request, role));
-    const queue = [...pills];
+    // CRAWL_EXTRA = comma-separated paths queued after the pills (detail screens a slow list may not show in time).
+    const queue = [...pills, ...(process.env.CRAWL_EXTRA ?? '').split(',').map((x) => x.trim()).filter(Boolean)];
     const seen = new Set<string>();
     const perPattern = new Map<string, number>();
     let visited = 0;
