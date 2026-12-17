@@ -19,6 +19,8 @@
 // - Revision numbers are shown as stored (0-based), like the Purchase quote screens.
 // - Equipment = the unit's observed make · model (assembly names are PURCHASE-only).
 // - Sales never sees an unreleased DRAFT revision: the view shows the latest non-DRAFT revision.
+import { PrintLink } from '../../../print/PrintLink';
+import { printHref } from '../../../print/href';
 import { SendDocumentCard } from '../../../ui/desktop/SendDocument';
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
@@ -236,6 +238,7 @@ function SendCard({ m, onSent, className }: { m: Model; onSent: (f: Flash) => vo
       <div className="flex w-full items-center gap-[10px] overflow-clip">
         <p className="min-w-px flex-1 text-[12px] leading-[16px] text-fg-muted">Customer sees descriptions, quantities and prices only.</p>
         <Button kind="secondary" icon={<Ic icon={IconEye} size={18} />} onClick={() => setPreview(true)}>Preview</Button>
+        {m.quote && <PrintLink to={printHref.repairQuote(m.quote.id, rev.id)} />}
         {m.canSend && (
           <Button
             kind="primary"

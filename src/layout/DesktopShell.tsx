@@ -137,7 +137,7 @@ function TopNav() {
   useSeenOnOpen(items.find((it) => isNavActive(it, loc.pathname))?.to, counts.data);
 
   return (
-    <div data-shell-nav className={cx('glass flex min-h-[72px] w-full shrink-0 items-center gap-[16px] rounded-t-nav py-[12px] pl-[20px] pr-[12px]', roomy && 'min-[1440px]:gap-[20px]')}>
+    <div data-shell-nav data-app-chrome className={cx('glass flex min-h-[72px] w-full shrink-0 items-center gap-[16px] rounded-t-nav py-[12px] pl-[20px] pr-[12px]', roomy && 'min-[1440px]:gap-[20px]')}>
       <Link to={homeFor(me.role)} className="flex shrink-0 items-center gap-[10px] overflow-clip" aria-label="Brightech JMS home">
         <LogoMark className="h-[35.5px] w-[36px] shrink-0" />
         <span className={cx('hidden flex-col items-start gap-[3px] overflow-clip', roomy && 'min-[1440px]:flex')}>

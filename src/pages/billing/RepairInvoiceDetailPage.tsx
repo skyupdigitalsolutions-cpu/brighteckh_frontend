@@ -2,6 +2,7 @@
 // Actions (FINANCE): Record payment (POST /payments with this invoice allocated), Print (3 copies), Full credit note
 // (POST /invoices/:id/credit-note: WARRANTY_FAILURE needs the failed job on this invoice within its warranty window, or
 // INVOICE_CORRECTION). Allocations link to their receipts; a cancelling credit note links to its page.
+import { printHref } from '../../print/href';
 import { SendDocumentCard } from '../../ui/desktop/SendDocument';
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -55,7 +56,7 @@ function Detail({ inv }: { inv: InvoiceDetail }) {
     <>
       <PageHeader title={inv.invoice_number} meta={`${cash ? 'Cash bill' : 'Tax invoice'} · repair · issued ${formatDateTime(inv.issued_at)}`}
         action={finance ? <div className="flex items-center gap-[8px]">
-          <ButtonLink kind="secondary" to={`/f/repair-invoices/${inv.id}/print`} icon={<Ic icon={IconPrinter} size={18} />}>Print</ButtonLink>
+          <ButtonLink kind="secondary" to={printHref.invoice(inv.id)} icon={<Ic icon={IconPrinter} size={18} />}>Print</ButtonLink>
           {live && <Button kind="secondary" onClick={() => setCn(true)}>Credit note</Button>}
           {live && balance > 0n && <Button onClick={() => setPay(true)}>Record payment</Button>}
         </div> : undefined} />

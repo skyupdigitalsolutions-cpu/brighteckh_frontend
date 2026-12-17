@@ -18,6 +18,8 @@
 //   - Cancel reason (51981): POST /sales-outwards/:id/cancel takes no body → GapNote OUT-2, no input.
 //   - Tracking "Dispatched · Ravi Kumar": the dispatcher is an id only → "Dispatched" + time.
 //   - Pick checks (51250…) are the operator's confirmations; they're sent as the verification_note text.
+import { PrintLink } from '../../../print/PrintLink';
+import { printHref } from '../../../print/href';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { IconAlertTriangle, IconCamera, IconCheck, IconFileOff, IconLock, IconPlus, IconSquare, IconX } from '@tabler/icons-react';
@@ -101,7 +103,8 @@ function Detail({ o }: { o: OutwardDetail }) {
 
   return (
     <>
-      <PageHeader title={title} meta={meta.filter(Boolean).join(' · ')} />
+      <PageHeader title={title} meta={meta.filter(Boolean).join(' · ')}
+        action={o.status === 'CANCELLED' ? undefined : <PrintLink to={printHref.salesChallan(o.id)} label="Print challan" />} />
       <PageContent className="min-h-[808px]">
         {banner && <InlineAlert tone="success" title={banner.title}>{banner.body}</InlineAlert>}
         <div className="flex min-h-[640px] w-full flex-1 items-stretch gap-[20px]">

@@ -14,6 +14,8 @@
 // - GAP-PO-3 Cancel: no endpoint, no cancelled date / reason (CANCELLED card).
 // - GAP-PO-4 CLOSED: never set, no closed date (CLOSED card).
 // - The item line shows the offered make / part + condition when the PO line came from a repair offer ("(NEW)").
+import { PrintLink } from '../../../print/PrintLink';
+import { printHref } from '../../../print/href';
 import { useEffect, useState, type ReactNode } from 'react';
 import { decMulPaise, paiseToDec } from '../quotes/money';
 import { Link, useLocation, useParams } from 'react-router-dom';
@@ -50,7 +52,12 @@ export function OrderDetail() {
       <PageHeader
         title={<span className="font-mono">{po?.po_number ?? 'Purchase order'}</span>}
         meta={po ? `${po.supplier_name_snapshot}${ref ? ` · for ${ref}` : ''}` : q.isError ? 'Purchase order' : 'Loading…'}
-        action={<Link to="/p/orders" className="whitespace-nowrap text-[14px] font-medium leading-[20px] text-fg-2 hover:text-fg">← All purchase orders</Link>}
+        action={
+          <div className="flex items-center gap-[12px]">
+            {po && <PrintLink to={printHref.purchaseOrder(po.id)} />}
+            <Link to="/p/orders" className="whitespace-nowrap text-[14px] font-medium leading-[20px] text-fg-2 hover:text-fg">← All purchase orders</Link>
+          </div>
+        }
       />
       <PageContent className="flex-1">
         {q.isPending ? <TabSkeleton right={400} /> : q.isError || !po ? (

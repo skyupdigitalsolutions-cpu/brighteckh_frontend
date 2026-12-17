@@ -79,19 +79,3 @@ export function Two({ main, sub, mono }: { main: ReactNode; sub?: ReactNode; mon
     </div>
   );
 }
-
-/** A printable A4-ish sheet: card on screen, plain page when printed (shell hidden via print:hidden on the header). */
-export function PrintSheet({ title, subtitle, children, copy }: { title: string; subtitle?: string; children: ReactNode; copy?: string }) {
-  return (
-    <section className="flex w-full max-w-[900px] flex-col gap-[16px] rounded-t-card border border-line bg-surface p-[28px] text-fg print:max-w-none print:break-after-page print:border-0 print:p-0">
-      <header className="flex items-start justify-between gap-[16px] border-b border-line-strong pb-[10px]">
-        <div className="flex flex-col gap-[2px]">
-          <h2 className="text-[18px] font-semibold leading-[24px]">{title}</h2>
-          {subtitle && <p className="text-[12px] leading-[16px] text-fg-2">{subtitle}</p>}
-        </div>
-        {copy && <p className="text-[12px] font-medium uppercase tracking-[0.5px] text-fg-2">{copy}</p>}
-      </header>
-      {children}
-    </section>
-  );
-}

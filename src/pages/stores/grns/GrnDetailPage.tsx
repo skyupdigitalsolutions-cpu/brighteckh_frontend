@@ -20,6 +20,8 @@
 //   - Added: the ledger movements each posted line produced (scope: "show the resulting stock movement").
 // Mandatory (PostGrnLineDto + the API's "record the decision" rule): Accept, Reject and Hold each filled (0 allowed) and at
 // least one of them above 0, plus a line photo (DB trigger). Post stays disabled and "Still needed" names what's missing.
+import { PrintLink } from '../../../print/PrintLink';
+import { printHref } from '../../../print/href';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { IconAlertTriangle, IconCamera, IconFileOff, IconLock } from '@tabler/icons-react';
@@ -96,7 +98,7 @@ function GrnDetail({ grn }: { grn: StoresGrnDetail }) {
 
   return (
     <>
-      <PageHeader title={grn.grn_number} meta={meta} />
+      <PageHeader title={grn.grn_number} meta={meta} action={<PrintLink to={printHref.grn(grn.grn_id)} />} />
       <PageContent className="min-h-[808px]">
         {banner && <InlineAlert tone="success" title={banner.title}>{banner.body}</InlineAlert>}
         <div className="flex min-h-[640px] w-full flex-1 items-stretch gap-[20px]">

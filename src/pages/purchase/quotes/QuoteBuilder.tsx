@@ -37,6 +37,8 @@
 // - Mandatory (same as RepairQuoteLineDto / ReviseQuoteDto + DB): at least one line; per line a description, quantity > 0,
 //   unit and unit price; a revision reason on every revise; approver + reason once higher-discount approval is shown.
 //   "Save draft" stays disabled until they are filled (src/ui/forms/required.tsx) and "Still needed: …" says why.
+import { PrintLink } from '../../../print/PrintLink';
+import { printHref } from '../../../print/href';
 import { useJobMrsDesk } from '../requests/api';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -618,6 +620,9 @@ export function QuoteBuilder({ job, quote, responses, canWork, canSeeCost, start
             )}
             {canWork && status === 'ACCEPTED' && (
               <ButtonLink to={`/p/jobs/${job.id}/authorisation`} className="w-full" icon={<Ic icon={IconShieldCheck} size={18} />}>Record customer authority</ButtonLink>
+            )}
+            {quote && latest && !isCreate && !reviseMode && (
+              <PrintLink to={printHref.repairQuote(quote.id, latest.id)} label="Print quote" className="w-full" />
             )}
           </CardShell>
         </div>

@@ -4,10 +4,12 @@
 // API over Figma:
 //   - Header meta "· Kavya R": the issuer is an id only (issued_by_id) → omitted.
 //   - Bill to "Outward SOUT-…": the invoice read has no outward reference → omitted.
-//   - "Download PDF": there is no PDF endpoint (GET /invoices/:id/print returns the JSON print payload) → GapNote INV-1.
+//   - "Download PDF": no PDF endpoint; header Print opens /print/invoice/:id (browser print / save as PDF) → GapNote INV-1.
 //   - Added: payments allocated / balance (allocations, balance_paise) when anything is allocated.
 //   - Cash bill (bill_kind CASH_BILL, migration 028; CB/<PREFIX>/<seq>/<FY>): the same card with a CASH BILL · NON-GST badge
 //     instead of the tax regime, totals "GST  Not applicable", Bill to GSTIN "Not registered" and Place of supply "—".
+import { PrintLink } from '../../../../print/PrintLink';
+import { printHref } from '../../../../print/href';
 import { SendDocumentCard } from '../../../../ui/desktop/SendDocument';
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -74,7 +76,8 @@ function Detail({ inv }: { inv: InvoiceDetail }) {
 
   return (
     <>
-      <PageHeader title={inv.invoice_number} meta={[inv.invoice_type, so, `issued ${formatDateTime(inv.issued_at)}`].filter(Boolean).join(' · ')} />
+      <PageHeader title={inv.invoice_number} meta={[inv.invoice_type, so, `issued ${formatDateTime(inv.issued_at)}`].filter(Boolean).join(' · ')}
+        action={<PrintLink to={printHref.invoice(inv.id)} />} />
       <PageContent className="min-h-[808px]">
         {me.role === 'FINANCE' && inv.invoice_status !== 'CANCELLED' && <SendDocumentCard kind="INVOICE" documentId={inv.id} />}
         {issued && (
@@ -111,7 +114,7 @@ function Detail({ inv }: { inv: InvoiceDetail }) {
               <Ic icon={IconLock} size={14} className="text-fg-2" />
               <p className="text-[12px] leading-[16px] text-fg-2">Issued invoices are read-only.</p>
             </div>
-            <GapNote code="INV-1">Download PDF: the API has no PDF for invoices (GET /invoices/:id/print returns the print data: {cash ? 'heading CASH BILL, no GST rows' : 'heading TAX INVOICE'}, three copies).</GapNote>
+            <GapNote code="INV-1">No PDF file comes from the API: Print opens the {cash ? 'cash bill' : 'tax invoice'} (three copies) and the browser saves it as PDF.</GapNote>
           </SplitCard>
         </div>
       </PageContent>

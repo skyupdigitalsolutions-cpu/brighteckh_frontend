@@ -1,8 +1,9 @@
 // P · Dispatch batch detail (BR-08, kit build). /p/dispatch/:batchId. Data: GET /dispatch-batches/:id (jobs, challan, POD).
 //   DRAFT       -> "Dispatch" drawer (carrier reference) = POST /:id/dispatch: issues the Job Work delivery challan in the same step.
 //   DISPATCHED  -> "Record delivery" drawer = POST /:id/proof-of-delivery (received by, when, optional signed POD upload, remarks).
-//   Challan     -> /p/dispatch/:batchId/challan (print view).
+//   Challan     -> /print/dispatch-challan/:batchId (shell-free print view).
 // Nothing is posted to stock: this is customer-owned equipment going back.
+import { printHref } from '../../print/href';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { IconPrinter, IconTruckDelivery } from '@tabler/icons-react';
@@ -75,7 +76,7 @@ function Detail({ b }: { b: BatchDetail }) {
         </Card>
         {dc && (
           <Card>
-            <H2 right={<ButtonLink kind="secondary" to={`/p/dispatch/${b.id}/challan`} icon={<Ic icon={IconPrinter} size={18} />}>Print challan</ButtonLink>}>Delivery challan</H2>
+            <H2 right={<ButtonLink kind="secondary" to={printHref.dispatchChallan(b.id)} icon={<Ic icon={IconPrinter} size={18} />}>Print challan</ButtonLink>}>Delivery challan</H2>
             <Facts items={[
               { label: 'Challan no.', value: <span className="font-mono">{dc.challan_number}</span> },
               { label: 'Type', value: 'Job work (returned after repair)' },

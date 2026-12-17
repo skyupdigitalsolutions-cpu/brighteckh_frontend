@@ -3,6 +3,8 @@
 //   /f/receipts/:receiptId   GET /payments/:id: allocations (repair AND product invoices) + "Allocate" drawer (POST /payments/:id/allocations).
 // RecordPaymentDrawer is also opened from a repair invoice (that invoice pre-picked). An allocation can't exceed the receipt's
 // unallocated amount or the invoice balance (server rule). A repair invoice reaching PAID closes its jobs.
+import { PrintLink } from '../../print/PrintLink';
+import { printHref } from '../../print/href';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { IconCash, IconPlus } from '@tabler/icons-react';
@@ -172,7 +174,7 @@ function ReceiptDetailView({ r }: { r: ReceiptDetail }) {
   return (
     <>
       <PageHeader title={`Receipt · ${formatPaise(r.amount_paise)}`} meta={`${r.customer_name ?? ''} · received ${formatDate(r.received_on)}`}
-        action={left > 0n ? <Button onClick={() => setAlloc(true)}>Allocate</Button> : undefined} />
+        action={<div className="flex items-center gap-[8px]"><PrintLink to={printHref.receipt(r.id)} />{left > 0n && <Button onClick={() => setAlloc(true)}>Allocate</Button>}</div>} />
       <PageContent>
         <Card>
           <H2>Receipt</H2>

@@ -14,6 +14,8 @@
 // Deviations: the customer's city (header meta) and the sender's name (sent meta) have no API field; the ACCEPTED /
 // PART ACCEPTED "Accepted" column has no API source (responses carry no lines) → omitted with a GapNote; a DRAFT
 // latest revision (TO PRICE) shows a "Purchase is pricing" note and no actions.
+import { PrintLink } from '../../../print/PrintLink';
+import { printHref } from '../../../print/href';
 import { SendDocumentCard } from '../../../ui/desktop/SendDocument';
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
@@ -113,7 +115,8 @@ function SalesQuoteView({ quote }: { quote: QuoteDetail }) {
 
   return (
     <>
-      <PageHeader title={quote.quote_number} meta={`${customer} · revision ${rev.revision_no}`} />
+      <PageHeader title={quote.quote_number} meta={`${customer} · revision ${rev.revision_no}`}
+        action={<PrintLink to={printHref.productQuote(quote.id, rev.id)} />} />
       <PageContent className="flex-1">
         {banner && <InlineAlert tone="success" title={banner.title}>{banner.body}</InlineAlert>}
         {issued && <SendDocumentCard kind="PRODUCT_QUOTE" documentId={quote.id} />}

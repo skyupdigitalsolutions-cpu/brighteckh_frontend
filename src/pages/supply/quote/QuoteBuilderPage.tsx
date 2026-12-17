@@ -15,6 +15,8 @@
 // Deviations: Supplier cost / Margin columns and the Supplier cost (landed) / Margin totals have no API source
 // (BR-11 quote lines carry no supplier cost) → omitted with one GapNote. Revision terms are read-only (the API has
 // no call to edit a DRAFT revision's terms; they are set by Start quote / New revision).
+import { PrintLink } from '../../../print/PrintLink';
+import { printHref } from '../../../print/href';
 import { CustomerContextCard } from '../../../ui/desktop';
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
@@ -82,7 +84,8 @@ function Builder({ quote }: { quote: QuoteDetail }) {
 
   return (
     <>
-      <PageHeader title={quote.quote_number} meta={`${customer} · from ${row?.enquiry_number ?? '…'} · revision ${rev.revision_no}`} />
+      <PageHeader title={quote.quote_number} meta={`${customer} · from ${row?.enquiry_number ?? '…'} · revision ${rev.revision_no}`}
+        action={<PrintLink to={printHref.productQuote(quote.id, rev.id)} />} />
       <PageContent className="flex-1">
         {banner && <InlineAlert tone="success" title={banner.title}>{banner.body}</InlineAlert>}
         <div className="flex min-h-[640px] w-full flex-1 items-stretch gap-[20px]">

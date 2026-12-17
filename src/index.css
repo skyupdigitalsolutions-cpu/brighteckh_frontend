@@ -155,6 +155,18 @@ html, body, #root { height: 100%; }
 body { @apply bg-canvas font-sans text-fg antialiased; }
 :focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: 2px; }
 
+/* Printable documents (src/print): A4, document only. The /print routes render no app shell; these rules also keep a
+   stray print of any other page free of chrome. One sheet per .print-sheet, a page break only BETWEEN sheets (a break
+   after the last one would add a blank page), and no 100% heights that push a short document onto a second sheet. */
+@page { size: A4; margin: 12mm 12mm 14mm; }
+@media print {
+  html, body, #root { height: auto !important; min-height: 0 !important; background: #fff !important; }
+  body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  [data-app-chrome] { display: none !important; }
+  .print-sheet + .print-sheet { break-before: page; }
+  .print-sheet { break-after: auto; }
+}
+
 @layer components {
   /* Fixed to the viewport so the washes sit where Figma draws them while the page scrolls. */
   .bg-desktop-canvas { background: var(--canvas-desktop); background-attachment: fixed; }

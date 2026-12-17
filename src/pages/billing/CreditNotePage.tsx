@@ -1,6 +1,8 @@
 // F · Credit note (BR-08, FINANCE / MANAGEMENT read; kit build). /f/credit-notes/:creditNoteId. Data: GET /credit-notes/:id
 // (full cancellation of one invoice; payments reversed back to the receipts). Sales-return partial credit notes keep their own
 // page under Returns & credits.
+import { PrintLink } from '../../print/PrintLink';
+import { printHref } from '../../print/href';
 import { Link, useParams } from 'react-router-dom';
 import { formatDate, formatDateTime, formatPaise } from '../../lib/format';
 import { InlineAlert, PageContent, PageHeader } from '../../ui/desktop';
@@ -20,7 +22,8 @@ export function CreditNotePage() {
         const reasonLabel = c.reason_code === 'WARRANTY_FAILURE' ? 'Warranty failure' : c.reason_code === 'INVOICE_CORRECTION' ? 'Invoice correction' : 'Sales return';
         return (
           <>
-            <PageHeader title={c.credit_note_number} meta={`${reasonLabel} · ${c.customer_name ?? ''} · issued ${formatDateTime(c.issued_at)}${c.issued_by_name ? ` by ${c.issued_by_name}` : ''}`} />
+            <PageHeader title={c.credit_note_number} meta={`${reasonLabel} · ${c.customer_name ?? ''} · issued ${formatDateTime(c.issued_at)}${c.issued_by_name ? ` by ${c.issued_by_name}` : ''}`}
+              action={<PrintLink to={printHref.creditNote(c.id)} />} />
             <PageContent>
               {c.reason_code !== 'SALES_RETURN' && <InlineAlert tone="neutral" title="Full cancellation">The invoice is cancelled and its jobs can be invoiced again. Reversed payments stay on the receipts as unallocated customer credit.</InlineAlert>}
               <Card>

@@ -1,6 +1,7 @@
 import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NAV_COUNTS_KEY } from './api/notifications';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom';
+import { PrintRoutes } from './print/routes';
 import { apiStatus } from './api/http';
 import { AuthProvider, RequireAuth, useMe } from './auth/AuthProvider';
 import { homeFor } from './auth/access';
@@ -89,6 +90,8 @@ export function App() {
             {/* Any role: forced after an admin password reset (RequireAuth redirects here), or from the user menu. */}
             <Route path="/change-password" element={<RequireAuth><ChangePasswordPage /></RequireAuth>} />
             <Route path="/" element={<RequireAuth><Home /></RequireAuth>} />
+            {/* Printable documents: document only, no app shell (src/print/routes.tsx). */}
+            <Route path="/print" element={<RequireAuth><Outlet /></RequireAuth>}>{PrintRoutes}</Route>
 
             {/* Engineer — mobile-first BR-03 + BR-07 flow */}
             <Route path="/jobs" element={<RequireAuth><RoleGate roles={['ENGINEER']} /></RequireAuth>}>
