@@ -55,7 +55,10 @@ export function InvoicePreviewPage() {
     enabled: !!orderId, retry: false, staleTime: 0, gcTime: 0,
   });
 
-  const so = q.data?.sales_order_number ?? row?.sales_order_number ?? null;
+  // Opened from a reminder link (no queue row in history state) and refused: the order header still names the order + customer.
+  const refusedNoRow = !row && q.isError;
+  const order = useQuery({ queryKey: ['invoice-preview-order', orderId], queryFn: () => supplyApi.order(orderId), enabled: refusedNoRow, retry: false });
+  const so = q.data?.sales_order_number ?? row?.sales_order_number ?? order.data?.sales_order_number ?? null;
   const title = `Invoice preview${so ? ` · ${so}` : ''}`;
 
   if (q.isPending) return <Skeleton title={title} />;
@@ -70,7 +73,7 @@ export function InvoicePreviewPage() {
       </>
     );
   }
-  if (refused) return <Blocked title={title} row={row} reason={apiErrorText(q.error).replace(/^BR08:\s*/, '')} />;
+  if (refused) return <Blocked title={title} row={row} so={so} customer={row?.customer_name ?? order.data?.customer?.customer_name ?? null} reason={apiErrorText(q.error).replace(/^BR08:\s*/, '')} />;
   return <Ready title={title} p={q.data!} row={row} />;
 }
 
@@ -142,11 +145,11 @@ function Ready({ title, p, row }: { title: string; p: InvoicePreview; row: Invoi
   );
 }
 
-function Blocked({ title, row, reason }: { title: string; row: InvoiceQueueRow | null; reason: string }) {
+function Blocked({ title, row, so, customer, reason }: { title: string; row: InvoiceQueueRow | null; so: string | null; customer: string | null; reason: string }) {
   const rate = /HSN|GST rate|PRODUCT_SALE/i.test(reason);
   return (
     <>
-      <PageHeader title={title} meta={[row?.customer_name, rate ? 'HSN / GST rate missing' : 'invoice blocked'].filter(Boolean).join(' · ')} />
+      <PageHeader title={title} meta={[customer, rate ? 'HSN / GST rate missing' : 'invoice blocked'].filter(Boolean).join(' · ')} />
       <PageContent className="min-h-[808px]">
         <div className="flex min-h-[640px] w-full flex-1 items-stretch gap-[20px]">
           <SplitCard pad={22} className="min-w-px flex-1">
@@ -157,8 +160,8 @@ function Blocked({ title, row, reason }: { title: string; row: InvoiceQueueRow |
           <SplitCard className="w-[420px] shrink-0">
             <PanelHead>Bill to</PanelHead>
             <KVBox rows={[
-              ['Customer', row?.customer_name ?? '—'],
-              ['Order', row?.sales_order_number ?? '—'],
+              ['Customer', customer ?? '—'],
+              ['Order', so ?? '—'],
               ...(row?.trigger_event_ref ? [['Outward', row.trigger_event_ref] as [string, string]] : []),
             ]} />
             <div className="min-h-px w-px flex-1" />

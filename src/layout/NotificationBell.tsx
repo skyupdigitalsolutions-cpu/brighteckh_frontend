@@ -11,7 +11,7 @@
 //   useDismiss) and focus returns to the bell.
 import { useCallback, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { IconBell, IconBellCheck, IconChecks } from '@tabler/icons-react';
+import { IconBell, IconBellCheck, IconChecks, IconCircleCheck } from '@tabler/icons-react';
 import { useMarkAllRead, useMarkRead, useNotificationList, useUnreadCount, type NotificationRow } from '../api/notifications';
 import { formatDateTime } from '../lib/format';
 import { Button, IconButton } from '../ui/desktop/Button';
@@ -182,13 +182,15 @@ export function NotificationPanel({ unread, onClose, asPage }: { unread: number;
 
 function NotificationItem({ n, onOpen }: { n: NotificationRow; onOpen: (n: NotificationRow) => void }) {
   const isUnread = !n.read_at;
+  // a resolved task (e.g. the invoice was raised): kept for the record, labelled done; its link opens the result
+  const done = n.resolved_at ? `Done${n.resolved_reason ? ` · ${n.resolved_reason}` : ''}` : null;
   return (
     <li>
       <button
         type="button"
         onClick={() => onOpen(n)}
         data-unread={isUnread || undefined}
-        aria-label={`${isUnread ? 'Unread: ' : ''}${n.title}`}
+        aria-label={`${isUnread ? 'Unread: ' : ''}${n.title}${done ? ` (${done})` : ''}`}
         className={cx(
           'flex w-full items-start gap-[10px] rounded-t-field px-[12px] py-[10px] text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-line-focus',
           isUnread ? 'bg-brand-subtle hover:bg-subtle' : 'hover:bg-subtle',
@@ -198,6 +200,11 @@ function NotificationItem({ n, onOpen }: { n: NotificationRow; onOpen: (n: Notif
         <span className="flex min-w-0 flex-1 flex-col gap-[2px]">
           <span className={cx('text-[14px] leading-[20px]', isUnread ? 'font-semibold text-fg' : 'font-normal text-fg-2')}>{n.title}</span>
           {n.body && <span className="line-clamp-2 text-[12px] leading-[16px] text-fg-2">{n.body}</span>}
+          {done && (
+            <span data-resolved className="inline-flex items-center gap-[4px] text-[12px] font-medium leading-[16px] text-st-success-fg">
+              <Ic icon={IconCircleCheck} size={14} />{done}
+            </span>
+          )}
           <time dateTime={n.created_at} title={formatDateTime(n.created_at)} className="text-[12px] leading-[16px] text-fg-muted">
             {relativeTime(n.created_at)}
           </time>

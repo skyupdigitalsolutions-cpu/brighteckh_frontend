@@ -17863,6 +17863,16 @@ export interface components {
             created_at: string;
             /** Format: date-time */
             read_at: string | null;
+            /**
+             * Format: date-time
+             * @description Task alerts only: when the thing it asked for was done (it is then also read)
+             */
+            resolved_at: string | null;
+            /**
+             * @description Why it was resolved (Invoiced / No longer pending / Superseded / …)
+             * @example Invoiced
+             */
+            resolved_reason: string | null;
         };
         UserNotificationPage: {
             rows: components["schemas"]["UserNotification"][];

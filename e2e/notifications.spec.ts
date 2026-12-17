@@ -8,7 +8,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { homeFor, navFor } from '../src/auth/access';
 import type { Role } from '../src/api/types';
 import { openAs } from './role-smoke';
-import { DEMO_LOGINS, expectHealthy } from './support';
+import { API, DEMO_LOGINS, apiLogin, expectHealthy } from './support';
 
 const ROLES = Object.keys(DEMO_LOGINS) as (keyof typeof DEMO_LOGINS)[];
 
@@ -30,7 +30,7 @@ for (const role of ROLES.filter((r) => r !== 'ENGINEER')) {
   test.describe(`${role} (${DEMO_LOGINS[role]}) · notifications`, () => {
     test('bell renders; panel opens with the empty state or rows; Escape closes it', async ({ page }) => {
       const errors = await openAs(page, role, homeFor(role as Role));
-      await expectHealthy(page, errors, { mobile: role === 'ENGINEER' });
+      await expectHealthy(page, errors);
       await expect(bell(page)).toBeVisible();
       await expect(bell(page)).toHaveAttribute('aria-label', /^Notifications/);
 
@@ -128,4 +128,36 @@ test('ENGINEER · Alerts tab (with the unread badge) opens the full-screen alert
   await expect(list).toBeVisible();
   await expect(list.getByText("You're all caught up").or(list.getByRole('list', { name: 'Latest notifications' })).first()).toBeVisible();
   await expect(tab).toHaveAttribute('aria-current', 'page');
+});
+
+// Invoice reminders (backend 050) match the Finance screens: a product reminder names the customer + ORDER (the number the
+// Product invoices list shows), its link opens that order's invoice preview, and the order is in the list. Read-only; skips
+// (with a note) when the staging data has no open product reminder for DEMO-FIN.
+test('FINANCE · product invoice reminder names customer + order, opens its preview, and the order is in Product invoices', async ({ page, request }) => {
+  const s = await apiLogin(request, 'FINANCE');
+  const res = await request.get(`${API}/api/notifications?page_size=100`, { headers: { authorization: `Bearer ${s.access_token}` } });
+  expect(res.ok()).toBeTruthy();
+  type Row = { notif_type: string; entity_table: string | null; entity_id: string | null; body: string | null; link: string | null; resolved_at: string | null };
+  const rows = (await res.json()).rows as Row[];
+  // no outward-only reminder is left open
+  expect(rows.filter((r) => r.entity_table === 'br11_outward_batches' && !r.resolved_at)).toEqual([]);
+  const open = rows.find((r) => r.notif_type === 'INVOICE_TO_RAISE' && r.entity_table === 'br11_sales_orders' && !r.resolved_at);
+  test.skip(!open, 'no open product invoice reminder for DEMO-FIN on this database');
+  const m = /^(.+) · order (SO-[A-Z]+-\d{6})( \(outward SOUT-[A-Z]+-\d{6}\)| \(advance confirmed\))?$/.exec(open!.body ?? '');
+  expect(m, `reminder body "${open!.body}"`).not.toBeNull();
+  const [, customer, so] = m!;
+  expect(open!.link).toBe(`/f/invoices/preview/${open!.entity_id}`);
+
+  const errors = await openAs(page, 'FINANCE', '/f');
+  await expectHealthy(page, errors);
+  await page.getByRole('searchbox', { name: 'Search invoice queue' }).fill(so);
+  const row = page.getByRole('row').filter({ hasText: so });
+  await expect(row).toBeVisible();
+  await expect(row).toContainText(customer);
+  await expect(row).toHaveAttribute('href', open!.link!); // the list row and the reminder open the same record
+
+  // deep link straight from the reminder (no list state): the preview names the same order + customer, ready or blocked
+  await page.goto(open!.link!);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(so);
+  await expect(page.getByText(customer).first()).toBeVisible();
 });

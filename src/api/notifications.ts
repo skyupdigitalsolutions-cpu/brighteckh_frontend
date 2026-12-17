@@ -23,6 +23,9 @@ export type NotificationRow = {
   link: string | null;
   created_at: string;
   read_at: string | null;
+  /** Task alerts (invoice to raise / due): set once the thing it asked for is done; the row is then also read. */
+  resolved_at?: string | null;
+  resolved_reason?: string | null;
 };
 export type NotificationPage = { rows: NotificationRow[]; total: number; unread: number; page: number; page_size: number };
 
