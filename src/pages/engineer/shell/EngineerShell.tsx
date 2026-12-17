@@ -9,7 +9,8 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { IconBell, IconBriefcase, IconPackageImport, IconPlayerPauseFilled, IconShieldCheck, IconUserCircle, type Icon } from '@tabler/icons-react';
-import { useUnreadCount } from '../../../api/notifications';
+import { useNavCounts, useUnreadCount } from '../../../api/notifications';
+import { useSeenOnOpen } from '../../../ui/desktop/NavBadge';
 import { formatDuration } from '../../../lib/format';
 import { cx } from '../../../ui/primitives';
 import { EngineerShellContext } from '../../../ui/mobile';
@@ -84,19 +85,24 @@ function RunningTimerBar({ session: s, more, fetchedAt }: { session: ActiveSessi
   );
 }
 
-type Tab = { to: string; label: string; icon: Icon; match: (path: string) => boolean; badge?: number };
+type Tab = { to: string; label: string; icon: Icon; match: (path: string) => boolean; badge?: number; badgeKind?: 'new' | 'unread' };
 
 function EngineerTabBar() {
   const { pathname } = useLocation();
   const unread = useUnreadCount().data?.unread ?? 0;
+  // 051: each work tab shows its own new-work badge (nav-counts leaf); opening the tab marks it seen
+  const counts = useNavCounts().data;
+  const fresh = (key: string) => counts?.[key]?.fresh ?? 0;
   const special = /^\/jobs\/(returns|warranty|alerts|account)(\/|$)/;
   const tabs: Tab[] = [
-    { to: '/jobs', label: 'My jobs', icon: IconBriefcase, match: (p) => p.startsWith('/jobs') && !special.test(p) },
-    { to: '/jobs/returns', label: 'Returns', icon: IconPackageImport, match: (p) => p.startsWith('/jobs/returns') },
-    { to: '/jobs/warranty', label: 'Warranty', icon: IconShieldCheck, match: (p) => p.startsWith('/jobs/warranty') },
+    { to: '/jobs', label: 'My jobs', icon: IconBriefcase, match: (p) => p.startsWith('/jobs') && !special.test(p), badge: fresh('/jobs'), badgeKind: 'new' },
+    { to: '/jobs/returns', label: 'Returns', icon: IconPackageImport, match: (p) => p.startsWith('/jobs/returns'), badge: fresh('/jobs/returns'), badgeKind: 'new' },
+    { to: '/jobs/warranty', label: 'Warranty', icon: IconShieldCheck, match: (p) => p.startsWith('/jobs/warranty'), badge: fresh('/jobs/warranty'), badgeKind: 'new' },
     { to: '/jobs/alerts', label: 'Alerts', icon: IconBell, match: (p) => p.startsWith('/jobs/alerts'), badge: unread },
     { to: '/jobs/account', label: 'Account', icon: IconUserCircle, match: (p) => p.startsWith('/jobs/account') },
   ];
+  const activeWork = tabs.find((t) => t.badgeKind === 'new' && t.match(pathname))?.to;
+  useSeenOnOpen(activeWork, counts);
   return (
     <nav
       aria-label="Engineer"
@@ -113,7 +119,7 @@ function EngineerTabBar() {
                 to={t.to}
                 end
                 aria-current={active ? 'page' : undefined}
-                aria-label={t.badge ? `${t.label}, ${t.badge} unread` : t.label}
+                aria-label={t.badge ? `${t.label}, ${t.badge} ${t.badgeKind ?? 'unread'}` : t.label}
                 className={cx('relative flex h-[60px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5',
                   active ? 'text-accent' : 'text-fg-2 hover:text-fg')}
               >

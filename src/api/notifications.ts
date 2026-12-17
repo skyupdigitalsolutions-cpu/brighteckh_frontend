@@ -62,10 +62,13 @@ export type OutboxRow = {
 export type OutboxPage = { rows: OutboxRow[]; total: number; page: number; page_size: number };
 export type OutboxQuery = { status?: OutboxStatus; page?: number; page_size?: number };
 
-// Nav tab badges (backend 047, client feedback P4): GET /notifications/nav-counts = { unread, tabs[{ key, label, pending, fresh }] }.
-// The bell's unread number comes from the SAME response, so the bell and the tab badges always agree.
-export type NavTabCount = { key: string; label: string; pending: number; fresh: number };
-export type NavCounts = { unread: number; tabs: NavTabCount[] };
+// Nav badges (backend 047 + 051): GET /notifications/nav-counts = { unread, tabs, groups }.
+//   tabs   = one count per SUB-TAB route (leaf), with the top-nav pill it sits under (`parent`);
+//   groups = one per top-nav pill = the sum of its sub-tabs, so a pill and its sub-tabs always agree.
+// The bell's unread number comes from the SAME response, so the bell and every badge agree.
+export type NavTabCount = { key: string; parent: string; label: string; pending: number; fresh: number };
+export type NavGroupCount = { key: string; pending: number; fresh: number };
+export type NavCounts = { unread: number; tabs: NavTabCount[]; groups: NavGroupCount[] };
 
 const k = {
   all: ['notifications'] as const,
@@ -101,11 +104,31 @@ const navCountsQuery = {
 /** Bell badge: unread alerts, read from the nav-counts response (polled every 30 s, on focus, and after every save). */
 export const useUnreadCount = () => useQuery({ ...navCountsQuery, select: (r: NavCounts) => ({ unread: r.unread }) });
 
-/** Tab badges: nav path -> counts for the caller's role. */
+/** Sub-tab badges: exact sub-tab route -> its own count (leaves). */
 export const useNavCounts = () => useQuery({
   ...navCountsQuery,
   select: (r: NavCounts) => Object.fromEntries(r.tabs.map((t) => [t.key, t])) as Record<string, NavTabCount>,
 });
+
+/** Top-nav pill badges: pill route -> the sum of its sub-tabs. */
+export const useNavGroups = () => useQuery({
+  ...navCountsQuery,
+  select: (r: NavCounts) => Object.fromEntries((r.groups ?? []).map((g) => [g.key, g])) as Record<string, NavGroupCount>,
+});
+
+/**
+ * The sub-tab (leaf) the user is looking at: the longest leaf route that equals the path or is a parent folder of it
+ * (`/p/returns/supplier/abc` -> `/p/returns/supplier`, `/p/returns/abc` -> `/p/returns`), optionally only among the leaves of
+ * one pill. Opening that sub-tab marks it seen.
+ */
+export function activeNavLeaf(pathname: string, counts: Record<string, NavTabCount> | undefined, pill?: string): string | undefined {
+  let best: string | undefined;
+  for (const t of Object.values(counts ?? {})) {
+    if (pill && t.parent !== pill) continue;
+    if ((pathname === t.key || pathname.startsWith(`${t.key}/`)) && (!best || t.key.length > best.length)) best = t.key;
+  }
+  return best;
+}
 
 /** The caller opened a tab: its badge clears (POST /notifications/nav-seen), then the counts refresh. */
 export function useMarkNavSeen() {

@@ -5857,7 +5857,7 @@ export interface paths {
         };
         /**
          * Pending work behind each of the caller's nav tabs + unread alerts (P4 badges)
-         * @description Per role, computed live. `fresh` = items that started waiting after the caller last opened the tab; the badge shows it, so it clears when the tab is opened and drops when the work is done.
+         * @description Per role, computed live. `tabs` = one count per sub-tab route, `groups` = one per top-nav pill (sum of its sub-tabs). `fresh` = items that started waiting after the caller last opened the sub-tab; the badge shows it, so it clears when the tab is opened and drops when the work is done.
          */
         get: operations["NotificationsController_navCounts"];
         put?: never;
@@ -17792,21 +17792,40 @@ export interface components {
         };
         NavTabCount: {
             /**
-             * @description The UI nav path the count belongs to
-             * @example /p/requests
+             * @description The exact UI route (sub-tab, or the pill itself when it has none) the count belongs to
+             * @example /p/supply/orders
              */
             key: string;
-            /** @example Material requests */
+            /**
+             * @description The top-nav pill this sub-tab sits under (= key when the pill has no sub-tabs)
+             * @example /p/supply
+             */
+            parent: string;
+            /** @example Orders to verify, reserve / source, or change */
             label: string;
-            /** @description Items waiting for this role now (computed live from the owning tables) */
+            /** @description Items waiting for the caller now (computed live from the owning tables) */
             pending: number;
             /** @description Of those, how many started waiting after the caller last opened the tab (all of them if never opened) */
+            fresh: number;
+        };
+        NavGroupCount: {
+            /**
+             * @description A top-nav pill
+             * @example /p/supply
+             */
+            key: string;
+            /** @description Sum of `pending` over the tabs whose parent is this pill */
+            pending: number;
+            /** @description Sum of `fresh` over the tabs whose parent is this pill (the pill badge) */
             fresh: number;
         };
         NavCountsResponse: {
             /** @description The caller's unread alerts (same number as GET /notifications/unread-count) */
             unread: number;
+            /** @description One row per sub-tab (leaf). The sub-tab badge. */
             tabs: components["schemas"]["NavTabCount"][];
+            /** @description One row per top-nav pill = the sum of its leaves. The pill badge. */
+            groups: components["schemas"]["NavGroupCount"][];
         };
         SendDocumentDto: {
             /**

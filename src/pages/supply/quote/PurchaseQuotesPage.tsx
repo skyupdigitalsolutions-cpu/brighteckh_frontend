@@ -11,8 +11,8 @@
 // RECEIVED enquiry (POST /sales-quotes).
 import { useNavCounts } from '../../../api/notifications';
 import { useSeenOnOpen } from '../../../layout/DesktopShell';
-import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { IconPackage, IconPlus, IconSearch } from '@tabler/icons-react';
 import { useMe } from '../../../auth/AuthProvider';
 import { enumLabel, formatDayTime, formatPaise } from '../../../lib/format';
@@ -23,7 +23,7 @@ import {
 } from '../../../ui/desktop';
 import { SalesTableCard } from '../../sales/ui';
 import { SupplyTabs } from '../ui';
-import { QUOTE_STAGES, useQuotes, type QuoteRow, type QuoteStage } from '../api';
+import { QUOTE_STAGES, useEnquiry, useQuotes, type QuoteRow, type QuoteStage } from '../api';
 import { ListToolbar, TableError } from './local';
 import { StartQuoteDrawer } from './StartQuoteDrawer';
 
@@ -42,6 +42,21 @@ export function PurchaseQuotesPage() {
   const search = useDebouncedValue(text.trim());
   const [page, setPage] = useState(1);
   const [starting, setStarting] = useState(false);
+  const [startEnquiry, setStartEnquiry] = useState<string | null>(null);
+  const navigate = useNavigate();
+
+  // Deep link from the "New enquiry to quote" alert (051): ?enquiry=<id> opens that enquiry's quote if one is started,
+  // else the Start quote drawer with the enquiry already chosen.
+  const linkedEnquiry = isPurchase ? params.get('enquiry') : null;
+  const enq = useEnquiry(linkedEnquiry ?? '');
+  useEffect(() => {
+    if (!linkedEnquiry || !enq.data) return;
+    const quote = [...(enq.data.quotes ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+    if (quote) { navigate(`/p/supply/quotes/${quote.id}`, { replace: true }); return; }
+    setStartEnquiry(linkedEnquiry);
+    setStarting(true);
+    setParams((p) => { const n = new URLSearchParams(p); n.delete('enquiry'); return n; }, { replace: true });
+  }, [linkedEnquiry, enq.data, navigate, setParams]);
 
   const q = useQuotes({ ...(stage ? { stage: [stage] } : {}), page, page_size: PAGE_SIZE, ...(search ? { search } : {}) });
   const data = q.data;
@@ -108,7 +123,7 @@ export function PurchaseQuotesPage() {
           </GapNote>
         </SalesTableCard>
       </PageContent>
-      {isPurchase && <StartQuoteDrawer open={starting} onClose={() => setStarting(false)} />}
+      {isPurchase && <StartQuoteDrawer open={starting} initialEnquiry={startEnquiry} onClose={() => { setStarting(false); setStartEnquiry(null); }} />}
     </>
   );
 }

@@ -12,8 +12,8 @@
 //     search (44 round subtle, 20px icon), notifications (44 round subtle, 20px bell + unread badge; NotificationBell.tsx), company indicator
 //     (company-accent, pl-10 pr-12 py-8, radius 18, 16px building + Data/ID white), 1×28 divider, user block.
 // Items a role can't use are not rendered at all (rule: hidden, not disabled).
-import { useEffect, useRef } from 'react';
-import { useMarkNavSeen, useNavCounts, type NavTabCount } from '../api/notifications';
+import { activeNavLeaf, useNavCounts, useNavGroups } from '../api/notifications';
+import { NavBadge, useSeenOnOpen } from '../ui/desktop/NavBadge';
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { IconBuildingFactory2, IconMoon, IconSearch, IconSun, IconTools } from '@tabler/icons-react';
 import type { Role } from '../api/types';
@@ -91,38 +91,7 @@ function ThemeToggle() {
 /** Most pills that still fit one row at Figma size next to the wordmark and the user name (1440 wide). */
 const ROOMY_MAX_PILLS = 8;
 
-/**
- * P4 badge: work that arrived since the user last opened the tab (`fresh`). Red, "99+" above 99, hidden at 0. The title
- * gives the full pending count.
- */
-export function NavBadge({ count, label }: { count: NavTabCount | undefined; label: string }) {
-  if (!count || count.fresh <= 0) return null;
-  return (
-    <span
-      data-testid={`nav-badge-${label}`}
-      title={`${count.fresh} new · ${count.pending} waiting: ${count.label}`}
-      aria-label={`${count.fresh} new`}
-      className="ml-[6px] inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-st-blocked-fg px-[5px] text-[11px] font-semibold leading-[14px] text-white"
-    >
-      {count.fresh > 99 ? '99+' : count.fresh}
-    </span>
-  );
-}
-
-/** Opening a tab (or new work arriving while it is open) marks it seen, which clears its badge. */
-export function useSeenOnOpen(activeKey: string | undefined, counts: Record<string, NavTabCount> | undefined) {
-  const seen = useMarkNavSeen();
-  const fresh = activeKey ? counts?.[activeKey]?.fresh ?? 0 : 0;
-  const known = !!(activeKey && counts?.[activeKey]);
-  const last = useRef<string | null>(null);
-  useEffect(() => {
-    if (!activeKey || !known) return;
-    if (last.current === activeKey && fresh === 0) return;
-    last.current = activeKey;
-    if (!seen.isPending) seen.mutate(activeKey);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeKey, known, fresh]);
-}
+export { NavBadge, useSeenOnOpen } from '../ui/desktop/NavBadge';
 
 function TopNav() {
   const me = useMe();
@@ -134,7 +103,10 @@ function TopNav() {
   const roomy = items.length <= ROOMY_MAX_PILLS;
   const search = useAnchor<HTMLButtonElement>();
   const counts = useNavCounts();
-  useSeenOnOpen(items.find((it) => isNavActive(it, loc.pathname))?.to, counts.data);
+  const groups = useNavGroups();
+  // the sub-tab being viewed (longest leaf route under the active pill) is marked seen; the pill badge is the sum of its sub-tabs
+  const activePill = items.find((it) => isNavActive(it, loc.pathname))?.to;
+  useSeenOnOpen(activePill ? activeNavLeaf(loc.pathname, counts.data, activePill) : undefined, counts.data);
 
   return (
     <div data-shell-nav data-app-chrome className={cx('glass flex min-h-[72px] w-full shrink-0 items-center gap-[16px] rounded-t-nav py-[12px] pl-[20px] pr-[12px]', roomy && 'min-[1440px]:gap-[20px]')}>
@@ -165,7 +137,7 @@ function TopNav() {
               )}
             >
               {it.label}
-              <NavBadge count={counts.data?.[it.to]} label={it.label} />
+              <NavBadge count={groups.data?.[it.to] ?? counts.data?.[it.to]} label={it.label} />
             </Link>
           );
         })}

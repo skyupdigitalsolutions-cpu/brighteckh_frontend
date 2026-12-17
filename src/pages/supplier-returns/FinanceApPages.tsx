@@ -5,8 +5,8 @@
 // - Supplier invoices (/f/supplier-ap/invoices): GET /supplier-invoices — every original supplier invoice with credited /
 //   refunded totals. Registration happens on a supplier return case (the PO comes from the case: Finance has no PO list).
 // Both are plain (unpaged) arrays from the API; client-side paging as the kit Pagination note says.
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { IconCash, IconFileInvoice } from '@tabler/icons-react';
 import { useMe } from '../../auth/AuthProvider';
 import { formatDate, formatDayTime, formatPaise } from '../../lib/format';
@@ -30,6 +30,15 @@ export function ApRequestsPage() {
   const cfg = useCompanyConfig();
   const apRole = cfg.data?.policy?.supplier_refund_authority_role ?? null;
   const canPost = !!apRole && apRole === me.role;
+  // Deep link from the "Supplier AP request to post" alert (051): ?request=<id> opens its post drawer (if this role may post).
+  const [params, setParams] = useSearchParams();
+  const linked = params.get('request');
+  useEffect(() => {
+    if (!linked || !q.data || !cfg.isSuccess) return;
+    const row = q.data.find((r) => r.id === linked);
+    if (row && canPost && !row.posting) setPost(row);
+    setParams((p) => { const n = new URLSearchParams(p); n.delete('request'); return n; }, { replace: true });
+  }, [linked, q.data, cfg.isSuccess, canPost, setParams]);
   const opts: FilterOption<'REQUESTED' | 'POSTED' | 'ALL'>[] = [{ value: 'ALL', label: 'All' }, { value: 'REQUESTED', label: 'To post' }, { value: 'POSTED', label: 'Posted' }];
   const pg = paginate(q.data ?? [], page, PAGE);
   const W = { srn: 140, supplier: 210, kind: 140, invoice: 150, amount: 130, requested: 130, status: 110 };

@@ -15,6 +15,7 @@
 // JOB-…), the "All" tab = every status except DRAFT (an engineer's unsent draft; RETURNED / WITHDRAWN have no tab of
 // their own and show under All), pagination (kit) under the rows when there is more than one page (not drawn).
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { IconInbox, IconSearch } from '@tabler/icons-react';
 import { PageHeader } from '../../../ui/desktop/PageHeader';
 import { PageContent } from '../../../ui/desktop/Glass';
@@ -58,21 +59,28 @@ export function RequestsPage() {
   const [picked, setPicked] = useState<PurchaseMrListRow | null>(null);
   const [banner, setBanner] = useState<ResultBanner | null>(null);
   const q = useDebouncedValue(search.trim());
+  // Deep link from a "Material request to process" alert (051): ?mr=<id>&job=<job> lists that job's requests with the
+  // linked one open. Changing tab / search / page drops the link.
+  const [params, setParams] = useSearchParams();
+  const linkedMr = params.get('mr');
+  const linkedJob = linkedMr ? params.get('job') : null;
+  const unlink = () => { if (linkedMr) setParams((p) => { const n = new URLSearchParams(p); n.delete('mr'); n.delete('job'); return n; }, { replace: true }); };
 
   const statuses = TABS.find((t) => t.key === tab)!.statuses;
-  const listQ = usePurchaseMrList({ page, page_size: PAGE_SIZE, status: statuses, ...(q ? { search: q } : {}) });
+  const listQ = usePurchaseMrList({ page, page_size: PAGE_SIZE, status: statuses, ...(q ? { search: q } : {}), ...(linkedJob ? { job_id: linkedJob } : {}) });
   const data = listQ.data;
   const rows = data?.rows ?? [];
   const pages = Math.max(1, Math.ceil((data?.total ?? 0) / PAGE_SIZE));
   // Fresh row for the pick, else the pick's snapshot, else the first row (Figma always shows a row open).
-  const selected: PurchaseMrListRow | undefined = (picked && (rows.find((r) => r.id === picked.id) ?? picked)) ?? rows[0];
+  const selected: PurchaseMrListRow | undefined = (picked && (rows.find((r) => r.id === picked.id) ?? picked))
+    ?? (linkedMr ? rows.find((r) => r.id === linkedMr) : undefined) ?? rows[0];
   // A banner describes the last action on one request; it shows only while that request is open.
   const shownBanner = banner && selected && banner.mrId === selected.id ? banner : null;
 
-  const changeTab = (k: TabKey) => { setTab(k); setPage(1); setPicked(null); };
-  const changeSearch = (v: string) => { setSearch(v); setPage(1); setPicked(null); };
-  const changePage = (p: number) => { setPage(p); setPicked(null); };
-  const filtered = tab !== 'all' || !!q;
+  const changeTab = (k: TabKey) => { setTab(k); setPage(1); setPicked(null); unlink(); };
+  const changeSearch = (v: string) => { setSearch(v); setPage(1); setPicked(null); unlink(); };
+  const changePage = (p: number) => { setPage(p); setPicked(null); unlink(); };
+  const filtered = tab !== 'all' || !!q || !!linkedJob;
 
   return (
     <>

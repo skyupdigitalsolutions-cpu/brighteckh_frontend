@@ -10,7 +10,8 @@
 // server pagination (25) + debounced search (SO no., customer name / code, quote no., customer order ref).
 // Deviations: the "PENDING" status is UI wording for "not yet confirmed" (no API enum: the row is in the queue because
 // advance_confirmed_at is null), shown as a neutral Badge. The toolbar count is hidden in the loading / empty states as drawn.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { IconPackage, IconRefresh, IconSearch } from '@tabler/icons-react';
 import { formatPaise, fmtIso } from '../../../lib/format';
 import { useDebouncedValue } from '../../../lib/useDebouncedValue';
@@ -38,6 +39,17 @@ export function AdvancesPage() {
   const q = useOrders({ advance_pending: true, page, page_size: PAGE_SIZE, ...(search ? { search } : {}) });
   const data = q.data;
   const rows = data?.rows ?? [];
+  // Deep link from the "Advance to confirm" alert (051): ?order=<id> opens that order's confirmation drawer once it is listed
+  // (the advance-pending list; a page holds up to PAGE_SIZE rows, so a larger backlog falls back to the list).
+  const [params, setParams] = useSearchParams();
+  const linked = params.get('order');
+  const all = useOrders({ advance_pending: true, page: 1, page_size: 100 }, !!linked);
+  useEffect(() => {
+    if (!linked || !all.data) return;
+    const row = all.data.rows.find((r) => r.id === linked);
+    if (row) setOpen(row);
+    setParams((p) => { const n = new URLSearchParams(p); n.delete('order'); return n; }, { replace: true });
+  }, [linked, all.data, setParams]);
   const total = data?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const showCount = !q.isPending && !q.isError && total > 0;

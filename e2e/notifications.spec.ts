@@ -77,45 +77,92 @@ test('SYSTEM_ADMIN · Settings › Notifications tab renders', async ({ page }) 
   await expect(page.getByRole('button', { name: 'Run reminders now' })).toBeVisible();
 });
 
-// ------------------------------------------------------------------ P4 · nav tab count badges (backend 047)
-// The badge on each pill = `fresh` from GET /notifications/nav-counts (work for THIS role that arrived since the user last
-// opened that tab). Per role: the API only names this role's own tabs; every pill shows exactly its own count (hidden at
-// 0); opening a badged tab clears its badge (POST /notifications/nav-seen). Writes only the demo user's "seen" stamps.
-type NavCountsBody = { unread: number; tabs: { key: string; label: string; pending: number; fresh: number }[] };
+// ------------------------------------------------------------------ P4 · nav badges (backend 047, nested in 051)
+// GET /notifications/nav-counts: `tabs` = one count per sub-tab route (leaf, with its `parent` pill), `groups` = one per pill
+// (sum of its sub-tabs). Each pill shows its group's `fresh` (hidden at 0); opening a badged sub-tab clears it (POST
+// /notifications/nav-seen {leaf}). Writes only the demo user's "seen" stamps.
+type Leaf = { key: string; parent: string; label: string; pending: number; fresh: number };
+type Group = { key: string; pending: number; fresh: number };
+type NavCountsBody = { unread: number; tabs: Leaf[]; groups: Group[] };
 for (const role of ROLES.filter((r) => r !== 'ENGINEER')) {
-  test(`${role} · tab badges show only this role's own pending work and clear when the tab is opened`, async ({ page }) => {
+  test(`${role} · pill badges = sum of this role's sub-tabs; opening a badged sub-tab clears it`, async ({ page }) => {
     const first = page.waitForResponse((r) => r.url().endsWith('/api/notifications/nav-counts') && r.status() === 200);
     await openAs(page, role, homeFor(role as Role));
     const body = await (await first).json() as NavCountsBody;
     const own = new Set(navFor(role as Role).map((i) => i.to));
-    // a key is one of this role's nav tabs, or a sub-tab inside one (e.g. /p/supply/quotes "Quotes to price")
-    const ownOrSub = (k: string) => own.has(k) || [...own].some((to) => to !== '/' && k.startsWith(`${to}/`));
-    for (const t of body.tabs) expect(ownOrSub(t.key), `${t.key} is not one of ${role}'s tabs`).toBe(true);
+    for (const t of body.tabs) {
+      expect(own.has(t.parent), `${t.key} sits under ${t.parent}, not one of ${role}'s pills`).toBe(true);
+      expect(t.key === t.parent || t.key.startsWith(`${t.parent}/`), `${t.key} is not under ${t.parent}`).toBe(true);
+    }
+    for (const g of body.groups) {
+      expect(g.fresh).toBe(body.tabs.filter((t) => t.parent === g.key).reduce((n, t) => n + t.fresh, 0));
+    }
 
     const nav = page.getByRole('navigation', { name: 'Main' });
     await expect(nav).toBeVisible();
     const home = homeFor(role as Role);
     for (const item of navFor(role as Role)) {
-      const t = body.tabs.find((x) => x.key === item.to);
+      const g = body.groups.find((x) => x.key === item.to);
       const pill = nav.getByRole('link', { name: new RegExp(`^${item.label}`) }).first();
-      if (!t || t.fresh === 0 || item.to === home) {
+      if (!g || g.fresh === 0 || item.to === home) {
         if (item.to !== home) await expect(pill.getByTestId(`nav-badge-${item.label}`)).toHaveCount(0);
         continue;
       }
-      await expect(pill.getByTestId(`nav-badge-${item.label}`)).toHaveText(t.fresh > 99 ? '99+' : String(t.fresh));
+      await expect(pill.getByTestId(`nav-badge-${item.label}`)).toHaveText(g.fresh > 99 ? '99+' : String(g.fresh));
     }
 
-    // open the first badged tab: its badge clears
-    const badged = body.tabs.find((t) => t.fresh > 0 && t.key !== home);
-    if (badged) {
-      const item = navFor(role as Role).find((i) => i.to === badged.key)!;
-      const seen = page.waitForResponse((r) => r.url().endsWith('/api/notifications/nav-seen') && r.status() === 201);
-      await nav.getByRole('link', { name: new RegExp(`^${item.label}`) }).first().click();
+    // open the first badged sub-tab (not the home page): its share leaves the pill badge
+    const leaf = body.tabs.find((t) => t.fresh > 0 && t.parent !== home);
+    if (leaf) {
+      const item = navFor(role as Role).find((i) => i.to === leaf.parent)!;
+      const group = body.groups.find((x) => x.key === leaf.parent)!;
+      const seen = page.waitForRequest((r) => r.url().endsWith('/api/notifications/nav-seen') && r.postDataJSON()?.nav_key === leaf.key);
+      await page.goto(leaf.key, { waitUntil: 'domcontentloaded' });
       await seen;
-      await expect(nav.getByTestId(`nav-badge-${item.label}`)).toHaveCount(0);
+      const rest = group.fresh - leaf.fresh;
+      const pillBadge = nav.getByRole('link', { name: new RegExp(`^${item.label}`) }).first().getByTestId(`nav-badge-${item.label}`);
+      if (rest > 0) await expect(pillBadge).toHaveText(rest > 99 ? '99+' : String(rest));
+      else await expect(pillBadge).toHaveCount(0);
     }
   });
 }
+
+// Nested badges, deterministic: the nav-counts response is mocked (no data written), so the numbers are known.
+test('PURCHASE · pill shows the sum of its sub-tabs; each sub-tab shows its own; opening one clears only its share', async ({ page }) => {
+  let ordersSeen = false;
+  await page.route('**/api/notifications/nav-seen', async (r) => {
+    if (r.request().postDataJSON()?.nav_key === '/p/supply/orders') ordersSeen = true;
+    await r.fulfill({ status: 201, json: { nav_key: r.request().postDataJSON()?.nav_key, seen_at: new Date().toISOString() } });
+  });
+  await page.route('**/api/notifications/nav-counts', (r) => r.fulfill({ json: {
+    unread: 0,
+    tabs: [
+      { key: '/p/supply/quotes', parent: '/p/supply', label: 'Enquiries awaiting a quote', pending: 2, fresh: 2 },
+      { key: '/p/supply/orders', parent: '/p/supply', label: 'Orders', pending: 3, fresh: ordersSeen ? 0 : 3 },
+      { key: '/p/returns', parent: '/p/returns', label: 'Customer returns', pending: 1, fresh: 1 },
+      { key: '/p/returns/supplier', parent: '/p/returns', label: 'Supplier returns', pending: 4, fresh: 4 },
+    ],
+    groups: [
+      { key: '/p/supply', pending: 5, fresh: ordersSeen ? 2 : 5 },
+      { key: '/p/returns', pending: 5, fresh: 5 },
+    ],
+  } satisfies NavCountsBody }));
+
+  await openAs(page, 'PURCHASE', '/p/returns/supplier');
+  const nav = page.getByRole('navigation', { name: 'Main' });
+  await expect(nav.getByTestId('nav-badge-Sales & Supply')).toHaveText('5');
+  await expect(nav.getByTestId('nav-badge-Returns')).toHaveText('5');
+  // sub-tabs of Returns: each its own count
+  await expect(page.getByTestId('nav-badge-Customer returns (RMA)')).toHaveText('1');
+  await expect(page.getByTestId('nav-badge-Supplier returns')).toHaveText('4');
+
+  // open Sales & Supply › Orders: Orders is marked seen, Quotes to price keeps its badge, the pill drops to 2
+  await page.goto('/p/supply/orders', { waitUntil: 'domcontentloaded' });
+  await expect(nav.getByTestId('nav-badge-Sales & Supply')).toHaveText('2');
+  await expect(page.getByTestId('nav-badge-Quotes to price')).toHaveText('2');
+  await expect(page.getByTestId('nav-badge-Orders')).toHaveCount(0);
+  expect(ordersSeen).toBe(true);
+});
 
 test('ENGINEER · Alerts tab (with the unread badge) opens the full-screen alert list', async ({ page }) => {
   const errors = await openAs(page, 'ENGINEER', '/jobs');

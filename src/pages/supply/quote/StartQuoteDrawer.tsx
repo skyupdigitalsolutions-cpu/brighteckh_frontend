@@ -2,7 +2,7 @@
 // (POST /sales-quotes {enquiry_id, validity_until, payment_terms?, delivery_terms?, warranty_terms?, tax_terms?,
 // currency_code?}) before PQ1 can price it. Built from the kit drawer + the PQ1 "Revision terms" fields (238:45661).
 // Enquiry picker = RECEIVED enquiries from GET /sales-supply/enquiries?status=RECEIVED&search=.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { IconCheck } from '@tabler/icons-react';
 import { enumLabel } from '../../../lib/format';
@@ -11,16 +11,23 @@ import { supplyApi, useEnquiries, useSupplyMutation, type CreateQuoteBody, type 
 
 const enquirySource: LookupSource<EnquiryRow> = {
   useSearch: (search, enabled) => useEnquiries({ status: ['RECEIVED'], page_size: 25, ...(search ? { search } : {}) }, enabled),
-  useResolve: () => ({ data: {}, isPending: false, isFetching: false, isError: false, error: null, refetch: () => undefined }),
+  // a pre-set enquiry (alert deep link) is resolved from the received-enquiries list (the list API has no ids filter)
+  useResolve: (ids) => {
+    const q = useEnquiries({ status: ['RECEIVED'], page_size: 100 }, ids.length > 0);
+    const data = Object.fromEntries((q.data?.rows ?? []).filter((r) => ids.includes(r.id)).map((r) => [r.id, r]));
+    return { data, isPending: ids.length > 0 && q.isPending, isFetching: q.isFetching, isError: q.isError, error: q.error, refetch: q.refetch };
+  },
   getId: (r) => r.id,
   getLabel: (r) => `${r.enquiry_number} · ${r.customer_name}`,
   getSub: (r) => `${r.line_count} line${r.line_count === 1 ? '' : 's'} · ${enumLabel(r.enquiry_channel)}`,
   noun: 'received enquiries',
 };
 
-export function StartQuoteDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function StartQuoteDrawer({ open, onClose, initialEnquiry }: { open: boolean; onClose: () => void; initialEnquiry?: string | null }) {
   const nav = useNavigate();
-  const [enquiry, setEnquiry] = useState<string | null>(null);
+  const [enquiry, setEnquiry] = useState<string | null>(initialEnquiry ?? null);
+  // opened from an alert deep link: the enquiry is already chosen
+  useEffect(() => { if (open && initialEnquiry) setEnquiry(initialEnquiry); }, [open, initialEnquiry]);
   const [validity, setValidity] = useState('');
   const [payment, setPayment] = useState('');
   const [delivery, setDelivery] = useState('');
