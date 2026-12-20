@@ -39,6 +39,8 @@ export const JOB_TABS = [
   { path: 'authorisation', label: 'Authorisation' },
   { path: 'purchase-order', label: 'Purchase order' },
   { path: 'repair-test', label: 'Repair & test' },
+  // 052: send the unit to an external vendor (service subcontractor) and track it back
+  { path: 'outsourcing', label: 'External vendor' },
 ] as const;
 
 export type JobWorkspaceContext = {

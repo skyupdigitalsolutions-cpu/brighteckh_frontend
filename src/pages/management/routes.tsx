@@ -26,12 +26,14 @@ import { ItemsTab } from '../purchase/stock/ItemsTab';
 import { AssembliesTab } from '../purchase/stock/AssembliesTab';
 import { AssemblyDetail } from '../purchase/stock/AssemblyDetail';
 import { ManagementMasterDataRoutes } from '../masters/routes';
+import { OutsourcedJobsPage } from '../purchase/outsourcing/OutsourcedJobsPage';
 
 export const ManagementDeskRoutes = (
   <>
     <Route path="overview" element={<ManagementOverviewPage />} />
     <Route path="jobs">
       <Route index element={<JobsListPage />} />
+      <Route path="outsourced" element={<OutsourcedJobsPage />} />
       <Route path=":jobId" element={<JobWorkspace />}>
         <Route index element={<Navigate to="overview" replace />} />
         <Route path="overview" element={<JobOverviewTab />} />

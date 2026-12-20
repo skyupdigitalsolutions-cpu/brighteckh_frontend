@@ -8,7 +8,7 @@ type Map<T extends string> = Record<T, Tone>;
 
 const job: Map<S<'JobDetail'>['status']> = {
   JOB_CREATED: 'neutral', AWAITING_ASSIGNMENT: 'neutral', ASSIGNED: 'progress', ACCEPTED: 'progress',
-  INSPECTION: 'progress', ON_HOLD: 'blocked', CANCELLED: 'blocked', CLOSED: 'success',
+  INSPECTION: 'progress', ON_HOLD: 'blocked', CANCELLED: 'blocked', CLOSED: 'success', OUTSOURCED: 'progress',
 };
 const assignment: Map<S<'JobAssignmentsRow'>['response']> = {
   PENDING: 'neutral', ACCEPTED: 'success', DECLINED: 'blocked', REASSIGNED: 'neutral',

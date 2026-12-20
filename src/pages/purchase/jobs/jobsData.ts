@@ -49,6 +49,7 @@ export const STATUS_OPTIONS: { value: JobStatus | 'ALL'; label: string }[] = [
   { value: 'ACCEPTED', label: 'Accepted' },
   { value: 'INSPECTION', label: 'Inspection' },
   { value: 'ON_HOLD', label: 'On hold' },
+  { value: 'OUTSOURCED', label: 'With external vendor' },
   { value: 'CANCELLED', label: 'Cancelled' },
   { value: 'CLOSED', label: 'Closed' },
 ];
@@ -98,4 +99,4 @@ export function formatWaiting(iso: string | null | undefined): string | null {
   return `${Math.floor(h / 24)} d`;
 }
 
-export const OPEN_STATUSES: JobStatus[] = ['JOB_CREATED', 'AWAITING_ASSIGNMENT', 'ASSIGNED', 'ACCEPTED', 'INSPECTION', 'ON_HOLD'];
+export const OPEN_STATUSES: JobStatus[] = ['JOB_CREATED', 'AWAITING_ASSIGNMENT', 'ASSIGNED', 'ACCEPTED', 'INSPECTION', 'ON_HOLD', 'OUTSOURCED'];

@@ -11,7 +11,7 @@
 //   /print/receipt/:receiptId            Payment receipt (BR-08)
 import { Route } from 'react-router-dom';
 import {
-  CreditNotePrint, DispatchChallanPrint, GrnPrint, InvoicePrint, PaymentReceiptPrint, ProductQuotePrint, PurchaseOrderPrint,
+  CreditNotePrint, DispatchChallanPrint, VendorChallanPrint, GrnPrint, InvoicePrint, PaymentReceiptPrint, ProductQuotePrint, PurchaseOrderPrint,
   RepairQuotePrint, SalesChallanPrint,
 } from './PrintPages';
 
@@ -19,6 +19,7 @@ import {
 export const PrintRoutes = (
   <>
     <Route path="dispatch-challan/:batchId" element={<DispatchChallanPrint />} />
+    <Route path="vendor-challan/:id" element={<VendorChallanPrint />} />
     <Route path="sales-challan/:outwardId" element={<SalesChallanPrint />} />
     <Route path="invoice/:invoiceId" element={<InvoicePrint />} />
     <Route path="repair-quote/:quoteId" element={<RepairQuotePrint />} />

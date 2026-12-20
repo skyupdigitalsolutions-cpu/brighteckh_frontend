@@ -87,14 +87,16 @@ export function SuppliersPage() {
           toast({ tone: 'success', title: `${s.supplier_code} saved`, body: 'It is active and can be used on purchase orders.' }); setStatus('ACTIVE'); setOpenId(s.id);
         }} />
       )}
-      <SupplierDetail id={openId} onClose={() => setOpenId(null)} />
+      <SupplierDetail id={openId} onClose={() => setOpenId(null)} canEdit={!!cfg?.can_create_suppliers} />
     </>
   );
 }
 
-function SupplierDetail({ id, onClose }: { id: string | null; onClose: () => void }) {
+function SupplierDetail({ id, onClose, canEdit }: { id: string | null; onClose: () => void; canEdit: boolean }) {
   const q = useSupplier(id);
   const s = q.data;
+  // 052: Purchase marks a supplier as a service subcontractor (an external vendor repair jobs can be sent to). Audited.
+  const sub = useMdMutation((on: boolean) => mdApi.setServiceSubcontractor(id!, on));
   return (
     <Drawer
       open={!!id}
@@ -115,9 +117,19 @@ function SupplierDetail({ id, onClose }: { id: string | null; onClose: () => voi
               ['State', s.state_code ? `${s.state_code}${s.state_name ? ` · ${s.state_name}` : ''}` : null],
               ['PAN', s.pan ? <span className="font-mono">{s.pan}</span> : null], ['Material / service scope', s.material_scope],
               ['Payment terms', s.payment_terms], ['Lead time', s.lead_time_days != null ? `${s.lead_time_days} days` : null],
+              ['Service subcontractor', s.is_service_subcontractor ? 'Yes: repair jobs can be sent to this vendor' : 'No'],
               ['Duplicate review', s.duplicate_review_note],
               ['Added', `${formatDateTime(s.created_at)}${s.created_by_name ? ` by ${s.created_by_name}` : ''}`],
             ]} />
+            {canEdit && s.status === 'ACTIVE' && (
+              <div className="flex flex-col items-start gap-[8px]">
+                <Button kind="secondary" busy={sub.isPending} data-testid="supplier-subcontractor-toggle"
+                  onClick={() => sub.mutate(!s.is_service_subcontractor)}>
+                  {s.is_service_subcontractor ? 'Stop using as an external repair vendor' : 'Mark as service subcontractor'}
+                </Button>
+                <FormErrors error={sub.error} title="The supplier wasn't updated" />
+              </div>
+            )}
           </>
         )}
     </Drawer>
@@ -125,12 +137,12 @@ function SupplierDetail({ id, onClose }: { id: string | null; onClose: () => voi
 }
 
 type Form = Record<'legal_name' | 'display_name' | 'contact_person' | 'mobile' | 'whatsapp' | 'email' | 'address' | 'gstin' | 'state_code'
-  | 'pan' | 'payment_terms' | 'material_scope' | 'lead_time_days' | 'duplicate_review_note' | 'supplier_role', string>;
+  | 'pan' | 'payment_terms' | 'material_scope' | 'lead_time_days' | 'duplicate_review_note' | 'supplier_role' | 'subcontractor', string>;
 
 function SupplierForm({ onClose, onSaved }: { onClose: () => void; onSaved: (s: { id: string; supplier_code: string }) => void }) {
   const [f, setF] = useState<Form>({
     legal_name: '', display_name: '', contact_person: '', mobile: '', whatsapp: '', email: '', address: '', gstin: '', state_code: '',
-    pan: '', payment_terms: '', material_scope: '', lead_time_days: '', duplicate_review_note: '', supplier_role: 'SUPPLIER',
+    pan: '', payment_terms: '', material_scope: '', lead_time_days: '', duplicate_review_note: '', supplier_role: 'SUPPLIER', subcontractor: 'no',
   });
   const [confirmed, setConfirmed] = useState(false);
   const set = (k: keyof Form) => (v: string) => setF((x) => ({ ...x, [k]: v }));
@@ -173,6 +185,7 @@ function SupplierForm({ onClose, onSaved }: { onClose: () => void; onSaved: (s: 
       material_scope: opt(f.material_scope), lead_time_days: f.lead_time_days.trim() ? Number(f.lead_time_days) : undefined,
       ...(gstin ? { gstin } : { state_code: state || undefined }),
       duplicate_review_note: f.duplicate_review_note.trim(),
+      is_service_subcontractor: f.subcontractor === 'yes',
       ...(confirmed ? { confirm_not_duplicate: true } : {}),
     }, { onSuccess: (s) => { onSaved(s); onClose(); } });
   }
@@ -228,6 +241,11 @@ function SupplierForm({ onClose, onSaved }: { onClose: () => void; onSaved: (s: 
         <TextInput label="Material / service scope" value={f.material_scope} maxLength={300} onChange={(e) => set('material_scope')(e.target.value)} />
         <TextInput label="Payment terms" value={f.payment_terms} maxLength={60} onChange={(e) => set('payment_terms')(e.target.value)} />
       </FieldRow>
+      <SelectField label="Service subcontractor" value={f.subcontractor} onChange={(e) => set('subcontractor')(e.target.value)}
+        helper="Yes = Purchase can send repair jobs to this vendor when in-house workload is exceeded">
+        <option value="no">No</option>
+        <option value="yes">Yes: external repair vendor</option>
+      </SelectField>
       <DuplicateReview noun="supplier" matches={dup.matches} checking={dup.checking} confirmed={confirmed} onConfirm={setConfirmed} />
       {req.error('confirm') && <p className="text-[12px] leading-[16px] text-st-blocked-fg">Tick the box to confirm this is a different supplier</p>}
       <TextAreaField label="Duplicate review note" rows={2} value={f.duplicate_review_note} maxLength={1000}

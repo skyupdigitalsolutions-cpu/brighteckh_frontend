@@ -12,6 +12,7 @@ import { lineAmount, qtyUom } from '../pages/sales/quote/api';
 import { usePoDetail } from '../pages/purchase/orders/api';
 import { useGrn } from '../pages/stores/api';
 import { useSupplier } from '../pages/masters/api';
+import { useOutsourcing } from '../pages/purchase/outsourcing/api';
 import { useCreditNote as useSalesReturnCreditNote } from '../pages/returns/api';
 import { PrintableDocument, type DocColumn, type DocParty, type Issuer } from './PrintableDocument';
 import { PrintFrame, mergeQ, useIssuer } from './PrintFrame';
@@ -32,6 +33,49 @@ const gstRate = (l: { cgst_rate?: string | null; sgst_rate?: string | null; igst
   const n = Number(l.igst_rate ?? 0) || Number(l.cgst_rate ?? 0) + Number(l.sgst_rate ?? 0);
   return n ? `${n}%` : '—';
 };
+
+// ------------------------------------------------------------------ 1b. Job-work challan to an external vendor (052)
+export function VendorChallanPrint() {
+  const { id = '' } = useParams();
+  const q = useOutsourcing(id);
+  const o = q.data;
+  return (
+    <PrintFrame title="Delivery challan" q={q} docTitle={o?.challan_number ?? undefined}>
+      {() => {
+        if (!o?.challan_number) return <p className="text-[14px] text-[#5c5c66]">This send-out has not been shipped, so it has no challan yet.</p>;
+        const from = (o.consignor_snapshot ?? {}) as unknown as Party;
+        const to = (o.consignee_snapshot ?? {}) as unknown as Party & { supplier_code?: string; contact_person?: string | null; mobile?: string | null };
+        const lines = (o.lines_snapshot ?? []) as unknown as DcLine[];
+        const issuer: Issuer = { name: from.legal_name ?? '', address: from.address, gstin: from.gstin, state: stateLine(from.state_name, from.state_code)?.replace('State ', '') };
+        const cols: DocColumn<DcLine>[] = [
+          { key: 'n', label: '#', width: '28px', render: (l) => l.line_no },
+          { key: 'job', label: 'Job', mono: true, width: '130px', render: (l) => l.job_number },
+          { key: 'eq', label: 'Equipment', render: (l) => [l.assembly_code, l.assembly_name].filter(Boolean).join(' · ') },
+          { key: 'sn', label: 'Serial no.', render: (l) => l.serial_number ?? '—' },
+          { key: 'q', label: 'Qty', align: 'right', width: '70px', render: (l) => `${l.quantity} ${l.uom}` },
+        ];
+        return (
+          <PrintableDocument issuer={issuer} title="Delivery challan" number={o.challan_number}
+            subtitle="Job work: customer-owned equipment sent to a job worker for repair and return. Not a sale."
+            parties={[issuerParty('From (consignor)', issuer), {
+              label: 'To (job worker)', name: to.name ?? o.vendor_name,
+              lines: [to.supplier_code ? `Supplier ${to.supplier_code}` : null, s(to.address), gstinLine(to.gstin) ?? 'GSTIN not registered',
+                stateLine(to.state_name, to.state_code), [s(to.contact_person), s(to.mobile)].filter(Boolean).join(' · ') || null].filter(Boolean) as string[],
+            }]}
+            meta={[
+              { label: 'Challan no.', value: o.challan_number, mono: true },
+              { label: 'Date', value: formatDate(o.challan_date) },
+              { label: 'Carrier', value: o.carrier_name ?? '—' },
+              { label: 'Carrier ref.', value: o.carrier_reference ?? '—' },
+              { label: 'Expected back', value: formatDate(o.expected_return_date) },
+            ]}
+            columns={cols} rows={lines} rowKey={(l) => String(l.line_no)}
+            signatures={["Job worker's signature and date", `For ${from.legal_name ?? ''}`]} />
+        );
+      }}
+    </PrintFrame>
+  );
+}
 
 // ------------------------------------------------------------------ 1. Delivery challan (job work, BR-08)
 type Party = { legal_name?: string; name?: string; gstin?: string | null; state_code?: string | null; state_name?: string | null; address?: string | null; customer_code?: string };

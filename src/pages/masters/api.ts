@@ -42,12 +42,14 @@ export type Supplier = {
   mobile: string | null; whatsapp: string | null; email: string | null; address?: string | null; material_scope: string | null;
   lead_time_days: number | null; duplicate_review_note?: string | null; status: SupplierStatus; created_at: string;
   created_by_name: string | null; decided_at: string | null; decided_by_name: string | null; decision_note: string | null;
+  /** 052: Purchase can send repair jobs to this supplier as an external vendor. */
+  is_service_subcontractor?: boolean;
 };
 export type SupplierBody = {
   legal_name?: string; display_name?: string | null; supplier_role?: string; gstin?: string; state_code?: string | null; pan?: string | null;
   payment_terms?: string | null; contact_person?: string | null; mobile?: string | null; whatsapp?: string | null; email?: string | null;
   address?: string | null; material_scope?: string | null; lead_time_days?: number | null; duplicate_review_note?: string;
-  confirm_not_duplicate?: boolean; clear_gstin?: boolean;
+  confirm_not_duplicate?: boolean; clear_gstin?: boolean; is_service_subcontractor?: boolean;
 };
 
 export type EquipmentStatus = 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED' | 'INACTIVE';
@@ -138,6 +140,7 @@ export const mdApi = {
     post<Customer>(`/customers/${id}/${approve ? 'approve' : 'reject'}`, approve ? (text ? { note: text } : {}) : { reason: text }),
   supplierDuplicates: (b: Record<string, unknown>) => post<{ matches: DuplicateMatch[] }>('/suppliers/duplicate-check', b),
   createSupplier: (b: SupplierBody) => post<Supplier>('/suppliers', b),
+  setServiceSubcontractor: (id: string, on: boolean) => post<Supplier>(`/suppliers/${id}/service-subcontractor`, { is_service_subcontractor: on }),
   equipmentDuplicates: (name: string) => post<{ matches: DuplicateMatch[] }>('/equipment-models/duplicate-check', { name }),
   createEquipment: (b: { assembly_name: string; repairable: boolean; saleable: boolean; duplicate_review_note: string; confirm_not_duplicate?: boolean }) =>
     post<EquipmentModel>('/equipment-models', b),

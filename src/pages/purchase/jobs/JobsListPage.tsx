@@ -42,6 +42,7 @@ import {
   type JobPriority, type JobStatus, type JobsTab,
 } from './jobsData';
 import { ReassignDrawer } from './ReassignDrawer';
+import { JobsViewTabs } from '../outsourcing/OutsourcedJobsPage';
 
 const PAGE_SIZE = 8; // rows drawn per page in J0
 const GAP = 12;
@@ -95,6 +96,7 @@ export function JobsListPage() {
     <>
       <PageHeader title="Jobs" meta={meta} />
       <PageContent>
+        <JobsViewTabs />
         <TabBar shadow label="Job views">
           {TABS.map((t) => <Tab key={t.key} active={tab === t.key} onClick={() => { setTab(t.key); setPage(1); }} label={t.label} />)}
         </TabBar>

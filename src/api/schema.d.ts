@@ -511,6 +511,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/suppliers/{id}/service-subcontractor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark / unmark a supplier as a service subcontractor (PURCHASE, 052)
+         * @description Only service subcontractors can be picked as the external vendor of a repair job sent out. Audit MDM_SUPPLIER_SUBCONTRACTOR_SET.
+         */
+        post: operations["MasterDataController_setServiceSubcontractor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/equipment-models": {
         parameters: {
             query?: never;
@@ -947,6 +967,160 @@ export interface paths {
         put?: never;
         /** Warranty return: link this NEW job (new JIN) to the job it repeats (R01/R02..., DB-assigned) */
         post: operations["Br02Controller_linkRepeat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/jobs/{id}/outsourcing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The job's send-outs (newest first) + why a new one cannot be planned now */
+        get: operations["OutsourcingController_forJob"];
+        put?: never;
+        /** Plan sending a job to an external vendor (vendor = service subcontractor, reason, expected return date, agreed cost) */
+        post: operations["OutsourcingController_plan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/jobs/{id}/cost": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Job cost: supplier PO cost + external vendor cost, and the provisional margin */
+        get: operations["OutsourcingController_jobCost"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/outsourcings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Outsourced jobs register: status csv, overdue, vendor_id, job_id, search (job, vendor, customer, challan, serial), paging */
+        get: operations["OutsourcingController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/outsourcings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One send-out with the vendor challan snapshots (print payload) */
+        get: operations["OutsourcingController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/outsourcings/{id}/ship": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ship to the vendor: issues the job-work delivery challan (DC series), status SENT, job OUTSOURCED */
+        post: operations["OutsourcingController_ship"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/outsourcings/{id}/in-progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The vendor has started work (SENT -> IN_PROGRESS) */
+        post: operations["OutsourcingController_inProgress"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/outsourcings/{id}/receive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Received back from the vendor: the job returns to its previous status and re-enters the normal flow */
+        post: operations["OutsourcingController_receive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/outsourcings/{id}/vendor-invoice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record the vendor invoice (once, after the ship-out): its amount becomes the external cost of the job */
+        post: operations["OutsourcingController_vendorInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/outsourcings/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel a send-out that has not been shipped (reason) */
+        post: operations["OutsourcingController_cancel"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6552,6 +6726,11 @@ export interface components {
             material_scope?: string;
             lead_time_days?: number;
             /**
+             * @description Service subcontractor: Purchase can send repair jobs to this supplier (052)
+             * @default false
+             */
+            is_service_subcontractor: boolean;
+            /**
              * @description Mandatory since 14 Dec 2026 (client feedback P3): 10-digit Indian mobile
              * @example +91 98450 12345
              */
@@ -6560,6 +6739,10 @@ export interface components {
             legal_name: string;
             duplicate_review_note: string;
             confirm_not_duplicate?: boolean;
+        };
+        SetServiceSubcontractorDto: {
+            /** @description true = Purchase may send repair jobs to this supplier as an external vendor */
+            is_service_subcontractor: boolean;
         };
         NameDuplicateCheckDto: {
             name: string;
@@ -6942,7 +7125,7 @@ export interface components {
             unit_id: string;
             job_number: string;
             /** @enum {string} */
-            status: "JOB_CREATED" | "AWAITING_ASSIGNMENT" | "ASSIGNED" | "ACCEPTED" | "INSPECTION" | "ON_HOLD" | "CANCELLED" | "CLOSED";
+            status: "JOB_CREATED" | "AWAITING_ASSIGNMENT" | "ASSIGNED" | "ACCEPTED" | "INSPECTION" | "ON_HOLD" | "CANCELLED" | "CLOSED" | "OUTSOURCED";
             /** @enum {string} */
             priority: "NORMAL" | "URGENT" | "CRITICAL";
             /** @enum {string} */
@@ -6994,7 +7177,7 @@ export interface components {
             unit_id: string;
             job_number: string;
             /** @enum {string} */
-            status: "JOB_CREATED" | "AWAITING_ASSIGNMENT" | "ASSIGNED" | "ACCEPTED" | "INSPECTION" | "ON_HOLD" | "CANCELLED" | "CLOSED";
+            status: "JOB_CREATED" | "AWAITING_ASSIGNMENT" | "ASSIGNED" | "ACCEPTED" | "INSPECTION" | "ON_HOLD" | "CANCELLED" | "CLOSED" | "OUTSOURCED";
             /** @enum {string} */
             priority: "NORMAL" | "URGENT" | "CRITICAL";
             /** @enum {string} */
@@ -7037,7 +7220,7 @@ export interface components {
             unit_id: string;
             job_number: string;
             /** @enum {string} */
-            status: "JOB_CREATED" | "AWAITING_ASSIGNMENT" | "ASSIGNED" | "ACCEPTED" | "INSPECTION" | "ON_HOLD" | "CANCELLED" | "CLOSED";
+            status: "JOB_CREATED" | "AWAITING_ASSIGNMENT" | "ASSIGNED" | "ACCEPTED" | "INSPECTION" | "ON_HOLD" | "CANCELLED" | "CLOSED" | "OUTSOURCED";
             /** @enum {string} */
             priority: "NORMAL" | "URGENT" | "CRITICAL";
             /** @enum {string} */
@@ -7096,6 +7279,190 @@ export interface components {
             warranty_status: string;
             /** Format: date-time */
             linked_at: string;
+        };
+        CreateOutsourcingDto: {
+            /**
+             * Format: uuid
+             * @description External vendor: an ACTIVE supplier marked as a service subcontractor
+             */
+            vendor_id: string;
+            /** @example In-house workload exceeded: two engineers on leave this week */
+            reason: string;
+            /**
+             * @description Expected return date (YYYY-MM-DD), today or later
+             * @example 2027-01-10
+             */
+            expected_return_date: string;
+            /** @description Agreed external cost in paise (pre-tax) */
+            agreed_cost_paise: number;
+        };
+        OutsourcingDetail: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            job_id: string;
+            job_number: string;
+            job_status: string;
+            customer_name?: string | null;
+            assembly_name?: string | null;
+            serial_number?: string | null;
+            /** Format: uuid */
+            vendor_id: string;
+            vendor_name: string;
+            vendor_code?: string | null;
+            reason: string;
+            /** @example 2027-01-10 */
+            expected_return_date: string;
+            /** @enum {string} */
+            status: "PLANNED" | "SENT" | "IN_PROGRESS" | "RECEIVED_BACK" | "CANCELLED";
+            /** @description At the vendor (sent / in progress) and past the expected return date */
+            overdue: boolean;
+            challan_number?: string | null;
+            challan_date?: string | null;
+            carrier_name?: string | null;
+            carrier_reference?: string | null;
+            created_at: string;
+            created_by_name?: string | null;
+            dispatched_at?: string | null;
+            dispatched_by_name?: string | null;
+            in_progress_at?: string | null;
+            progress_note?: string | null;
+            received_at?: string | null;
+            received_by_name?: string | null;
+            received_condition?: string | null;
+            vendor_return_reference?: string | null;
+            vendor_invoice_number?: string | null;
+            vendor_invoice_date?: string | null;
+            cancelled_at?: string | null;
+            cancel_reason?: string | null;
+            /** @description Paise (PURCHASE only; null for MANAGEMENT) */
+            agreed_cost_paise?: string | null;
+            /** @description Paise (PURCHASE only) */
+            vendor_invoice_amount_paise?: string | null;
+            /** @description Paise: vendor invoice amount when recorded, else the agreed cost, once shipped (PURCHASE only) */
+            external_cost_paise?: string | null;
+            consignor_snapshot?: Record<string, never>;
+            consignee_snapshot?: Record<string, never>;
+            lines_snapshot?: Record<string, never>[] | null;
+            fiscal_year?: string | null;
+        };
+        OutsourcingRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            job_id: string;
+            job_number: string;
+            job_status: string;
+            customer_name?: string | null;
+            assembly_name?: string | null;
+            serial_number?: string | null;
+            /** Format: uuid */
+            vendor_id: string;
+            vendor_name: string;
+            vendor_code?: string | null;
+            reason: string;
+            /** @example 2027-01-10 */
+            expected_return_date: string;
+            /** @enum {string} */
+            status: "PLANNED" | "SENT" | "IN_PROGRESS" | "RECEIVED_BACK" | "CANCELLED";
+            /** @description At the vendor (sent / in progress) and past the expected return date */
+            overdue: boolean;
+            challan_number?: string | null;
+            challan_date?: string | null;
+            carrier_name?: string | null;
+            carrier_reference?: string | null;
+            created_at: string;
+            created_by_name?: string | null;
+            dispatched_at?: string | null;
+            dispatched_by_name?: string | null;
+            in_progress_at?: string | null;
+            progress_note?: string | null;
+            received_at?: string | null;
+            received_by_name?: string | null;
+            received_condition?: string | null;
+            vendor_return_reference?: string | null;
+            vendor_invoice_number?: string | null;
+            vendor_invoice_date?: string | null;
+            cancelled_at?: string | null;
+            cancel_reason?: string | null;
+            /** @description Paise (PURCHASE only; null for MANAGEMENT) */
+            agreed_cost_paise?: string | null;
+            /** @description Paise (PURCHASE only) */
+            vendor_invoice_amount_paise?: string | null;
+            /** @description Paise: vendor invoice amount when recorded, else the agreed cost, once shipped (PURCHASE only) */
+            external_cost_paise?: string | null;
+        };
+        JobOutsourcingState: {
+            /** @description Newest first */
+            rows: components["schemas"]["OutsourcingRow"][];
+            /** @description Why a new send-out cannot be planned now (null = it can) */
+            outsource_blocker?: string | null;
+            money_visible: boolean;
+        };
+        JobCostSummary: {
+            /** Format: uuid */
+            job_id: string;
+            job_number: string;
+            /** @description Current authorised amount before tax (paise) */
+            authorised_value_paise?: string | null;
+            /** @description Live invoice lines before tax (paise) */
+            invoiced_taxable_paise?: string | null;
+            /** @description Quantity x unit price on released job POs (paise) */
+            supplier_po_cost_paise: string;
+            /** @description External vendor cost (paise): vendor invoice amount, else the agreed cost, per shipped send-out */
+            external_vendor_cost_paise: string;
+            /** @description supplier PO cost + external vendor cost (paise) */
+            total_cost_paise: string;
+            /** @description Invoiced (else authorised) value - total cost (paise); null when neither exists */
+            provisional_margin_paise?: string | null;
+            /** @enum {string} */
+            margin_basis: "INVOICED" | "AUTHORISED" | "NONE";
+            formula: string;
+        };
+        OutsourcingCounts: {
+            PLANNED: number;
+            SENT: number;
+            IN_PROGRESS: number;
+            RECEIVED_BACK: number;
+            CANCELLED: number;
+            /** @description At the vendor past the expected return date */
+            OVERDUE: number;
+        };
+        OutsourcingPage: {
+            rows: components["schemas"]["OutsourcingRow"][];
+            total: number;
+            page: number;
+            page_size: number;
+            /** @description Over company + search only */
+            counts_by_status: components["schemas"]["OutsourcingCounts"];
+            /** @description false = the caller sees no money (MANAGEMENT) */
+            money_visible: boolean;
+        };
+        ShipOutsourcingDto: {
+            /** @example Own vehicle / courier name */
+            carrier_name: string;
+            /** @description Vehicle no. / AWB / LR */
+            carrier_reference?: string;
+        };
+        OutsourcingProgressDto: {
+            /** @description What the vendor said (e.g. diagnosed, parts on order) */
+            note?: string;
+        };
+        ReceiveOutsourcingDto: {
+            /** @example Received repaired, vendor test report attached to the vendor DC */
+            condition: string;
+            /** @description Vendor's return challan / reference */
+            vendor_return_reference?: string;
+        };
+        VendorInvoiceDto: {
+            invoice_number: string;
+            /** @example 2027-01-12 */
+            invoice_date: string;
+            /** @description Invoice amount in paise (pre-tax): becomes the external cost of the job */
+            amount_paise: number;
+        };
+        CancelOutsourcingDto: {
+            reason: string;
         };
         CustodyAckDto: {
             condition_note?: string;
@@ -15523,7 +15890,7 @@ export interface components {
             unit_id: string;
             job_number: string;
             /** @enum {string} */
-            status: "JOB_CREATED" | "AWAITING_ASSIGNMENT" | "ASSIGNED" | "ACCEPTED" | "INSPECTION" | "ON_HOLD" | "CANCELLED" | "CLOSED";
+            status: "JOB_CREATED" | "AWAITING_ASSIGNMENT" | "ASSIGNED" | "ACCEPTED" | "INSPECTION" | "ON_HOLD" | "CANCELLED" | "CLOSED" | "OUTSOURCED";
             /** @enum {string} */
             priority: "NORMAL" | "URGENT" | "CRITICAL";
             /** @enum {string} */
@@ -19547,6 +19914,8 @@ export interface operations {
                 search?: string;
                 /** @description One or more of DRAFT, PENDING, ACTIVE, SUSPENDED */
                 status?: "DRAFT" | "PENDING" | "ACTIVE" | "SUSPENDED";
+                /** @description true = only service subcontractors (external repair vendors), false = only the others */
+                service_subcontractor?: boolean;
             };
             header?: never;
             path?: never;
@@ -19754,6 +20123,67 @@ export interface operations {
                 };
             };
             /** @description Requires role: SALES | PURCHASE | FINANCE | MANAGEMENT | SYSTEM_ADMIN | STORES_QUALITY */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    MasterDataController_setServiceSubcontractor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetServiceSubcontractorDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -21027,7 +21457,7 @@ export interface operations {
         parameters: {
             query?: {
                 /** @description Only jobs in this service_jobs.status (default: all) */
-                status?: "JOB_CREATED" | "AWAITING_ASSIGNMENT" | "ASSIGNED" | "ACCEPTED" | "INSPECTION" | "ON_HOLD" | "CANCELLED" | "CLOSED";
+                status?: "JOB_CREATED" | "AWAITING_ASSIGNMENT" | "ASSIGNED" | "ACCEPTED" | "INSPECTION" | "ON_HOLD" | "CANCELLED" | "CLOSED" | "OUTSOURCED";
             };
             header?: never;
             path?: never;
@@ -21447,6 +21877,609 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JobRepeatLinksRow"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    OutsourcingController_forJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOutsourcingState"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE | MANAGEMENT */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    OutsourcingController_plan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateOutsourcingDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutsourcingDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    OutsourcingController_jobCost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobCostSummary"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    OutsourcingController_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+                /** @description Case-insensitive substring match (see each endpoint for the fields searched) */
+                search?: string;
+                /** @description csv of PLANNED, SENT, IN_PROGRESS, RECEIVED_BACK, CANCELLED */
+                status?: "PLANNED" | "SENT" | "IN_PROGRESS" | "RECEIVED_BACK" | "CANCELLED";
+                /** @description true = at the vendor past the expected return date */
+                overdue?: boolean;
+                vendor_id?: string;
+                job_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutsourcingPage"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE | MANAGEMENT */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    OutsourcingController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutsourcingDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE | MANAGEMENT */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    OutsourcingController_ship: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShipOutsourcingDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutsourcingDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    OutsourcingController_inProgress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OutsourcingProgressDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutsourcingDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    OutsourcingController_receive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReceiveOutsourcingDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutsourcingDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    OutsourcingController_vendorInvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VendorInvoiceDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutsourcingDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    OutsourcingController_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelOutsourcingDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutsourcingDetail"];
                 };
             };
             /** @description Validation or business-rule failure (including a malformed :id) */
@@ -37092,8 +38125,8 @@ export interface operations {
                 page_size?: number;
                 /** @description Case-insensitive substring match (see each endpoint for the fields searched) */
                 search?: string;
-                /** @description service_jobs.status. One or more of: JOB_CREATED, AWAITING_ASSIGNMENT, ASSIGNED, ACCEPTED, INSPECTION, ON_HOLD, CANCELLED, CLOSED (comma-separated). Omitted = all. */
-                status?: "JOB_CREATED" | "AWAITING_ASSIGNMENT" | "ASSIGNED" | "ACCEPTED" | "INSPECTION" | "ON_HOLD" | "CANCELLED" | "CLOSED";
+                /** @description service_jobs.status. One or more of: JOB_CREATED, AWAITING_ASSIGNMENT, ASSIGNED, ACCEPTED, INSPECTION, ON_HOLD, CANCELLED, CLOSED, OUTSOURCED (comma-separated). Omitted = all. */
+                status?: "JOB_CREATED" | "AWAITING_ASSIGNMENT" | "ASSIGNED" | "ACCEPTED" | "INSPECTION" | "ON_HOLD" | "CANCELLED" | "CLOSED" | "OUTSOURCED";
                 /** @description service_jobs.priority. One or more of: NORMAL, URGENT, CRITICAL (comma-separated). Omitted = all. */
                 priority?: "NORMAL" | "URGENT" | "CRITICAL";
                 /** @description Current engineer (employees.id), or the literal `unassigned` for jobs with no current assignment */
