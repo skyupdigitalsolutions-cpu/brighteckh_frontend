@@ -37,7 +37,7 @@ export type OutsourcingDetail = Outsourcing & {
 export type OutsourcingPage = Page<Outsourcing> & {
   counts_by_status: Record<OutsourceStatus | 'OVERDUE', number>; money_visible: boolean;
 };
-export type JobOutsourcing = { rows: Outsourcing[]; outsource_blocker: string | null; money_visible: boolean };
+export type JobOutsourcing = { rows: Outsourcing[]; outsource_blocker: string | null; money_visible: boolean; authorised: boolean };
 export type JobCost = {
   job_id: string; job_number: string; authorised_value_paise: string | null; invoiced_taxable_paise: string | null;
   supplier_po_cost_paise: string; external_vendor_cost_paise: string; total_cost_paise: string; provisional_margin_paise: string | null;

@@ -7398,6 +7398,8 @@ export interface components {
             /** @description Why a new send-out cannot be planned now (null = it can) */
             outsource_blocker?: string | null;
             money_visible: boolean;
+            /** @description The job's current customer authorisation is AUTHORISED (the UI shows "Send to external vendor" only then) */
+            authorised: boolean;
         };
         JobCostSummary: {
             /** Format: uuid */

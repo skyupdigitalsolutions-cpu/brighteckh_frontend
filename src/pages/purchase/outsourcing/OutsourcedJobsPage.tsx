@@ -1,20 +1,21 @@
-// "Outsourced" sub-tab of Jobs (/p/jobs/outsourced; Management read-only at /mg/jobs/outsourced) — backend 052.
+// Purchase top-nav pill "Outsourced" (/p/outsourced, next to Dispatch) — backend 052; Management read-only at
+// /mg/jobs/outsourced (a sub-tab of its Jobs pill, no money).
 // Every job sent to an external vendor with its stage (to ship · sent · in progress · received back · cancelled), overdue flag,
-// vendor, challan and (Purchase only) the agreed / invoiced external cost. A row opens the job's "External vendor" tab
-// (Management: the job's read-only overview). The sub-tab badge = to ship + at the vendor + vendor invoice to record.
+// vendor, challan and (Purchase only) the agreed / invoiced external cost. Purchase: each row offers its next step (Ship to
+// vendor · Received back · Record invoice) and opens a drawer with every step (?id=<send-out> deep-links it). The pill badge =
+// send-outs to ship + at the vendor + vendor invoice to record (GET /notifications/nav-counts leaf /p/outsourced).
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { IconTruckDelivery } from '@tabler/icons-react';
 import {
-  EmptyState, ErrorState, PageContent, PageHeader, Pagination, SearchField, SkeletonRows, StateCard, TD, TH, THead, TR, Tab, TabBar,
+  EmptyState, ErrorState, PageContent, PageHeader, Pagination, PillButton, SearchField, SkeletonRows, StateCard, TD, TH, THead, TR, Tab, TabBar,
   TabLink, TableCard, ToolbarCard, errorBody,
 } from '../../../ui/desktop';
 import { useMe } from '../../../auth/AuthProvider';
-import { deskBase } from '../../../auth/access';
 import { formatDate, formatPaise } from '../../../lib/format';
 import { useDebouncedValue } from '../../../lib/useDebouncedValue';
-import { OUTSOURCE_LABEL, useOutsourcings, type OutsourceStatus } from './api';
-import { OutsourceBadge } from './OutsourcingTab';
+import { OUTSOURCE_LABEL, useOutsourcings, type Outsourcing, type OutsourceStatus } from './api';
+import { OutsourceBadge, OutsourcingDetailDrawer, StepDrawer, nextStep, type Step } from './JobOutsourcing';
 
 type View = 'OPEN' | OutsourceStatus | 'OVERDUE' | 'ALL';
 const VIEWS: { key: View; label: string }[] = [
@@ -25,24 +26,28 @@ const VIEWS: { key: View; label: string }[] = [
 const PAGE_SIZE = 20;
 const GAP = 12;
 
-/** Jobs page view switch: "All jobs" (the J0 list) · "Outsourced". */
+/** Management Jobs pill: "All jobs" · "Outsourced" (Purchase has its own Outsourced pill instead). */
 export function JobsViewTabs() {
-  const base = deskBase(useMe().role);
+  if (useMe().role !== 'MANAGEMENT') return null;
   return (
     <TabBar shadow label="Jobs sections">
-      <TabLink to={`${base}/jobs`} end label="All jobs" />
-      <TabLink to={`${base}/jobs/outsourced`} label="Outsourced" />
+      <TabLink to="/mg/jobs" end label="All jobs" />
+      <TabLink to="/mg/jobs/outsourced" label="Outsourced" />
     </TabBar>
   );
 }
 
 export function OutsourcedJobsPage() {
   const me = useMe();
-  const base = deskBase(me.role);
+  const purchase = me.role === 'PURCHASE';
   const nav = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const openId = params.get('id');
+  const setOpen = (id: string | null) => setParams((p) => { const n = new URLSearchParams(p); if (id) n.set('id', id); else n.delete('id'); return n; }, { replace: true });
   const [view, setView] = useState<View>('OPEN');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
+  const [quick, setQuick] = useState<{ row: Outsourcing; step: Step } | null>(null);
   const q = useDebouncedValue(search.trim());
   const status = view === 'OPEN' ? 'PLANNED,SENT,IN_PROGRESS' : view === 'ALL' || view === 'OVERDUE' ? undefined : view;
   const list = useOutsourcings({ page, page_size: PAGE_SIZE, ...(status ? { status } : {}), ...(view === 'OVERDUE' ? { overdue: true } : {}), ...(q ? { search: q } : {}) });
@@ -50,12 +55,12 @@ export function OutsourcedJobsPage() {
   const counts = d?.counts_by_status;
   const countOf = (k: View) => !counts ? null : k === 'OPEN' ? counts.PLANNED + counts.SENT + counts.IN_PROGRESS
     : k === 'ALL' ? counts.PLANNED + counts.SENT + counts.IN_PROGRESS + counts.RECEIVED_BACK + counts.CANCELLED : counts[k];
-  const money = d?.money_visible ?? me.role === 'PURCHASE';
+  const money = d?.money_visible ?? purchase;
   const pages = Math.max(1, Math.ceil((d?.total ?? 0) / PAGE_SIZE));
 
   return (
     <>
-      <PageHeader title="Jobs" meta={me.role === 'PURCHASE' ? 'Sent to external vendors' : 'Sent to external vendors · view only'} />
+      <PageHeader title={purchase ? 'Outsourced' : 'Jobs'} meta={purchase ? 'Jobs sent to external vendors when in-house workload is exceeded' : 'Sent to external vendors · view only'} />
       <PageContent>
         <JobsViewTabs />
         <TabBar label="Outsourced stage">
@@ -75,28 +80,42 @@ export function OutsourcedJobsPage() {
           ) : (
             <>
               <THead gap={GAP}>
-                <TH w={140}>Job</TH><TH grow>Customer · equipment</TH><TH w={200}>Vendor</TH><TH w={170}>Stage</TH>
-                <TH w={120}>Expected back</TH><TH w={170}>Challan</TH>{money && <TH w={120} align="right">External cost</TH>}
+                <TH w={140}>Job</TH><TH grow>Customer · equipment</TH><TH w={190}>Vendor</TH><TH w={170}>Stage</TH>
+                <TH w={110}>Expected back</TH><TH w={170}>Challan</TH>{money && <TH w={110} align="right">External cost</TH>}
+                {purchase && <TH w={150} align="right">Next step</TH>}
               </THead>
               {list.isPending ? <SkeletonRows rows={6} /> : d && d.rows.length === 0 ? (
                 <EmptyState icon={IconTruckDelivery} title="No outsourced jobs here"
-                  body={me.role === 'PURCHASE' ? 'Send a job from its "External vendor" tab when in-house workload is exceeded.' : 'Jobs Purchase sends to external vendors appear here.'} />
-              ) : d?.rows.map((r) => (
-                <TR key={r.id} gap={GAP} onClick={() => nav(me.role === 'PURCHASE' ? `${base}/jobs/${r.job_id}/outsourcing` : `${base}/jobs/${r.job_id}/overview`)}>
-                  <TD w={140} kind="id">{r.job_number}</TD>
-                  <TD grow kind="text">{[r.customer_name, r.assembly_name, r.serial_number].filter(Boolean).join(' · ')}</TD>
-                  <TD w={200} kind="text">{r.vendor_name}</TD>
-                  <TD w={170}><OutsourceBadge row={r} /></TD>
-                  <TD w={120} kind="small">{formatDate(r.expected_return_date)}</TD>
-                  <TD w={170} kind="id">{r.challan_number ?? '—'}</TD>
-                  {money && <TD w={120} kind="number" align="right">{formatPaise(r.external_cost_paise ?? r.agreed_cost_paise)}</TD>}
-                </TR>
-              ))}
+                  body={purchase ? 'Send an authorised job from its page ("Send to external vendor") when in-house workload is exceeded.' : 'Jobs Purchase sends to external vendors appear here.'} />
+              ) : d?.rows.map((r) => {
+                const next = purchase ? nextStep(r) : null;
+                return (
+                  <TR key={r.id} gap={GAP} selected={openId === r.id} onClick={() => (purchase ? setOpen(r.id) : nav(`/mg/jobs/${r.job_id}/overview`))}>
+                    <TD w={140} kind="id">{r.job_number}</TD>
+                    <TD grow kind="text">{[r.customer_name, r.assembly_name, r.serial_number].filter(Boolean).join(' · ')}</TD>
+                    <TD w={190} kind="text">{r.vendor_name}</TD>
+                    <TD w={170}><OutsourceBadge row={r} /></TD>
+                    <TD w={110} kind="small">{formatDate(r.expected_return_date)}</TD>
+                    <TD w={170} kind="id">{r.challan_number ?? '—'}</TD>
+                    {money && <TD w={110} kind="number" align="right">{formatPaise(r.external_cost_paise ?? r.agreed_cost_paise)}</TD>}
+                    {purchase && (
+                      <TD w={150} align="right">
+                        {next && (
+                          <PillButton data-testid={`outsourced-next-${next.step}`}
+                            onClick={(e) => { e.stopPropagation(); setQuick({ row: r, step: next.step }); }}>{next.label}</PillButton>
+                        )}
+                      </TD>
+                    )}
+                  </TR>
+                );
+              })}
               <Pagination page={page} pages={pages} onChange={setPage} className="mt-auto pt-[16px]" />
             </>
           )}
         </TableCard>
       </PageContent>
+      {purchase && <OutsourcingDetailDrawer id={openId} onClose={() => setOpen(null)} />}
+      {quick && <StepDrawer step={quick.step} row={quick.row} jobId={quick.row.job_id} jobNumber={quick.row.job_number} onClose={() => setQuick(null)} />}
     </>
   );
 }

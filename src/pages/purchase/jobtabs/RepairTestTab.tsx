@@ -31,6 +31,7 @@ import { Ic, cx } from '../../../ui/desktop/Icon';
 import { formatDayTime, formatDuration, formatQty, formatTime } from '../../../lib/format';
 import { toneOf } from '../../../lib/tones';
 import { CompactField, TabCard, TabSkeleton } from './ui';
+import { JobOutsourcingCard } from '../outsourcing/JobOutsourcing';
 import {
   useDispatchRelease, useIssueMaterial, useJobReservations, useRepairStatus, useReviewTestFailures, useVerifyReturn,
   type RepairStatus,
@@ -62,6 +63,7 @@ export function RepairTestTab() {
   return (
     <div className="flex min-h-[738px] w-full flex-1 items-stretch gap-[16px]">
       <div className="flex min-w-px flex-1 flex-col gap-[16px]">
+        <JobOutsourcingCard />
         <MaterialCard s={s} isPurchase={isPurchase} />
         <TestsCard s={s} />
       </div>

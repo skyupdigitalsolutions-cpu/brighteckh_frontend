@@ -44,6 +44,8 @@ const NAV: Record<Role, NavItem[]> = {
     { to: '/p/stock', label: 'Stock', built: true },
     // BR-08 dispatch + BR-09 warranty cases (kit build, 9 Dec 2026).
     { to: '/p/dispatch', label: 'Dispatch', built: true },
+    // 052: jobs sent to external vendors (register + ship / receive back / vendor invoice); badge = leaf /p/outsourced.
+    { to: '/p/outsourced', label: 'Outsourced', built: true },
     { to: '/p/warranty', label: 'Warranty', built: true },
     // BR-12 customer returns (RMA) + BR-13 supplier returns: one "Returns" pill with sub-tabs Customer returns (RMA) ·
     // Supplier returns (src/pages/returns, src/pages/supplier-returns; no Figma frames — kit build).

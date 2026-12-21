@@ -19,7 +19,7 @@ import { OverviewRoutes } from './pages/purchase/overview/routes';
 import { InwardRegisterRoutes } from './pages/purchase/inward/register/routes';
 import { JinDetailRoutes } from './pages/purchase/inward/detail/routes';
 import { JobsListRoutes } from './pages/purchase/jobs/routes';
-import { OutsourcingTab } from './pages/purchase/outsourcing/OutsourcingTab';
+import { OutsourcedJobsPage } from './pages/purchase/outsourcing/OutsourcedJobsPage';
 import { RequestsRoutes } from './pages/purchase/requests/routes';
 import { OrdersRoutes } from './pages/purchase/orders/routes';
 import { StockRoutes } from './pages/purchase/stock/routes';
@@ -146,7 +146,8 @@ export function App() {
                   <Route path="authorisation" element={<AuthorisationTab />} />
                   <Route path="purchase-order" element={<PurchaseOrderTab />} />
                   <Route path="repair-test" element={<RepairTestTab />} />
-                  <Route path="outsourcing" element={<OutsourcingTab />} />
+                  {/* 052 alert links: the job's send-out lives on the Repair & test tab */}
+                  <Route path="outsourcing" element={<Navigate to="../repair-test" replace />} />
                 </Route>
                 <Route path="requests">{RequestsRoutes}</Route>
                 <Route path="orders">{OrdersRoutes}</Route>
@@ -159,6 +160,8 @@ export function App() {
                 </Route>
                 {/* BR-08 dispatch + BR-09 warranty cases (kit build). */}
                 {PurchaseDispatchRoutes}
+                {/* 052: jobs sent to external vendors (own top-nav pill, next to Dispatch) */}
+                <Route path="outsourced" element={<OutsourcedJobsPage />} />
                 {PurchaseWarrantyRoutes}
                 <Route path="sourcing">{SourcingRoutes}</Route>
                 <Route path="rfqs">{RfqRoutes}</Route>

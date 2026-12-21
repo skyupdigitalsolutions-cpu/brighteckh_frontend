@@ -2,12 +2,12 @@
 // The job workspace "overview" tab is exported separately: JobOverviewTab (./JobOverviewTab).
 import { Route } from 'react-router-dom';
 import { JobsListPage } from './JobsListPage';
-import { OutsourcedJobsPage } from '../outsourcing/OutsourcedJobsPage';
+import { Navigate } from 'react-router-dom';
 
-// "outsourced" = jobs sent to external vendors (052); static, so it wins over /p/jobs/:jobId.
+// /p/jobs/outsourced moved to its own top-nav pill /p/outsourced (21 Dec 2026); the old path redirects.
 export const JobsListRoutes = (
   <>
     <Route index element={<JobsListPage />} />
-    <Route path="outsourced" element={<OutsourcedJobsPage />} />
+    <Route path="outsourced" element={<Navigate to="/p/outsourced" replace />} />
   </>
 );

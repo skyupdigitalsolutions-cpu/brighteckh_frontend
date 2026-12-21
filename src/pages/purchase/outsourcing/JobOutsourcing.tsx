@@ -1,22 +1,25 @@
-// Job workspace tab "External vendor" (/p/jobs/:jobId/outsourcing) — backend migration 052 (no Figma frame; kit build).
-// When in-house workload is exceeded Purchase sends the unit to an external vendor (a supplier marked as a service
-// subcontractor): plan (vendor, reason, expected return date, agreed cost) -> ship (job-work delivery challan on the DC
-// series; the job becomes OUTSOURCED) -> vendor started -> received back (the job returns to its previous status: the
-// engineer reports, tests and hands off as usual). The vendor invoice can be recorded any time after the ship-out; its amount
-// replaces the agreed cost in the job cost. The bell alerts link here; the "Outsourced" sub-tab under Jobs counts the work.
+// "Send to external vendor" (backend migration 052), placed where the product owner asked (21 Dec 2026):
+// - Job page header: <SendToVendorAction> (Purchase, once the job's customer authorisation is AUTHORISED; while a send-out is
+//   live it becomes a link to it on the Outsourced pill).
+// - Repair & test tab: <JobOutsourcingCard> (the job's send-out with its next steps + the job cost; plan button when allowed).
+// - Purchase top-nav pill "Outsourced" (/p/outsourced, next to Dispatch): the register (OutsourcedJobsPage) whose rows open
+//   <OutsourcingDetailDrawer> with every step.
+// Steps run through <StepDrawer>: plan (vendor, reason, expected return date, agreed cost) -> ship (job-work delivery challan on
+// the DC series; job OUTSOURCED) -> vendor started -> received back (job returns to its previous status: the engineer reports,
+// tests and hands off as usual) · vendor invoice (any time after ship; replaces the agreed cost) · cancel (before ship only).
 import { useState, type ReactNode } from 'react';
-import { IconPrinter, IconTruckDelivery } from '@tabler/icons-react';
+import { IconExternalLink, IconPrinter, IconTruckDelivery } from '@tabler/icons-react';
 import {
-  Badge, Button, ButtonLink, DateField, Drawer, EmptyState, ErrorState, FormErrors, Ic, InlineAlert, LookupPicker, StateCard,
+  Badge, Button, ButtonLink, DateField, Drawer, ErrorState, FormErrors, Ic, InlineAlert, LookupPicker, SkeletonRows,
   TextAreaField, TextInput, errorBody, useRequired,
 } from '../../../ui/desktop';
 import { useMe } from '../../../auth/AuthProvider';
 import { formatDate, formatDayTime, formatPaise } from '../../../lib/format';
 import { printHref } from '../../../print/href';
 import { useJobWorkspace } from '../job/JobWorkspace';
-import { Fact, H3, TabCard, TabSkeleton } from '../jobtabs/ui';
+import { Fact, H3, TabCard } from '../jobtabs/ui';
 import {
-  OUTSOURCE_LABEL, rupeesToPaise, subcontractorSource, todayIso, useJobCost, useJobOutsourcing, useOutsourceAction,
+  OUTSOURCE_LABEL, rupeesToPaise, subcontractorSource, todayIso, useJobCost, useJobOutsourcing, useOutsourceAction, useOutsourcing,
   type Outsourcing, type OutsourceAction, type OutsourceStatus,
 } from './api';
 
@@ -32,74 +35,124 @@ export function OutsourceBadge({ row }: { row: Pick<Outsourcing, 'status' | 'ove
   );
 }
 
-type Step = 'plan' | 'ship' | 'in-progress' | 'receive' | 'vendor-invoice' | 'cancel';
+export type Step = 'plan' | 'ship' | 'in-progress' | 'receive' | 'vendor-invoice' | 'cancel';
+const LIVE: OutsourceStatus[] = ['PLANNED', 'SENT', 'IN_PROGRESS'];
+export const outsourcedHref = (id: string) => `/p/outsourced?id=${id}`;
 
-export function OutsourcingTab() {
-  const { job } = useJobWorkspace();
-  const me = useMe();
-  const purchase = me.role === 'PURCHASE';
-  const q = useJobOutsourcing(job.id);
-  const cost = useJobCost(job.id, purchase);
-  const [step, setStep] = useState<Step | null>(null);
+/** The next step the register offers on a row (Ship · Received back · Record invoice), or null. */
+export function nextStep(r: Outsourcing): { step: Step; label: string } | null {
+  if (r.status === 'PLANNED') return { step: 'ship', label: 'Ship to vendor' };
+  if (r.status === 'SENT' || r.status === 'IN_PROGRESS') return { step: 'receive', label: 'Received back' };
+  if (r.status === 'RECEIVED_BACK' && !r.vendor_invoice_number) return { step: 'vendor-invoice', label: 'Record invoice' };
+  return null;
+}
 
-  if (q.isPending) return <TabSkeleton />;
-  if (q.isError) {
-    return <StateCard><ErrorState title="Couldn't load the external-vendor record" body={errorBody(q.error)} onRetry={() => q.refetch()} retrying={q.isFetching} /></StateCard>;
+/** Job page header action (Purchase): "Send to external vendor" once the job is authorised; a link while a send-out is live. */
+export function SendToVendorAction({ jobId, jobNumber }: { jobId: string; jobNumber: string }) {
+  const q = useJobOutsourcing(jobId);
+  const [open, setOpen] = useState(false);
+  if (!q.data) return null;
+  const live = q.data.rows.find((r) => LIVE.includes(r.status));
+  if (live) {
+    return (
+      <ButtonLink kind="secondary" to={outsourcedHref(live.id)} icon={<Ic icon={IconTruckDelivery} size={18} />} data-testid="job-outsourced-link">
+        External vendor · {OUTSOURCE_LABEL[live.status]}
+      </ButtonLink>
+    );
   }
-  const { rows, outsource_blocker: blocker, money_visible: money } = q.data;
-  const live = rows.find((r) => r.status !== 'CANCELLED' && !(r.status === 'RECEIVED_BACK' && r.vendor_invoice_number));
-  const current = live ?? rows[0];
-  const history = rows.filter((r) => r !== current);
-
+  if (!q.data.authorised || q.data.outsource_blocker) return null;
   return (
-    <div className="flex w-full items-start gap-[20px]">
-      <div className="flex min-w-0 flex-1 flex-col gap-[20px]">
-        {!current ? (
-          <TabCard>
-            <EmptyState icon={IconTruckDelivery} title="Not sent to an external vendor"
-              body={blocker ?? 'When in-house workload is exceeded, send this unit to a service subcontractor. It comes back into the normal repair → test → dispatch flow.'}
-              action={purchase && !blocker ? <Button kind="primary" data-testid="outsource-plan" onClick={() => setStep('plan')}>Send to external vendor</Button> : undefined} />
-          </TabCard>
-        ) : (
-          <SendOutCard row={current} money={money} purchase={purchase} onStep={setStep} />
-        )}
-        {current && !live && purchase && !blocker && (
-          <Button kind="secondary" className="self-start" data-testid="outsource-plan" onClick={() => setStep('plan')}>Send to an external vendor again</Button>
-        )}
-        {history.length > 0 && (
-          <TabCard>
-            <H3>Earlier send-outs</H3>
-            <ul className="flex w-full flex-col gap-[8px]">
-              {history.map((h) => (
-                <li key={h.id} className="flex items-center gap-[12px] text-[14px] leading-[20px]">
-                  <OutsourceBadge row={h} />
-                  <span className="min-w-0 flex-1 truncate">{h.vendor_name}{h.challan_number ? ` · ${h.challan_number}` : ''}</span>
-                  <span className="text-fg-2">{formatDate(h.created_at)}</span>
-                </li>
-              ))}
-            </ul>
-          </TabCard>
-        )}
-      </div>
-      {purchase && (
-        <TabCard width={400}>
-          <H3>Job cost</H3>
-          {cost.isPending ? <p className="text-[14px] text-fg-2">Loading…</p>
-            : cost.isError ? <FormErrors error={cost.error} title="Couldn't load the job cost" />
-              : (
-                <div className="flex w-full flex-col gap-[10px]" data-testid="job-cost">
-                  <Line label="Supplier POs" value={formatPaise(cost.data.supplier_po_cost_paise)} />
-                  <Line label="External vendor" value={formatPaise(cost.data.external_vendor_cost_paise)} />
-                  <Line label="Total cost" value={formatPaise(cost.data.total_cost_paise)} strong />
-                  <Line label={cost.data.margin_basis === 'INVOICED' ? 'Invoiced (before tax)' : 'Authorised (before tax)'}
-                    value={formatPaise(cost.data.invoiced_taxable_paise ?? cost.data.authorised_value_paise)} />
-                  <Line label="Provisional margin" value={formatPaise(cost.data.provisional_margin_paise)} strong />
-                  <p className="text-[12px] leading-[16px] text-fg-2">{cost.data.formula}</p>
-                </div>
-              )}
-        </TabCard>
+    <>
+      <Button kind="secondary" icon={<Ic icon={IconTruckDelivery} size={18} />} data-testid="job-send-to-vendor" onClick={() => setOpen(true)}>
+        Send to external vendor
+      </Button>
+      <StepDrawer step={open ? 'plan' : null} jobId={jobId} jobNumber={jobNumber} onClose={() => setOpen(false)} />
+    </>
+  );
+}
+
+/** Repair & test tab card: the job's send-out (live, or the latest one) with its steps, the plan button, the job cost. */
+export function JobOutsourcingCard() {
+  const { job } = useJobWorkspace();
+  const purchase = useMe().role === 'PURCHASE';
+  const q = useJobOutsourcing(job.id);
+  const [step, setStep] = useState<Step | null>(null);
+  if (!q.data) return null;
+  const { rows, outsource_blocker: blocker, money_visible: money, authorised } = q.data;
+  const current = rows.find((r) => r.status !== 'CANCELLED');
+  const canPlan = purchase && authorised && !blocker;
+  if (!current && !canPlan) return null;
+  return (
+    <TabCard className="shrink-0">
+      {current ? (
+        <SendOutView row={current} money={money} purchase={purchase} onStep={setStep} heading />
+      ) : (
+        <div className="flex w-full items-center gap-[12px]">
+          <div className="flex min-w-0 flex-1 flex-col gap-[2px]">
+            <H3>External vendor</H3>
+            <p className="text-[14px] leading-[20px] text-fg-2">In-house workload exceeded? Send this unit to a service subcontractor. It comes back into the normal repair, test and dispatch flow.</p>
+          </div>
+          <Button kind="secondary" icon={<Ic icon={IconTruckDelivery} size={18} />} data-testid="repair-send-to-vendor" onClick={() => setStep('plan')}>Send to external vendor</Button>
+        </div>
       )}
-      <StepDrawer step={step} row={current} jobId={job.id} jobNumber={job.job_number} onClose={() => setStep(null)} />
+      {current && canPlan && (
+        <Button kind="ghost" className="self-start" onClick={() => setStep('plan')}>Send to an external vendor again</Button>
+      )}
+      {purchase && current && <JobCostLines jobId={job.id} />}
+      <StepDrawer step={step} row={step === 'plan' ? undefined : current} jobId={job.id} jobNumber={job.job_number} onClose={() => setStep(null)} />
+    </TabCard>
+  );
+}
+
+/** Outsourced pill: one send-out with every step, the job cost (Purchase) and links to the job and the challan. */
+export function OutsourcingDetailDrawer({ id, onClose }: { id: string | null; onClose: () => void }) {
+  const q = useOutsourcing(id ?? '');
+  const purchase = useMe().role === 'PURCHASE';
+  const [step, setStep] = useState<Step | null>(null);
+  const o = q.data;
+  return (
+    <>
+      <Drawer
+        open={!!id && !step}
+        onClose={onClose}
+        width={600}
+        bodyGap={16}
+        title={o ? o.job_number : 'Send-out'}
+        subtitle={o ? [o.customer_name, o.assembly_name, o.serial_number].filter(Boolean).join(' · ') : undefined}
+        footer={(
+          <>
+            {o && <ButtonLink kind="secondary" to={`/p/jobs/${o.job_id}/repair-test`} icon={<Ic icon={IconExternalLink} size={18} />}>Open job</ButtonLink>}
+            <Button kind="secondary" onClick={onClose}>Close</Button>
+          </>
+        )}
+      >
+        {q.isError ? <ErrorState title="Couldn't load the send-out" body={errorBody(q.error)} onRetry={() => q.refetch()} retrying={q.isFetching} />
+          : !o ? <SkeletonRows rows={6} widths={[140, 260]} /> : (
+            <>
+              <SendOutView row={o} money={o.agreed_cost_paise != null} purchase={purchase} onStep={setStep} />
+              {purchase && <JobCostLines jobId={o.job_id} />}
+            </>
+          )}
+      </Drawer>
+      {o && <StepDrawer step={step} row={o} jobId={o.job_id} jobNumber={o.job_number} onClose={() => setStep(null)} />}
+    </>
+  );
+}
+
+function JobCostLines({ jobId }: { jobId: string }) {
+  const cost = useJobCost(jobId);
+  if (cost.isError) return <FormErrors error={cost.error} title="Couldn't load the job cost" />;
+  if (!cost.data) return null;
+  const c = cost.data;
+  return (
+    <div className="flex w-full flex-col gap-[8px] border-t border-border-default pt-[12px]" data-testid="job-cost">
+      <H3>Job cost</H3>
+      <Line label="Supplier POs" value={formatPaise(c.supplier_po_cost_paise)} />
+      <Line label="External vendor" value={formatPaise(c.external_vendor_cost_paise)} />
+      <Line label="Total cost" value={formatPaise(c.total_cost_paise)} strong />
+      <Line label={c.margin_basis === 'INVOICED' ? 'Invoiced (before tax)' : 'Authorised (before tax)'} value={formatPaise(c.invoiced_taxable_paise ?? c.authorised_value_paise)} />
+      <Line label="Provisional margin" value={formatPaise(c.provisional_margin_paise)} strong />
+      <p className="text-[12px] leading-[16px] text-fg-2">{c.formula}</p>
     </div>
   );
 }
@@ -113,13 +166,15 @@ function Line({ label, value, strong }: { label: string; value: ReactNode; stron
   );
 }
 
-function SendOutCard({ row, money, purchase, onStep }: { row: Outsourcing; money: boolean; purchase: boolean; onStep: (s: Step) => void }) {
+function SendOutView({ row, money, purchase, onStep, heading }: {
+  row: Outsourcing; money: boolean; purchase: boolean; onStep: (s: Step) => void; heading?: boolean;
+}) {
   const atVendor = row.status === 'SENT' || row.status === 'IN_PROGRESS';
   const shipped = atVendor || row.status === 'RECEIVED_BACK';
   return (
-    <TabCard>
+    <div className="flex w-full flex-col items-start gap-[14px]">
       <div className="flex w-full items-center gap-[12px]">
-        <H3 className="flex-1">External vendor · {row.vendor_name}</H3>
+        <H3 className="min-w-0 flex-1 truncate">{heading ? `External vendor · ${row.vendor_name}` : row.vendor_name}</H3>
         <OutsourceBadge row={row} />
       </div>
       {row.status === 'PLANNED' && (
@@ -141,7 +196,7 @@ function SendOutCard({ row, money, purchase, onStep }: { row: Outsourcing; money
         {row.vendor_invoice_number && <Fact label="Vendor invoice">{row.vendor_invoice_number} · {formatDate(row.vendor_invoice_date)}</Fact>}
         {money && row.vendor_invoice_amount_paise && <Fact label="Invoice amount">{formatPaise(row.vendor_invoice_amount_paise)}</Fact>}
       </div>
-      <dl className="grid w-full grid-cols-[150px_1fr] gap-x-[12px] gap-y-[6px] text-[14px] leading-[20px]">
+      <dl className="grid w-full grid-cols-[130px_1fr] gap-x-[12px] gap-y-[6px] text-[14px] leading-[20px]">
         <dt className="text-fg-2">Reason</dt><dd>{row.reason}</dd>
         <dt className="text-fg-2">Planned</dt><dd>{formatDayTime(row.created_at)}{row.created_by_name ? ` · ${row.created_by_name}` : ''}</dd>
         {row.dispatched_at && <><dt className="text-fg-2">Shipped</dt><dd>{formatDayTime(row.dispatched_at)}{row.dispatched_by_name ? ` · ${row.dispatched_by_name}` : ''}</dd></>}
@@ -157,7 +212,7 @@ function SendOutCard({ row, money, purchase, onStep }: { row: Outsourcing; money
         {row.challan_number && <ButtonLink kind="secondary" to={printHref.vendorChallan(row.id)} icon={<Ic icon={IconPrinter} size={18} />}>Print challan</ButtonLink>}
         {purchase && row.status === 'PLANNED' && <Button kind="ghost" onClick={() => onStep('cancel')}>Cancel send-out</Button>}
       </div>
-    </TabCard>
+    </div>
   );
 }
 
@@ -170,14 +225,15 @@ const TITLES: Record<Step, [string, string]> = {
   cancel: ['Cancel send-out', 'Cancel send-out'],
 };
 
-function StepDrawer({ step, row, jobId, jobNumber, onClose }: { step: Step | null; row?: Outsourcing; jobId: string; jobNumber: string; onClose: () => void }) {
+export function StepDrawer({ step, row, jobId, jobNumber, onClose }: {
+  step: Step | null; row?: Outsourcing; jobId: string; jobNumber: string; onClose: () => void;
+}) {
   const m = useOutsourceAction();
   const [f, setF] = useState<Record<string, string>>({});
   const [vendor, setVendor] = useState<string | null>(null);
   const v = (k: string) => f[k] ?? '';
   const set = (k: string) => (e: { target: { value: string } }) => setF((p) => ({ ...p, [k]: e.target.value }));
-  const amountKey = step === 'plan' ? 'cost' : 'amount';
-  const paise = rupeesToPaise(v(amountKey));
+  const paise = rupeesToPaise(v(step === 'plan' ? 'cost' : 'amount'));
   const req = useRequired({
     vendor: { label: 'External vendor', value: vendor, when: step === 'plan', message: 'Pick a service subcontractor' },
     reason: { label: 'Reason', value: v('reason'), when: step === 'plan' || step === 'cancel', message: 'Say why' },
@@ -190,21 +246,16 @@ function StepDrawer({ step, row, jobId, jobNumber, onClose }: { step: Step | nul
     amount: { label: 'Invoice amount', value: paise == null ? '' : 'ok', when: step === 'vendor-invoice', message: 'Enter the amount in ₹' },
   });
   const close = () => { setF({}); setVendor(null); req.reset(); m.reset(); onClose(); };
-  if (!step) return null;
+  if (!step || (step !== 'plan' && !row)) return null;
   const [title, cta] = TITLES[step];
-
-  const action = (): OutsourceAction | null => {
-    const id = row?.id ?? '';
-    switch (step) {
-      case 'plan': return { kind: 'plan', jobId, body: { vendor_id: vendor!, reason: v('reason').trim(), expected_return_date: v('date'), agreed_cost_paise: paise! } };
-      case 'ship': return { kind: 'ship', id, body: { carrier_name: v('carrier').trim(), carrier_reference: v('ref').trim() || undefined } };
-      case 'in-progress': return { kind: 'in-progress', id, body: { note: v('note').trim() || undefined } };
-      case 'receive': return { kind: 'receive', id, body: { condition: v('condition').trim(), vendor_return_reference: v('ref').trim() || undefined } };
-      case 'vendor-invoice': return { kind: 'vendor-invoice', id, body: { invoice_number: v('invoice').trim(), invoice_date: v('invdate'), amount_paise: paise! } };
-      case 'cancel': return { kind: 'cancel', id, body: { reason: v('reason').trim() } };
-      default: return null;
-    }
-  };
+  const id = row?.id ?? '';
+  const action: OutsourceAction | null =
+    step === 'plan' ? (vendor && paise != null ? { kind: 'plan', jobId, body: { vendor_id: vendor, reason: v('reason').trim(), expected_return_date: v('date'), agreed_cost_paise: paise } } : null)
+      : step === 'ship' ? { kind: 'ship', id, body: { carrier_name: v('carrier').trim(), carrier_reference: v('ref').trim() || undefined } }
+        : step === 'in-progress' ? { kind: 'in-progress', id, body: { note: v('note').trim() || undefined } }
+          : step === 'receive' ? { kind: 'receive', id, body: { condition: v('condition').trim(), vendor_return_reference: v('ref').trim() || undefined } }
+            : step === 'vendor-invoice' ? (paise != null ? { kind: 'vendor-invoice', id, body: { invoice_number: v('invoice').trim(), invoice_date: v('invdate'), amount_paise: paise } } : null)
+              : { kind: 'cancel', id, body: { reason: v('reason').trim() } };
 
   return (
     <Drawer
@@ -217,9 +268,8 @@ function StepDrawer({ step, row, jobId, jobNumber, onClose }: { step: Step | nul
       subtitle={row && step !== 'plan' ? `${jobNumber} · ${row.vendor_name}` : jobNumber}
       missing={req.missing}
       onSubmit={() => {
-        const a = action();
-        if (!req.ok || !a) { req.showAll(); return; }
-        m.mutate(a, { onSuccess: close });
+        if (!req.ok || !action) { req.showAll(); return; }
+        m.mutate(action, { onSuccess: close });
       }}
       footer={(
         <>
@@ -230,7 +280,7 @@ function StepDrawer({ step, row, jobId, jobNumber, onClose }: { step: Step | nul
     >
       {step === 'plan' && (
         <>
-          <LookupPicker label="External vendor" source={subcontractorSource} value={vendor} onChange={(id) => setVendor(id)}
+          <LookupPicker label="External vendor" source={subcontractorSource} value={vendor} onChange={(vid) => setVendor(vid)}
             helper="Suppliers marked as service subcontractors (Stock › Suppliers)" {...req.bind('vendor')} />
           <TextAreaField label="Reason" rows={3} maxLength={1000} placeholder="e.g. In-house workload exceeded this week" value={v('reason')} onChange={set('reason')} {...req.bind('reason')} />
           <DateField label="Expected return date" min={todayIso()} value={v('date')} onChange={set('date')} {...req.bind('date')} />
