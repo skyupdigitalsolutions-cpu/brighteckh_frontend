@@ -6,10 +6,12 @@
 import { TabLink } from '../../ui/desktop';
 
 export function SupplyTabs() {
-  // Each sub-tab shows its own red badge (kit TabLink, 051): Quotes to price = enquiries awaiting a quote; Orders = orders to
+  // Each sub-tab shows its own red badge (kit TabLink, 051): Enquiries = customer enquiries with no quotation yet (source supplier
+  // prices, 053); Quotes to price = quotations started, not issued; Orders = orders to
   // verify / reserve / change. The "Sales & Supply" pill shows their sum.
   return (
     <nav aria-label="Sales & Supply" className="glass-strong flex w-full items-start gap-[32px] overflow-x-auto overflow-y-clip rounded-t-card px-[24px] py-[6px]">
+      <TabLink to="/p/supply/enquiries" label="Enquiries" />
       <TabLink to="/p/supply/quotes" label="Quotes to price" />
       <TabLink to="/p/supply/orders" label="Orders" />
       <TabLink to="/p/supply/outwards" label="Outwards" />

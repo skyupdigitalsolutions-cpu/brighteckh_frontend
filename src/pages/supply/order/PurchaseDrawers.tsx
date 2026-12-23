@@ -23,7 +23,8 @@
 //   (requested_by_id only) → the date is shown.
 import { supplierPickSource } from '../../billing/sources';
 import type { Supplier } from '../../masters/api';
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useSourcingPlan } from '../sourcing/api';
 import { IconCheck, IconShieldCheck, IconShoppingCart, IconStack2, IconX } from '@tabler/icons-react';
 import { apiStatus } from '../../../api/http';
 import { formatDate, formatDateTime, formatPaise, formatQty } from '../../../lib/format';
@@ -373,6 +374,20 @@ export function SourcingDrawer({ open, onClose, order, line, items, initialQty, 
   const offerEv = useEvidence();
   const compEv = useEvidence();
   const mdEv = useEvidence();
+  // 053 (B5): the supplier PO waits for the customer's recorded acceptance; the costed quote line pre-fills the supplier.
+  const plan = useSourcingPlan(order.id, open);
+  const accepted = plan.data?.customer_accepted ?? order.customer_accepted ?? false;
+  const planLine = line ? plan.data?.lines.find((l) => l.sales_order_line_id === line.sales_order_line_id) : undefined;
+  const [prefilled, setPrefilled] = useState(false);
+  useEffect(() => {
+    if (!open || prefilled || !planLine?.supplier_name) return;
+    setSupplier(planLine.supplier_name);
+    setSupplierId(planLine.supplier_id ?? null);
+    if (planLine.supplier_unit_price) setPrice(String(Number(planLine.supplier_unit_price)));
+    const r = String(planLine.price_rank ?? '');
+    if ((RANKS as readonly string[]).includes(r)) setRank(r as (typeof RANKS)[number]);
+    setPrefilled(true);
+  }, [open, prefilled, planLine]);
   const m = useSupplyMutation(async (b: SourcingBody) => {
     const auth = await supplyApi.authoriseSourcing(line!.sales_order_line_id!, b);
     try {
@@ -400,6 +415,7 @@ export function SourcingDrawer({ open, onClose, order, line, items, initialQty, 
   });
   const reset = () => {
     setSupplier(''); setSupplierId(null); setSupplierRow(null); setPrice(''); setRank('1'); setQty(''); setMd(null); setMdAt(todayIso()); req.reset();
+    setPrefilled(false);
     offerEv.clear(); compEv.clear(); mdEv.clear(); m.reset();
   };
   const close = () => { reset(); onClose(); };
@@ -466,12 +482,24 @@ export function SourcingDrawer({ open, onClose, order, line, items, initialQty, 
       footer={(
         <>
           <Button kind="secondary" onClick={close} disabled={m.isPending}>Cancel</Button>
-          <Button kind="primary" type="submit" busy={m.isPending} disabled={!req.ok || uploading} icon={<Ic icon={IconShoppingCart} size={18} />}>Authorise &amp; raise PO</Button>
+          <Button kind="primary" type="submit" busy={m.isPending} disabled={!req.ok || uploading || !accepted} icon={<Ic icon={IconShoppingCart} size={18} />}>Authorise &amp; raise PO</Button>
         </>
       )}
     >
+      {!accepted && !plan.isPending && (
+        <InlineAlert tone="blocked" title="Waiting for the customer to accept the quotation">
+          The supplier PO can be raised only after Sales records the customer's acceptance on the quote this order came from.
+        </InlineAlert>
+      )}
       <p className="w-full text-[14px] font-medium leading-[20px] text-fg">Supplier offer (Purchase only)</p>
-      <GapNote code="API">No offer-comparison read exists for a sales line: enter the chosen offer and attach the supplier offer and the comparison.</GapNote>
+      {planLine?.supplier_name ? (
+        <InlineAlert tone="neutral" title="Filled from the customer quote's costing">
+          {planLine.supplier_name}{planLine.supplier_quote_number ? ` · quote ${planLine.supplier_quote_number}` : ''} · rank L{planLine.price_rank ?? '?'}.
+          Attach the supplier offer and the comparison as usual.
+        </InlineAlert>
+      ) : (
+        <GapNote code="API">This line was priced by hand (no supplier quote on the customer quote): enter the chosen offer and attach the supplier offer and the comparison.</GapNote>
+      )}
       <LookupPicker
         label="Supplier (master)" placeholder="Search the Supplier Master" value={supplierId} source={supplierPickSource}
         helper="Picking fills the supplier name and links the PO to the master. Not listed? Type the name below."

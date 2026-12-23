@@ -99,6 +99,11 @@ const supplyQuoteStage: Map<S<'SupplyQuoteRow'>['stage']> = {
   TO_PRICE: 'neutral', ISSUED: 'progress', WITH_CUSTOMER: 'progress', ACCEPTED: 'success', PART_ACCEPTED: 'success',
   REJECTED: 'blocked', CANCELLED: 'blocked',
 };
+// 053 buy-to-order sourcing stage (GET /sales-sourcing/enquiries)
+const supplySourcingStage: Map<S<'SourcingEnquiryRow'>['stage']> = {
+  NEW_PARTS: 'neutral', TO_SEND: 'neutral', AWAITING_QUOTES: 'progress', READY_TO_PRICE: 'neutral', PRICING: 'progress', QUOTED: 'success',
+  CANCELLED: 'blocked',
+};
 const supplyRevision: Map<S<'QuoteRevisionDetail'>['revision_status']> = { DRAFT: 'neutral', ISSUED: 'progress', CANCELLED: 'blocked' };
 const supplyResponse: Map<S<'Br11CustomerQuoteResponsesRow'>['response_kind']> = {
   ENQUIRY: 'neutral', NEGOTIATING: 'progress', ACCEPTED: 'success', PART_ACCEPTED: 'success', REJECTED: 'blocked', NO_RESPONSE: 'neutral',
@@ -161,7 +166,7 @@ export const TONES = {
   job, assignment, route, session, inspectionReport, reportVersion, outcome, materialRequest, changeRequest,
   itemStatus, repairReport, testResult, issue, slaState, reviewDecision, materialReturn, consumption,
   receipt, unitVerification, dcException, rfq, offerTechnical, quote, shortage, invite, offer, purchaseOrder, grn, br10Status, kpiStatus,
-  supplyEnquiry, supplyQuoteStage, supplyRevision, supplyResponse, supplyOrder, supplyAuthorisation, supplyReservation, supplyChange,
+  supplyEnquiry, supplyQuoteStage, supplySourcingStage, supplyRevision, supplyResponse, supplyOrder, supplyAuthorisation, supplyReservation, supplyChange,
   supplyOutward, supplyOutwardLine, supplyDelivery, invoiceReadiness, invoiceStatus, stockMovement, journalStatus, locationRole,
   quarantineHold, returnCase, returnLine, returnReceipt, returnReceiptLine, replacementOutward, approval, supplierReturn,
   supplierReturnLine, supplierOutward, supplierAck, supplierDispute, supplierAp, dispatchStage, supportCase, warranty, cnRequest,

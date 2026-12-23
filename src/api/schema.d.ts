@@ -983,12 +983,47 @@ export interface paths {
         /** The job's send-outs (newest first) + why a new one cannot be planned now */
         get: operations["OutsourcingController_forJob"];
         put?: never;
-        /** Plan sending a job to an external vendor (vendor = service subcontractor, reason, expected return date, agreed cost) */
+        /** Plan sending a job to an external vendor (vendor = service subcontractor, reason, expected return date, agreed cost). With external_engineer_id = assign the job to that external engineer (their vendor). */
         post: operations["OutsourcingController_plan"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/external-engineers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** External / subcontract engineers (Purchase-managed): active, vendor_id, search (name, code, mobile, vendor, skills), paging */
+        get: operations["OutsourcingController_listEngineers"];
+        put?: never;
+        /** Add an external engineer (name, mobile, email, linked vendor = active service subcontractor, skills) */
+        post: operations["OutsourcingController_createEngineer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/external-engineers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["OutsourcingController_getEngineer"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit an external engineer or mark them inactive (omitted fields unchanged) */
+        patch: operations["OutsourcingController_updateEngineer"];
         trace?: never;
     };
     "/api/jobs/{id}/cost": {
@@ -1121,6 +1156,108 @@ export interface paths {
         put?: never;
         /** Cancel a send-out that has not been shipped (reason) */
         post: operations["OutsourcingController_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sales-sourcing/enquiries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Customer enquiries with their sourcing stage: stage csv, search (enquiry, customer, RFQ, quote no.), paging, counts_by_stage */
+        get: operations["SalesSourcingController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sales-sourcing/enquiries/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One enquiry: lines (new parts flagged), the supplier enquiry + invited suppliers, every supplier quote per line ranked (lowest marked), quotes with their cost records */
+        get: operations["SalesSourcingController_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/enquiry-lines/{id}/formalise": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Link a new-part enquiry line to an Item Master item (existing, or one Purchase just created) */
+        post: operations["SalesSourcingController_formalise"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sales-enquiries/{id}/supplier-rfq": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send (or extend) the supplier enquiry: adds every linked enquiry line not on it yet and invites the chosen Supplier Master rows */
+        post: operations["SalesSourcingController_sendRfq"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sales-quote-revisions/{id}/costed-lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add quote lines priced from supplier quotes: supplier landed unit cost (default the lowest) + margin % or fixed amount per unit */
+        post: operations["SalesSourcingController_costed"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sales-orders/{id}/sourcing-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Per order line: the supplier quote the customer price was built from (pre-fills sourcing), + whether the customer accepted */
+        get: operations["SalesSourcingController_plan"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -7283,9 +7420,14 @@ export interface components {
         CreateOutsourcingDto: {
             /**
              * Format: uuid
-             * @description External vendor: an ACTIVE supplier marked as a service subcontractor
+             * @description External engineer (053): the send-out goes to their linked vendor
              */
-            vendor_id: string;
+            external_engineer_id?: string;
+            /**
+             * Format: uuid
+             * @description External vendor: an ACTIVE supplier marked as a service subcontractor. Required unless external_engineer_id is given (then it defaults to, and must equal, that engineer's vendor).
+             */
+            vendor_id?: string;
             /** @example In-house workload exceeded: two engineers on leave this week */
             reason: string;
             /**
@@ -7309,6 +7451,12 @@ export interface components {
             /** Format: uuid */
             vendor_id: string;
             vendor_name: string;
+            /**
+             * Format: uuid
+             * @description External engineer the job was assigned to (053)
+             */
+            external_engineer_id?: string | null;
+            external_engineer_name?: string | null;
             vendor_code?: string | null;
             reason: string;
             /** @example 2027-01-10 */
@@ -7346,6 +7494,55 @@ export interface components {
             lines_snapshot?: Record<string, never>[] | null;
             fiscal_year?: string | null;
         };
+        ExternalEngineerRow: {
+            /** Format: uuid */
+            id: string;
+            engineer_code: string;
+            full_name: string;
+            mobile: string;
+            email?: string | null;
+            /** Format: uuid */
+            vendor_id: string;
+            vendor_name: string;
+            vendor_code?: string | null;
+            /** @description The vendor is still an active service subcontractor (else the engineer cannot be assigned) */
+            vendor_ok: boolean;
+            skills?: string | null;
+            is_active: boolean;
+            /** @description Send-outs to this engineer still at the vendor (planned / sent / in progress) */
+            open_jobs: number;
+            created_at: string;
+            created_by_name?: string | null;
+            updated_at?: string | null;
+        };
+        ExternalEngineerPage: {
+            rows: components["schemas"]["ExternalEngineerRow"][];
+            total: number;
+            page: number;
+            page_size: number;
+        };
+        CreateExternalEngineerDto: {
+            full_name: string;
+            /** @example 9876543210 */
+            mobile: string;
+            email?: string;
+            /**
+             * Format: uuid
+             * @description Linked vendor: an ACTIVE supplier marked as a service subcontractor
+             */
+            vendor_id: string;
+            /** @description Skills / equipment they handle */
+            skills?: string;
+        };
+        UpdateExternalEngineerDto: {
+            full_name?: string;
+            mobile?: string;
+            email?: string | null;
+            /** Format: uuid */
+            vendor_id?: string;
+            skills?: string | null;
+            is_active?: boolean;
+        };
         OutsourcingRow: {
             /** Format: uuid */
             id: string;
@@ -7359,6 +7556,12 @@ export interface components {
             /** Format: uuid */
             vendor_id: string;
             vendor_name: string;
+            /**
+             * Format: uuid
+             * @description External engineer the job was assigned to (053)
+             */
+            external_engineer_id?: string | null;
+            external_engineer_name?: string | null;
             vendor_code?: string | null;
             reason: string;
             /** @example 2027-01-10 */
@@ -7465,6 +7668,286 @@ export interface components {
         };
         CancelOutsourcingDto: {
             reason: string;
+        };
+        SourcingEnquiryRow: {
+            /** Format: uuid */
+            id: string;
+            enquiry_number: string;
+            status: string;
+            created_at: string;
+            /** Format: uuid */
+            customer_id: string;
+            customer_name: string;
+            customer_code?: string | null;
+            sales_owner_name?: string | null;
+            lines_count: number;
+            /** @description Lines that are new parts not linked to the Item Master yet */
+            new_parts: number;
+            /** Format: uuid */
+            rfq_id?: string | null;
+            rfq_number?: string | null;
+            suppliers_invited: number;
+            /** @description Suppliers whose quote is recorded */
+            supplier_quotes: number;
+            /** @description Enquiry lines with at least one usable supplier price */
+            lines_with_price: number;
+            /** Format: uuid */
+            quote_id?: string | null;
+            quote_number?: string | null;
+            latest_revision_status?: string | null;
+            /** @enum {string} */
+            stage: "NEW_PARTS" | "TO_SEND" | "AWAITING_QUOTES" | "READY_TO_PRICE" | "PRICING" | "QUOTED" | "CANCELLED";
+            /** @description Not quoted 2 days (48 h) after it was registered: Purchase is reminded daily */
+            overdue: boolean;
+        };
+        SourcingEnquiryPage: {
+            rows: components["schemas"]["SourcingEnquiryRow"][];
+            total: number;
+            page: number;
+            page_size: number;
+            /** @description Every stage, over search only */
+            counts_by_stage: {
+                [key: string]: number;
+            };
+        };
+        SupplierOfferLine: {
+            /** Format: uuid */
+            offer_line_id: string;
+            /** Format: uuid */
+            offer_header_id: string;
+            /** Format: uuid */
+            supplier_invite_id: string;
+            /** Format: uuid */
+            supplier_id?: string | null;
+            supplier_name: string;
+            currency_code: string;
+            supplier_quote_number?: string | null;
+            validity_until?: string | null;
+            offered_make?: string | null;
+            offered_part_number?: string | null;
+            product_condition: string;
+            /** @description decimal string */
+            offered_quantity: string;
+            /** @description Supplier unit price (rupees, decimal string) */
+            quoted_unit_price: string;
+            delivery_days?: number | null;
+            technical_status: string;
+            /** @description Landed unit cost in paise (price less discount plus non-recoverable freight / tax, per unit) */
+            unit_cost_paise: string;
+            /** @description INR and not marked non-compliant */
+            eligible: boolean;
+            /** @description 1 = lowest among eligible quotes for the line */
+            price_rank?: number | null;
+            is_lowest: boolean;
+        };
+        SourcingLine: {
+            /** Format: uuid */
+            id: string;
+            line_no: number;
+            product_description: string;
+            part_number?: string | null;
+            manufacturer?: string | null;
+            /** @description decimal string */
+            requested_qty: string;
+            uom: string;
+            desired_condition?: string | null;
+            notes?: string | null;
+            /** @description A new part not linked to the Item Master yet */
+            provisional: boolean;
+            /** @description Sales typed a catalogue item (false = Purchase linked it, or not yet) */
+            typed_by_sales: boolean;
+            /** Format: uuid */
+            item_id?: string | null;
+            item_code?: string | null;
+            item_name?: string | null;
+            item_status?: string | null;
+            /**
+             * Format: uuid
+             * @description On the supplier enquiry (RFQ) as this line
+             */
+            rfq_line_id?: string | null;
+            offers: components["schemas"]["SupplierOfferLine"][];
+            lowest_unit_cost_paise?: string | null;
+        };
+        SourcingInvite: {
+            /** Format: uuid */
+            invite_id: string;
+            /** Format: uuid */
+            supplier_id?: string | null;
+            supplier_name: string;
+            supplier_code?: string | null;
+            contact?: string | null;
+            invited_at: string;
+            /**
+             * Format: uuid
+             * @description Latest recorded quote from this supplier
+             */
+            offer_header_id?: string | null;
+            supplier_quote_number?: string | null;
+            offered_at?: string | null;
+            lines_priced: number;
+        };
+        SourcingRfq: {
+            /** Format: uuid */
+            rfq_id: string;
+            rfq_number: string;
+            rfq_status: string;
+            sent_at?: string | null;
+            invites: components["schemas"]["SourcingInvite"][];
+        };
+        QuoteLineCosting: {
+            /** Format: uuid */
+            quote_line_id: string;
+            line_no: number;
+            /** Format: uuid */
+            item_id: string;
+            description_snapshot: string;
+            qty: string;
+            unit_price_paise: string;
+            /**
+             * Format: uuid
+             * @description null = priced by hand (no supplier quote)
+             */
+            enquiry_line_id?: string | null;
+            supplier_name?: string | null;
+            supplier_unit_cost_paise?: string | null;
+            is_lowest?: boolean | null;
+            not_lowest_reason?: string | null;
+            margin_kind?: string | null;
+            margin_percent?: string | null;
+            margin_amount_paise?: string | null;
+        };
+        SourcingQuote: {
+            /** Format: uuid */
+            quote_id: string;
+            quote_number: string;
+            /** Format: uuid */
+            latest_revision_id: string;
+            revision_no: number;
+            revision_status: string;
+            /** @description Lines of the latest revision with their cost record (Purchase only) */
+            lines: components["schemas"]["QuoteLineCosting"][];
+        };
+        SourcingDetail: {
+            /** Format: uuid */
+            id: string;
+            enquiry_number: string;
+            status: string;
+            created_at: string;
+            /** Format: uuid */
+            customer_id: string;
+            customer_name: string;
+            customer_code?: string | null;
+            sales_owner_name?: string | null;
+            lines_count: number;
+            /** @description Lines that are new parts not linked to the Item Master yet */
+            new_parts: number;
+            /** Format: uuid */
+            rfq_id?: string | null;
+            rfq_number?: string | null;
+            suppliers_invited: number;
+            /** @description Suppliers whose quote is recorded */
+            supplier_quotes: number;
+            /** @description Enquiry lines with at least one usable supplier price */
+            lines_with_price: number;
+            /** Format: uuid */
+            quote_id?: string | null;
+            quote_number?: string | null;
+            latest_revision_status?: string | null;
+            /** @enum {string} */
+            stage: "NEW_PARTS" | "TO_SEND" | "AWAITING_QUOTES" | "READY_TO_PRICE" | "PRICING" | "QUOTED" | "CANCELLED";
+            /** @description Not quoted 2 days (48 h) after it was registered: Purchase is reminded daily */
+            overdue: boolean;
+            enquiry_channel: string;
+            enquiry_details: string;
+            lines: components["schemas"]["SourcingLine"][];
+            rfq?: components["schemas"]["SourcingRfq"] | null;
+            quotes: components["schemas"]["SourcingQuote"][];
+        };
+        FormaliseLineDto: {
+            /**
+             * Format: uuid
+             * @description Item Master item (existing, or one Purchase just created) for this new part
+             */
+            item_id: string;
+        };
+        SupplierRfqDto: {
+            /** @description ACTIVE Supplier Master ids to ask (typically 4-5; suppliers already asked are skipped) */
+            supplier_ids: string[];
+            notes?: string;
+        };
+        CostedLineDto: {
+            /** Format: uuid */
+            enquiry_line_id: string;
+            /**
+             * Format: uuid
+             * @description Supplier offer line to price from; omitted = the LOWEST supplier quote for the line
+             */
+            offer_line_id?: string;
+            /**
+             * @description Margin on top of the supplier price: a percent, or a fixed amount per unit
+             * @enum {string}
+             */
+            margin_kind: "PERCENT" | "AMOUNT";
+            /**
+             * @description Required for PERCENT (0-1000)
+             * @example 18
+             */
+            margin_percent?: number;
+            /**
+             * @description Required for AMOUNT: paise added per unit
+             * @example 25000
+             */
+            margin_amount_paise?: number;
+            /** @description Required when the chosen supplier quote is not the lowest */
+            not_lowest_reason?: string;
+            /**
+             * @description Defaults to the enquiry line's desired condition, else NEW
+             * @enum {string}
+             */
+            product_condition?: "NEW" | "REFURBISHED" | "REPAIRED" | "OTHER";
+            /** @description Defaults to the enquiry line's requested quantity */
+            qty?: number;
+            /** @description Defaults to the Item Master standard name */
+            description?: string;
+            warranty?: string;
+        };
+        CostedLinesDto: {
+            lines: components["schemas"]["CostedLineDto"][];
+        };
+        CostedLinesResult: {
+            /** Format: uuid */
+            quote_id: string;
+            /** Format: uuid */
+            revision_id: string;
+            lines: components["schemas"]["QuoteLineCosting"][];
+        };
+        SourcingPlanLine: {
+            /** Format: uuid */
+            sales_order_line_id: string;
+            line_no: number;
+            /** Format: uuid */
+            item_id: string;
+            description_snapshot: string;
+            accepted_qty: string;
+            /** Format: uuid */
+            supplier_id?: string | null;
+            supplier_name?: string | null;
+            /** @description Supplier landed unit cost (paise) the quote was priced from */
+            supplier_unit_cost_paise?: string | null;
+            /** @description Supplier unit price (rupees decimal) */
+            supplier_unit_price?: string | null;
+            /** @description Rank of that quote today (1 = lowest) */
+            price_rank?: number | null;
+            supplier_quote_number?: string | null;
+            offer_attachment_uri?: string | null;
+        };
+        SourcingPlan: {
+            /** Format: uuid */
+            sales_order_id: string;
+            /** @description The customer accepted the quotation (a supplier PO needs it) */
+            customer_accepted: boolean;
+            lines: components["schemas"]["SourcingPlanLine"][];
         };
         CustodyAckDto: {
             condition_note?: string;
@@ -13006,8 +13489,12 @@ export interface components {
         };
         EnquiryLineDto: {
             product_description: string;
-            /** @description Item Master id if already identified */
+            /** @description Item Master id if already identified. Leave it out for a NEW PART: Purchase links it to the Item Master later. */
             item_id?: string;
+            /** @description Part number as the customer gave it (new parts) */
+            part_number?: string;
+            /** @description Make / manufacturer (new parts) */
+            manufacturer?: string;
             /** @example 5 */
             requested_qty: number;
             /** @example NOS */
@@ -13025,7 +13512,7 @@ export interface components {
             source_evidence_uri?: string;
             lines: components["schemas"]["EnquiryLineDto"][];
         };
-        Br11EnquiryLinesRow: {
+        EnquiryLineDetail: {
             /** Format: uuid */
             id: string;
             /** Format: uuid */
@@ -13045,6 +13532,23 @@ export interface components {
             /** @enum {string|null} */
             desired_condition: "NEW" | "REFURBISHED" | "REPAIRED" | "OTHER" | null;
             notes: string | null;
+            part_number: string | null;
+            manufacturer: string | null;
+            /**
+             * Format: uuid
+             * @description Item Master item Purchase linked a new part to (053)
+             */
+            formalised_item_id: string | null;
+            /**
+             * Format: uuid
+             * @description item_id, else formalised_item_id
+             */
+            resolved_item_id: string | null;
+            /** @description true = a new part not in the Item Master yet (Purchase links it) */
+            provisional: boolean;
+            resolved_item_code: string | null;
+            resolved_item_name: string | null;
+            resolved_item_status: string | null;
         };
         Br11SaleQuotationsRow: {
             /** Format: uuid */
@@ -13082,7 +13586,7 @@ export interface components {
             cancel_reason: string | null;
             /** Format: date-time */
             created_at: string;
-            lines: components["schemas"]["Br11EnquiryLinesRow"][];
+            lines: components["schemas"]["EnquiryLineDetail"][];
             quotes: components["schemas"]["Br11SaleQuotationsRow"][];
         };
         Br11SalesEnquiriesRow: {
@@ -13161,6 +13665,12 @@ export interface components {
             /** @enum {string|null} */
             desired_condition: "NEW" | "REFURBISHED" | "REPAIRED" | "OTHER" | null;
             notes: string | null;
+            /** @description Part number Sales typed (new parts) */
+            part_number: string | null;
+            /** @description Make Sales typed (new parts) */
+            manufacturer: string | null;
+            /** @description true = a new part Purchase has not linked to the Item Master yet */
+            provisional: boolean;
             /** @description the latest revision already has a line for this item */
             priced: boolean;
         };
@@ -13683,6 +14193,8 @@ export interface components {
             created_at: string;
             /** @description The customer as the master holds it now (live, not a copy) */
             customer: components["schemas"]["CustomerContext"] | null;
+            /** @description 053: the customer's newest response on the quote revision is ACCEPTED / PART_ACCEPTED (a supplier PO needs it) */
+            customer_accepted: boolean;
             /** @description Per line: accepted / reserved / sourced / shipped / delivered / invoiced */
             lines: components["schemas"]["Br11VSalesOrderLinesRow"][];
             authorisations: components["schemas"]["Br11OrderAuthorisationEventsRow"][];
@@ -22037,6 +22549,246 @@ export interface operations {
             };
         };
     };
+    OutsourcingController_listEngineers: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+                /** @description Case-insensitive substring match (see each endpoint for the fields searched) */
+                search?: string;
+                /** @description true = active only, false = inactive only; omitted = both */
+                active?: boolean;
+                vendor_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExternalEngineerPage"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE | MANAGEMENT */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    OutsourcingController_createEngineer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateExternalEngineerDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExternalEngineerRow"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    OutsourcingController_getEngineer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExternalEngineerRow"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE | MANAGEMENT */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    OutsourcingController_updateEngineer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateExternalEngineerDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExternalEngineerRow"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     OutsourcingController_jobCost: {
         parameters: {
             query?: never;
@@ -22482,6 +23234,365 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OutsourcingDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    SalesSourcingController_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+                /** @description Case-insensitive substring match (see each endpoint for the fields searched) */
+                search?: string;
+                /** @description Comma-separated: NEW_PARTS, TO_SEND, AWAITING_QUOTES, READY_TO_PRICE, PRICING, QUOTED, CANCELLED */
+                stage?: ("NEW_PARTS" | "TO_SEND" | "AWAITING_QUOTES" | "READY_TO_PRICE" | "PRICING" | "QUOTED" | "CANCELLED")[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourcingEnquiryPage"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    SalesSourcingController_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourcingDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    SalesSourcingController_formalise: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FormaliseLineDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourcingDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    SalesSourcingController_sendRfq: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierRfqDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourcingDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    SalesSourcingController_costed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CostedLinesDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CostedLinesResult"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    SalesSourcingController_plan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourcingPlan"];
                 };
             };
             /** @description Validation or business-rule failure (including a malformed :id) */

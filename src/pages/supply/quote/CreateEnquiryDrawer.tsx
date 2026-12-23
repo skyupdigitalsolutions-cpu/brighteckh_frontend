@@ -5,6 +5,8 @@
 // Footer: Cancel (secondary) + Save enquiry (primary, check icon).
 // API: POST /sales-enquiries { customer_id, enquiry_channel, enquiry_details, source_evidence_uri?, lines[] }, line =
 // { product_description, item_id?, requested_qty, uom, desired_condition? }. Evidence = POST /uploads file_uri.
+// 053 (client demo 23 Dec 2026, A1): with no catalogue item the line is a NEW PART: part number + make + description go to Purchase,
+// who links it to the Item Master later (Sales never creates Item Master items).
 // Deviations: kit Drawer/field boxes (h-44, kit header/footer padding) as every other drawer in the app; the line
 // editor (not drawn) is an inline form under the table: catalogue item (optional, Item Master APPROVED/ACTIVE) or
 // free description, qty, UoM, condition; each line has a remove (x) control.
@@ -25,7 +27,10 @@ import { Chips, ConditionBadge, EvidenceInput, MiniHead, MiniRow, SectionLabel, 
 import { approvedCustomerSource, cellText, itemSource, useEvidence } from './data';
 
 type Condition = (typeof PRODUCT_CONDITIONS)[number];
-type DraftLine = { key: number; item_id?: string; label: string; description: string; qty: string; uom: string; condition: Condition | null };
+type DraftLine = {
+  key: number; item_id?: string; label: string; description: string; qty: string; uom: string; condition: Condition | null;
+  part_number?: string; manufacturer?: string;
+};
 const COLS: Col[] = [{ grow: true }, { w: 80, right: true }, { w: 150 }, { w: 20 }];
 
 export function CreateEnquiryDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -69,6 +74,8 @@ export function CreateEnquiryDrawer({ open, onClose }: { open: boolean; onClose:
       lines: lines.map((l) => ({
         product_description: l.description,
         ...(l.item_id ? { item_id: l.item_id } : {}),
+        ...(!l.item_id && l.part_number ? { part_number: l.part_number } : {}),
+        ...(!l.item_id && l.manufacturer ? { manufacturer: l.manufacturer } : {}),
         requested_qty: Number(l.qty),
         uom: l.uom,
         ...(l.condition ? { desired_condition: l.condition } : {}),
@@ -133,13 +140,20 @@ export function CreateEnquiryDrawer({ open, onClose }: { open: boolean; onClose:
 
       <SectionLabel>Lines</SectionLabel>
       <div className="flex w-full flex-col">
-        <MiniHead cols={COLS} labels={['Item (catalogue)', 'Qty', 'Condition', '']} />
+        <MiniHead cols={COLS} labels={['Item / new part', 'Qty', 'Condition', '']} />
         {lines.map((l) => (
           <MiniRow
             key={l.key}
             cols={COLS}
             cells={[
-              <span className={cellText.strong}>{l.label}</span>,
+              <span className="flex min-w-0 flex-col">
+                <span className={cellText.strong}>{l.label}</span>
+                {!l.item_id && (
+                  <span className="truncate text-[12px] leading-[16px] text-fg-2">
+                    New part{[l.part_number && ` · Part no. ${l.part_number}`, l.manufacturer && ` · ${l.manufacturer}`].filter(Boolean).join('')}
+                  </span>
+                )}
+              </span>,
               <span className={cellText.num}>{formatQty(l.qty, l.uom)}</span>,
               l.condition ? <ConditionBadge value={l.condition} /> : <span className="text-[14px] text-fg-muted">—</span>,
               <button type="button" aria-label="Remove line" onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))} className="flex h-[20px] w-[20px] items-center justify-center text-fg-2 hover:text-fg">
@@ -157,7 +171,10 @@ export function CreateEnquiryDrawer({ open, onClose }: { open: boolean; onClose:
         </div>
       )}
       {req.error('lines') && <p className="text-[12px] leading-[16px] text-st-blocked-fg">{req.error('lines')}</p>}
-      <p className="text-[12px] leading-[16px] text-fg-muted">Catalogue items only — assemblies can't be sold here. Use free description when the item isn't in the catalogue.</p>
+      <p className="text-[12px] leading-[16px] text-fg-muted">
+        Pick a catalogue item, or type a new part (part number, make, description) when it isn't in the catalogue. Purchase adds new parts to
+        the Item Master and gets supplier prices. Assemblies can't be sold here.
+      </p>
       {tried && evidence.failed && <p className="text-[12px] leading-[16px] text-st-blocked-fg">Retry or remove the evidence before saving.</p>}
       <FormErrors error={m.error} title="The enquiry wasn't saved" />
     </Drawer>
@@ -180,6 +197,8 @@ function LineForm({ onAdd, onCancel }: { onAdd: (l: Omit<DraftLine, 'key'>) => v
   const [qty, setQty] = useState('');
   const [uom, setUom] = useState('NOS');
   const [condition, setCondition] = useState<Condition | null>(null);
+  const [partNo, setPartNo] = useState('');
+  const [make, setMake] = useState('');
   const qtyOk = /^\d+(\.\d{1,4})?$/.test(qty.trim()) && Number(qty) > 0;
   const req = useRequired({
     description: { label: 'Description', value: description },
@@ -196,6 +215,8 @@ function LineForm({ onAdd, onCancel }: { onAdd: (l: Omit<DraftLine, 'key'>) => v
       qty: qty.trim(),
       uom: uom.trim().toUpperCase(),
       condition,
+      ...(!itemId && partNo.trim() ? { part_number: partNo.trim() } : {}),
+      ...(!itemId && make.trim() ? { manufacturer: make.trim() } : {}),
     });
   }
 
@@ -203,7 +224,7 @@ function LineForm({ onAdd, onCancel }: { onAdd: (l: Omit<DraftLine, 'key'>) => v
     <div className="flex w-full flex-col gap-[14px] rounded-[16px] bg-subtle p-[16px]">
       <LookupPicker
         label="Catalogue item"
-        helper="Optional · Item Master items only"
+        helper="Optional · leave empty for a new part that isn't in the catalogue"
         placeholder="Search item code or name"
         value={itemId}
         clearable
@@ -214,6 +235,12 @@ function LineForm({ onAdd, onCancel }: { onAdd: (l: Omit<DraftLine, 'key'>) => v
         }}
         source={itemSource}
       />
+      {!itemId && (
+        <FieldRow gap={12}>
+          <TextInput label="Part number (new part)" value={partNo} maxLength={140} onChange={(e) => setPartNo(e.target.value)} placeholder="6SL3210-1KE21" />
+          <TextInput label="Make (new part)" value={make} maxLength={140} onChange={(e) => setMake(e.target.value)} placeholder="Siemens" />
+        </FieldRow>
+      )}
       <TextInput label="Description" value={description} maxLength={500} onChange={(e) => setDescription(e.target.value)} {...req.bind('description')} />
       <FieldRow gap={12}>
         <NumberInput label="Qty" value={qty} onChange={(e) => setQty(e.target.value)} {...req.bind('qty')} />

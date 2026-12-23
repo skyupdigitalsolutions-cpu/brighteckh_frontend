@@ -49,6 +49,7 @@ export function StockTabs({ group }: { group: StockGroup }) {
       {nav.hsn && <TabLink to={nav.hsn} label="HSN codes" />}
       <TabLink to={nav.suppliers} label="Suppliers" />
       <TabLink to={nav.customers} label="Customers" />
+      {nav.externalEngineers && <TabLink to={nav.externalEngineers} label="External engineers" />}
     </TabBar>
   );
 }

@@ -17,6 +17,8 @@ const PURCHASE_NAV = {
   hsn: '/p/stock/hsn' as string | null,
   suppliers: '/p/stock/suppliers',
   customers: '/p/stock/customers',
+  // 053: external / subcontract engineers (Purchase master; the assign drawer's "External engineers" tab).
+  externalEngineers: '/p/stock/external-engineers' as string | null,
 };
 export type StockNav = typeof PURCHASE_NAV;
 
@@ -36,6 +38,7 @@ const MG_NAV: StockNav = {
   hsn: null,
   suppliers: '/mg/masters/suppliers',
   customers: '/mg/masters/customers',
+  externalEngineers: null,
 };
 
 /** Links for the current desk: Purchase (/p/stock…) or Management (/mg/inventory, /mg/masters). */

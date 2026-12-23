@@ -103,7 +103,18 @@ function EnquiryView({ e, cancelled, onCancelled }: { e: EnquiryDetail; cancelle
                   key={l.id}
                   cols={LINE_COLS}
                   cells={[
-                    <span className={cellText.strong}>{itemLabel(l.item_id ? items.map[l.item_id]?.item_code : undefined, l.product_description)}</span>,
+                    <span className="flex min-w-0 flex-col">
+                      <span className={cellText.strong}>
+                        {l.provisional ? l.product_description : itemLabel(l.resolved_item_code ?? (l.item_id ? items.map[l.item_id]?.item_code : undefined), l.product_description)}
+                      </span>
+                      {(l.part_number || l.manufacturer || l.formalised_item_id || l.provisional) && (
+                        <span className="truncate text-[12px] leading-[16px] text-fg-2">
+                          {[l.part_number && `Part no. ${l.part_number}`, l.manufacturer,
+                            l.provisional ? 'New part · Purchase is adding it to the catalogue' : l.formalised_item_id ? 'New part · added to the catalogue by Purchase' : null]
+                            .filter(Boolean).join(' · ')}
+                        </span>
+                      )}
+                    </span>,
                     <span className={cellText.num}>{formatQty(l.requested_qty, l.uom)}</span>,
                     l.desired_condition ? <ConditionBadge value={l.desired_condition} /> : <span className="text-[14px] text-fg-muted">—</span>,
                   ]}

@@ -26,6 +26,8 @@ export type Outsourcing = {
   dispatched_at: string | null; dispatched_by_name: string | null; in_progress_at: string | null; progress_note: string | null;
   received_at: string | null; received_by_name: string | null; received_condition: string | null; vendor_return_reference: string | null;
   vendor_invoice_number: string | null; vendor_invoice_date: string | null; cancelled_at: string | null; cancel_reason: string | null;
+  /** 053: the external engineer the job was assigned to (a send-out to their vendor), if any. */
+  external_engineer_id?: string | null; external_engineer_name?: string | null;
   /** Paise; null for MANAGEMENT. */
   agreed_cost_paise: string | null; vendor_invoice_amount_paise: string | null; external_cost_paise: string | null;
 };
@@ -44,7 +46,8 @@ export type JobCost = {
   margin_basis: 'INVOICED' | 'AUTHORISED' | 'NONE'; formula: string;
 };
 
-export type PlanBody = { vendor_id: string; reason: string; expected_return_date: string; agreed_cost_paise: number };
+/** vendor_id OR external_engineer_id (053: the engineer's own vendor is used). */
+export type PlanBody = { vendor_id?: string; external_engineer_id?: string; reason: string; expected_return_date: string; agreed_cost_paise: number };
 
 const ok = {
   all: ['outsourcing'] as const,
@@ -119,3 +122,42 @@ export function rupeesToPaise(v: string): number | null {
 export function useStep<T extends string>() {
   return useState<T | null>(null);
 }
+
+// ------------------------------------------------------------------ external engineers (053, client demo 23 Dec 2026)
+// GET /external-engineers (PURCHASE + MANAGEMENT; active, vendor_id, search, paging) · GET /external-engineers/:id
+// POST /external-engineers · PATCH /external-engineers/:id (PURCHASE). An external engineer belongs to one service-subcontractor
+// vendor; assigning a job to one = POST /jobs/:id/outsourcing { external_engineer_id, ... } (send-out to that vendor).
+export type ExternalEngineer = {
+  id: string; engineer_code: string; full_name: string; mobile: string; email: string | null; vendor_id: string; vendor_name: string;
+  vendor_code: string | null; vendor_ok: boolean; skills: string | null; is_active: boolean; open_jobs: number; created_at: string;
+  created_by_name: string | null;
+};
+export type ExternalEngineerBody = { full_name: string; mobile: string; email?: string; vendor_id: string; skills?: string };
+export type ExternalEngineerPatch = Partial<ExternalEngineerBody> & { is_active?: boolean };
+
+const xk = {
+  all: ['external-engineers'] as const,
+  list: (p: object) => ['external-engineers', 'list', p] as const,
+};
+export const useExternalEngineers = (p: { active?: boolean; search?: string; page?: number; page_size?: number }, enabled = true) =>
+  useQuery({ queryKey: xk.list(p), queryFn: () => get<Page<ExternalEngineer>>('/external-engineers', p), placeholderData: keepPreviousData, enabled });
+
+export function useExternalEngineerSave() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (a: { id?: string; body: ExternalEngineerBody | ExternalEngineerPatch }) => (a.id
+      ? http.patch<ExternalEngineer>(`/external-engineers/${a.id}`, a.body).then((r) => r.data)
+      : post<ExternalEngineer>('/external-engineers', a.body)),
+    onSuccess: () => qc.invalidateQueries({ queryKey: xk.all }),
+  });
+}
+
+/** Active external engineers for the assign drawer ("External engineers" tab). */
+export const externalEngineerSource: LookupSource<ExternalEngineer> = {
+  useSearch: (search, enabled) => useExternalEngineers({ active: true, page_size: 50, ...(search ? { search } : {}) }, enabled),
+  useResolve: () => ({ data: {}, isPending: false, isFetching: false, isError: false, error: null, refetch: () => undefined }),
+  getId: (r) => r.id,
+  getLabel: (r) => r.full_name,
+  getSub: (r) => [r.vendor_name, r.mobile, r.skills, `${r.open_jobs} open job${r.open_jobs === 1 ? '' : 's'}`].filter(Boolean).join(' · '),
+  noun: 'external engineers',
+};

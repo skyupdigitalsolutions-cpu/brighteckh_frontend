@@ -9,6 +9,7 @@
 // assignEngineer): CANCELLED/CLOSED jobs are rejected; engineer must be an active ENGINEER of the company;
 // reassignment_reason is required when the job already has a current assignment; the new assignment starts PENDING
 // (engineer acknowledges custody) and the job moves to ASSIGNED. Any rejection is shown verbatim (FormErrors).
+// C1 (23 Dec 2026): two tabs, Internal engineers / External engineers (ExternalAssign: send-out to the engineer's vendor).
 // Picker = kit LookupRadioList over engineerSource (GET /lookups/engineers: active engineers + open-job counts), with
 // the current engineer removed from the list (Figma shows them only in the CURRENT card). Deviation: the kit cards
 // carry a radio dot that the Figma cards don't draw.
@@ -27,6 +28,7 @@ import { Avatar } from '../../../ui/desktop/Avatar';
 import { LookupRadioList, type LookupSource } from '../../../ui/desktop/LookupPicker';
 import { MissingFields, useRequired } from '../../../ui/forms/required';
 import { enumLabel, formatDayTime } from '../../../lib/format';
+import { EngineerKindTabs, useExternalAssign, type EngineerKind } from '../outsourcing/ExternalAssign';
 
 /** What the drawer needs of the current assignment (from GET /jobs/{id} or a GET /jobs list row). */
 export type CurrentAssignment = Pick<JobAssignment, 'engineer_id' | 'response' | 'assigned_at'>;
@@ -64,6 +66,8 @@ export function ReassignDrawer({ open, onClose, jobId, jobNumber, current, curre
   const curRow = current ? currentQ.data?.[current.engineer_id] : undefined;
   const curName = curRow?.full_name ?? currentName ?? null;
   const [reason, setReason] = useState('');
+  const [kind, setKind] = useState<EngineerKind>('internal');
+  const ext = useExternalAssign(jobId, open && kind === 'external', 'min-h-0 flex-1 overflow-y-auto !gap-[8px] pr-[2px]');
   const titleId = useId();
   const reassigning = !!current;
   // Mandatory: an engineer; a reason when replacing a current assignment (br02.service assignEngineer refuses without it).
@@ -73,11 +77,11 @@ export function ReassignDrawer({ open, onClose, jobId, jobNumber, current, curre
   });
 
   useEffect(() => {
-    if (open) { setEngineerId(''); setPicked(null); setReason(''); req.reset(); assign.reset(); }
+    if (open) { setEngineerId(''); setPicked(null); setReason(''); setKind('internal'); req.reset(); assign.reset(); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  const busy = assign.isPending;
+  const busy = assign.isPending || ext.pending;
   const close = () => { if (!busy) onClose(); };
   useDismiss(open, close);
   useEffect(() => {
@@ -92,6 +96,10 @@ export function ReassignDrawer({ open, onClose, jobId, jobNumber, current, curre
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    if (kind === 'external') {
+      ext.submit((who) => { toast({ tone: 'success', title: `${jobNumber} goes to ${who}`, body: 'Ship it on the job-work challan from the Outsourced tab.' }); onClose(); });
+      return;
+    }
     if (!req.ok) { req.showAll(); return; }
     assign.mutate(
       { engineer_id: id, ...(reassigning ? { reassignment_reason: reason.trim() } : {}) },
@@ -142,7 +150,9 @@ export function ReassignDrawer({ open, onClose, jobId, jobNumber, current, curre
         </div>
 
         {/* P5 (14 Dec 2026): only the engineer list scrolls; current card, reason and footer always stay in view. */}
+        <EngineerKindTabs value={kind} onChange={setKind} disabled={busy} />
         <div className="flex min-h-0 w-full flex-1 flex-col items-start gap-[12px] overflow-clip">
+          {kind === 'external' ? ext.node : (<>
           {/* Current engineer card 177:116347 */}
           {current && (
             <div className="flex w-full shrink-0 items-center gap-[12px] overflow-clip rounded-[16px] border border-line bg-subtle px-[16px] py-[12px]">
@@ -184,14 +194,15 @@ export function ReassignDrawer({ open, onClose, jobId, jobNumber, current, curre
           )}
 
           <FormErrors error={assign.error} />
+          </>)}
         </div>
 
-        <MissingFields missing={req.missing} />
+        <MissingFields missing={kind === 'external' ? ext.missing : req.missing} />
         {/* Footer 177:116378 */}
         <div className={cx('flex w-full shrink-0 items-start gap-[12px] overflow-clip [&>*]:min-w-px [&>*]:flex-1')}>
           <Button kind="secondary" onClick={close}>Cancel</Button>
-          <Button kind="primary" type="submit" busy={busy} disabled={!req.ok} icon={<Ic icon={IconCheck} size={18} />}>
-            {submitLabel}
+          <Button kind="primary" type="submit" busy={busy} disabled={kind === 'external' ? !ext.ok : !req.ok} icon={<Ic icon={IconCheck} size={18} />}>
+            {kind === 'external' ? ext.label : submitLabel}
           </Button>
         </div>
       </form>

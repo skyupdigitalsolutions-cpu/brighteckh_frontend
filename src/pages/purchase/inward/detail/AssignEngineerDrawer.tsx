@@ -5,6 +5,7 @@
 // Footer (flex-col gap 12, buttons hug): primary "Assign to <name>" with check icon + ghost "Assign later".
 // POST /jobs/{id}/assign { engineer_id, reassignment_reason? } → assignment row, response PENDING until the
 // engineer acknowledges custody (spec note 37:1424).
+// C1 (23 Dec 2026): two tabs, Internal engineers (this list) / External engineers (ExternalAssign: send-out to the engineer's vendor).
 // The reassignment reason field appears when the job already has a current assignment and is then mandatory (the API
 // refuses a reassignment without it). Submit stays disabled until an engineer (and that reason) is given.
 import { useState } from 'react';
@@ -12,6 +13,7 @@ import { IconCheck } from '@tabler/icons-react';
 import { Button, Drawer, FormErrors, Ic, InlineAlert, LookupRadioList, TextInput, useRequired } from '../../../../ui/desktop';
 import { engineerSource, useAssignEngineer, useEngineersByIds, useJob, type EngineerLookupRow } from '../../api';
 import { shortId } from './local';
+import { EngineerKindTabs, useExternalAssign, type EngineerKind } from '../../outsourcing/ExternalAssign';
 
 export function AssignEngineerDrawer({ open, onClose, jobId, jobNumber, unitText, created, onAssigned }: {
   open: boolean;
@@ -25,6 +27,8 @@ export function AssignEngineerDrawer({ open, onClose, jobId, jobNumber, unitText
   onAssigned?: (engineerName: string) => void;
 }) {
   const [engineer, setEngineer] = useState<EngineerLookupRow | null>(null);
+  const [kind, setKind] = useState<EngineerKind>('internal');
+  const ext = useExternalAssign(jobId, open && kind === 'external');
   const [reason, setReason] = useState('');
   const job = useJob(jobId);
   const assign = useAssignEngineer(jobId);
@@ -36,9 +40,10 @@ export function AssignEngineerDrawer({ open, onClose, jobId, jobNumber, unitText
     reason: { label: 'Reassignment reason', value: reason, when: !!current, message: 'Say why the job moves to another engineer' },
   });
 
-  const reset = () => { assign.reset(); setEngineer(null); setReason(''); req.reset(); };
+  const reset = () => { assign.reset(); setEngineer(null); setReason(''); setKind('internal'); req.reset(); };
   const close = () => { reset(); onClose(); };
   const submit = () => {
+    if (kind === 'external') { ext.submit((name) => { reset(); onAssigned?.(name); onClose(); }); return; }
     if (!req.ok || !engineer) { req.showAll(); return; }
     const name = engineer.full_name;
     assign.mutate(
@@ -52,17 +57,21 @@ export function AssignEngineerDrawer({ open, onClose, jobId, jobNumber, unitText
       variant="side"
       open={open}
       onClose={close}
-      busy={assign.isPending}
+      busy={assign.isPending || ext.pending}
       title="Assign engineer"
       subtitle={`${jobNumber} · ${unitText}`}
       onSubmit={submit}
-      missing={req.missing}
+      missing={kind === 'external' ? ext.missing : req.missing}
       footer={
         <div className="flex w-full flex-col items-start gap-[12px]">
-          <FormErrors error={assign.error} />
-          <Button kind="primary" type="submit" busy={assign.isPending} disabled={!req.ok} icon={<Ic icon={IconCheck} size={18} />}>
-            {engineer ? `Assign to ${engineer.full_name}` : 'Assign engineer'}
-          </Button>
+          {kind === 'internal' && <FormErrors error={assign.error} />}
+          {kind === 'external' ? (
+            <Button kind="primary" type="submit" busy={ext.pending} disabled={!ext.ok} icon={<Ic icon={IconCheck} size={18} />}>{ext.label}</Button>
+          ) : (
+            <Button kind="primary" type="submit" busy={assign.isPending} disabled={!req.ok} icon={<Ic icon={IconCheck} size={18} />}>
+              {engineer ? `Assign to ${engineer.full_name}` : 'Assign engineer'}
+            </Button>
+          )}
           <Button kind="ghost" onClick={close} disabled={assign.isPending}>Assign later</Button>
         </div>
       }
@@ -77,6 +86,8 @@ export function AssignEngineerDrawer({ open, onClose, jobId, jobNumber, unitText
           {currentName ?? <span className="font-mono">{shortId(current.engineer_id)}</span>} holds this job. A new assignment replaces it.
         </InlineAlert>
       )}
+      <EngineerKindTabs value={kind} onChange={setKind} disabled={assign.isPending || ext.pending} />
+      {kind === 'external' ? ext.node : (<>
       <LookupRadioList
         title="Choose an engineer"
         value={engineer?.id ?? null}
@@ -89,6 +100,7 @@ export function AssignEngineerDrawer({ open, onClose, jobId, jobNumber, unitText
       {current && (
         <TextInput label="Reassignment reason" placeholder="Why the job moves to another engineer" value={reason} onChange={(e) => setReason(e.target.value)} {...req.bind('reason')} />
       )}
+      </>)}
     </Drawer>
   );
 }

@@ -46,17 +46,15 @@ export function PurchaseQuotesPage() {
   const navigate = useNavigate();
 
   // Deep link from the "New enquiry to quote" alert (051): ?enquiry=<id> opens that enquiry's quote if one is started,
-  // else the Start quote drawer with the enquiry already chosen.
+  // else its supplier sourcing page (053).
   const linkedEnquiry = isPurchase ? params.get('enquiry') : null;
   const enq = useEnquiry(linkedEnquiry ?? '');
   useEffect(() => {
     if (!linkedEnquiry || !enq.data) return;
     const quote = [...(enq.data.quotes ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
-    if (quote) { navigate(`/p/supply/quotes/${quote.id}`, { replace: true }); return; }
-    setStartEnquiry(linkedEnquiry);
-    setStarting(true);
-    setParams((p) => { const n = new URLSearchParams(p); n.delete('enquiry'); return n; }, { replace: true });
-  }, [linkedEnquiry, enq.data, navigate, setParams]);
+    // 053: no quotation yet -> the enquiry is priced from supplier quotes on its sourcing page
+    navigate(quote ? `/p/supply/quotes/${quote.id}` : `/p/supply/enquiries/${linkedEnquiry}`, { replace: true });
+  }, [linkedEnquiry, enq.data, navigate]);
 
   const q = useQuotes({ ...(stage ? { stage: [stage] } : {}), page, page_size: PAGE_SIZE, ...(search ? { search } : {}) });
   const data = q.data;
