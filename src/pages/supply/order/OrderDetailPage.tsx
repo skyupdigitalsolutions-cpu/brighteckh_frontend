@@ -28,7 +28,8 @@ import {
 import { apiStatus } from '../../../api/http';
 import { formatDate, formatDateTime, formatPaise, formatQty } from '../../../lib/format';
 import {
-  Badge, Button, CustomerContextCard, EmptyState, ErrorState, FormErrors, GatedAction, Ic, InlineAlert, PageContent, PageHeader, StateCard, StatusPill, errorBody,
+  Badge, Button, CustomerContextCard, EmptyState, ErrorState, FormErrors, GatedAction, Ic, InlineAlert, NextStepCard, PageContent, PageHeader, StateCard, StatusPill, errorBody,
+  type NextStepActions,
 } from '../../../ui/desktop';
 import {
   supplyApi, useOrder, useSalesConfig, useSourcingAuthorisations, useSupplierPos, useSupplyMutation,
@@ -93,6 +94,29 @@ function OrderView({ order, role }: { order: OrderDetail; role: Role }) {
   }, [loc.pathname, loc.state, nav]);
 
   const done = (title: string, body: string) => { setDrawer(null); setBanner({ tone: 'success', title, body }); };
+  const config = useSalesConfig();
+  // Verify -> payment terms in one go: when the company needs recorded terms (advance policy not NONE), the terms drawer opens
+  // straight after verification, so stock / sourcing never fails later for missing terms (br11_assert_advance_cleared).
+  const verified = (title: string, body: string) => {
+    if (!order.payment_terms && config.data?.policy?.advance_policy !== 'NONE') {
+      setBanner({ tone: 'progress', title, body: `${body} Next: record the payment terms the customer agreed, so stock can be reserved or bought.` });
+      setDrawer({ kind: 'terms' });
+      return;
+    }
+    done(title, body);
+  };
+  const firstReservable = order.lines.find((l) => reservableQty(order, l) > 0);
+  const firstSourceable = order.lines.find((l) => sourceableQty(order, l) > 0);
+  const firstPendingCr = order.change_requests.find((c) => c.decision === 'PENDING');
+  const actions: NextStepActions = purchase ? {
+    VERIFY_ORDER: () => setDrawer({ kind: 'verify' }),
+    RECORD_PAYMENT_TERMS: () => setDrawer({ kind: 'terms' }),
+    ...(firstReservable ? { RESERVE_STOCK: () => setDrawer({ kind: 'reserve', line: firstReservable }) } : {}),
+    ...(firstSourceable ? { SOURCE_LINE: () => setDrawer({ kind: 'source', line: firstSourceable, qty: sourceableQty(order, firstSourceable) }) } : {}),
+    ...(firstPendingCr ? { DECIDE_CHANGE: () => setDrawer({ kind: 'decide', request: firstPendingCr }) } : {}),
+  } : {
+    ATTACH_AUTHORISATION: () => setDrawer({ kind: 'attach' }),
+  };
   const draftLike = !order.sales_order_number;
   const customer = ctx.customerName ?? '…';
   const quote = quoteRef(ctx.quoteNumber, ctx.revisionNo);
@@ -108,6 +132,7 @@ function OrderView({ order, role }: { order: OrderDetail; role: Role }) {
       <PageContent className="min-h-[808px]">
         {purchase && <SupplyTabs />}
         {banner && <InlineAlert tone={banner.tone} title={banner.title}>{banner.body}</InlineAlert>}
+        <NextStepCard kind="SALES_ORDER" id={order.id} actions={actions} />
         <CustomerContextCard customer={order.customer} customerId={order.customer_id} className="w-full" />
         {draftLike
           ? <DraftLayout order={order} role={role} items={items} customer={customer} quote={quote} open={setDrawer} />
@@ -121,7 +146,7 @@ function OrderView({ order, role }: { order: OrderDetail; role: Role }) {
         <>
           <VerifyDrawer
             open={drawer?.kind === 'verify'} onClose={() => setDrawer(null)} order={order} customer={ctx.customerName} revisionNo={ctx.revisionNo}
-            subtitle={`Draft order · ${customer} · ${formatPaise(orderTotalPaise(order.lines))}`} onDone={done}
+            subtitle={`Draft order · ${customer} · ${formatPaise(orderTotalPaise(order.lines))}`} onDone={verified}
           />
           <PaymentTermsDrawer open={drawer?.kind === 'terms'} onClose={() => setDrawer(null)} order={order} subtitle={`${order.sales_order_number ?? ''} · ${formatPaise(orderTotalPaise(order.lines))} pre-tax`} onDone={done} />
           <ReserveDrawer
@@ -166,7 +191,7 @@ function DraftLayout({ order, role, items, customer, quote, open }: {
   const isDraft = order.status === 'DRAFT';
   const pending = order.authorisations.filter((a) => a.verified_status === 'PENDING');
   return (
-    <div className="flex min-h-[720px] w-full flex-1 items-stretch gap-[20px]">
+    <div className="flex w-full flex-1 flex-col items-stretch gap-[20px] lg:min-h-[720px] lg:flex-row">
       <Card pad={24} className="min-w-px flex-1">
         <H2 right={<StatusPill domain="supplyOrder" value={order.status} />}>Draft order</H2>
         <LockedNote>Lines and prices are snapshotted from the accepted revision ({quote.replace(' · ', ' ')}). Changes go through a change request.</LockedNote>
@@ -192,7 +217,7 @@ function DraftLayout({ order, role, items, customer, quote, open }: {
         ]} />
       </Card>
 
-      <div className="flex w-[460px] shrink-0 flex-col gap-[20px]">
+      <div className="flex w-full shrink-0 flex-col gap-[20px] lg:w-[460px]">
         <Card pad={24} className="w-full">
           <H2 right={isDraft ? <Button kind="secondary" icon={<Ic icon={IconUpload} size={18} />} onClick={() => open({ kind: 'attach' })}>Attach</Button> : undefined}>
             Authorisation evidence
@@ -310,7 +335,7 @@ function PipelineLayout({ order, role, items, customer, open, onBanner }: {
         </div>
       </div>
 
-      <div className="flex min-h-[710px] w-full flex-1 items-stretch gap-[16px]">
+      <div className="flex w-full flex-1 flex-col items-stretch gap-[16px] lg:min-h-[710px] lg:flex-row">
         <Card pad={20} className="min-w-px flex-1">
           <H3>Lines · quantity pipeline</H3>
           {order.lines.map((l) => (
@@ -332,7 +357,7 @@ function PipelineLayout({ order, role, items, customer, open, onBanner }: {
           ]} />
         </Card>
 
-        <div className="flex w-[420px] shrink-0 flex-col gap-[16px]">
+        <div className="flex w-full shrink-0 flex-col gap-[16px] lg:w-[420px]">
           {!purchase ? (
             <>
               <Card className="w-full">
@@ -408,8 +433,8 @@ function PurchaseSide({ order, items, open, onBanner }: { order: OrderDetail; it
     return (
       <>
         <Card className="w-full">
-          <H3 right={live ? <Button kind="primary" icon={<Ic icon={IconReceipt} size={18} />} onClick={() => open({ kind: 'terms' })}>Record terms</Button> : undefined}>Payment terms</H3>
-          <Muted small>Required before any reservation or sourcing.</Muted>
+          <H3 right={live ? <Button kind="primary" data-testid="record-terms" icon={<Ic icon={IconReceipt} size={18} />} onClick={() => open({ kind: 'terms' })}>Record terms</Button> : undefined}>Payment terms</H3>
+          <Muted small>Record payment terms to continue: stock can't be reserved or bought for this order until the terms the customer agreed (advance or none) are recorded.</Muted>
         </Card>
         <Card className="w-full flex-1">
           <H3>Reserve &amp; source</H3>
@@ -497,7 +522,7 @@ function SourcingCard({ order, rows, shortName, uomOf, onBanner }: {
   const cancel = useSupplyMutation((id: string) => supplyApi.cancelSourcing(id));
   const raise = useSupplyMutation((id: string) => supplyApi.raiseSalesOrderPo(order.id, { sourcing_authorisation_ids: [id] }));
   return (
-    <Card className="w-full">
+    <Card className="w-full" anchor="RAISE_PO">
       <H3>Sourcing</H3>
       <div className="flex w-full flex-col">
         {rows.map((s) => (

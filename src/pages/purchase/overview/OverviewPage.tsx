@@ -6,6 +6,7 @@
 // target ("4 / 16 today") the card shows what the API supports ("4 verified today"); the progress fill is
 // done / (done + remaining), both real counts from the response (see TASKS below for each card's pair).
 // SeeAll / CardHead / Skel / JobsByStatus / IntakeThisWeek are shared with the Management (MD0) and Stores (STD0) dashboards.
+import { TaskInbox } from '../../../ui/desktop/TaskInbox';
 import { useNavCounts } from '../../../api/notifications';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
@@ -421,6 +422,7 @@ export function PurchaseOverviewPage() {
         ) : undefined}
       />
       <PageContent>
+        <TaskInbox />
         {q.isError && !o ? (
           <StateCard>
             <ErrorState title="Couldn't load the overview" body={errorBody(q.error)} onRetry={() => q.refetch()} retrying={q.isFetching} />

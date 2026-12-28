@@ -34,7 +34,7 @@ import {
   ADVANCE_KINDS, newIdempotencyKey, supplyApi, useSalesConfig, useSupplyMutation,
   type AdvanceKind, type Authorisation, type ChangeRequest, type OrderDetail, type OrderLine, type Reservation, type SourcingBody,
 } from '../api';
-import { lineLabel, num, reservableQty, rupeesToPaise, type Item } from './data';
+import { lineLabel, num, orderTotalPaise, reservableQty, rupeesToPaise, type Item } from './data';
 import { Chips, CompactInput, EvidenceUpload, KVBox, OpenQuestion, Row2 } from './ui';
 import { useEvidence } from './evidence';
 
@@ -135,6 +135,9 @@ export function PaymentTermsDrawer({ open, onClose, order, subtitle, onDone }: {
   });
   const reset = () => { setKind(null); setAmount(''); setPct(''); req.reset(); ev.clear(); m.reset(); };
   const close = () => { reset(); onClose(); };
+  // Carry-forward: the verified customer authorisation (PO / confirmation) usually states the terms, so it can be the evidence.
+  const authDoc = order.authorisations.find((a) => a.verified_status === 'VERIFIED') ?? order.authorisations.find((a) => a.verified_status === 'PENDING');
+  const authLabel = (a: Authorisation) => `${a.source_kind.replace(/_/g, ' ').toLowerCase()}${a.source_reference ? ` ${a.source_reference}` : ''}`;
 
   const submit = () => {
     if (!req.ok) { req.showAll(); return; }
@@ -171,6 +174,10 @@ export function PaymentTermsDrawer({ open, onClose, order, subtitle, onDone }: {
         </>
       )}
     >
+      <KVBox rows={[
+        { label: 'Order value (pre-tax)', value: formatPaise(orderTotalPaise(order.lines)), mono: true },
+        { label: 'Payment terms on the quote', value: order.payment_terms_snapshot || 'None stated on the quote' },
+      ]} />
       <Chips label="Advance" required options={ADVANCE_KINDS} value={kind} onChange={setKind} error={req.error('kind')} />
       {needsAmount && (
         <Row2>
@@ -181,6 +188,11 @@ export function PaymentTermsDrawer({ open, onClose, order, subtitle, onDone }: {
         </Row2>
       )}
       <EvidenceUpload label="Accepted terms evidence" required prompt="Attach the accepted terms (image or PDF)" evidence={ev} error={req.error('ev')} />
+      {!ev.uri && authDoc && (
+        <Button kind="secondary" data-testid="reuse-po-evidence" icon={<Ic icon={IconCheck} size={18} />} onClick={() => ev.reuse(authDoc.evidence_uri, authLabel(authDoc))}>
+          Use the customer PO already on this order ({authLabel(authDoc)})
+        </Button>
+      )}
       <GapNote code="API">Balance terms (e.g. “30 days from invoice”) have no field in the payment-terms API. The order keeps the quote’s payment terms snapshot.</GapNote>
       <InlineAlert tone="neutral" title="If an advance is required">Finance confirms it against a customer payment receipt.</InlineAlert>
       <AdvancePolicyNote />

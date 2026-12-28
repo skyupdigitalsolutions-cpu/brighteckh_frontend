@@ -17,7 +17,7 @@
 // no call to edit a DRAFT revision's terms; they are set by Start quote / New revision).
 import { PrintLink } from '../../../print/PrintLink';
 import { printHref } from '../../../print/href';
-import { CustomerContextCard } from '../../../ui/desktop';
+import { CustomerContextCard, NextStepCard } from '../../../ui/desktop';
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { IconFilePlus, IconLock, IconPlus, IconSearch, IconX } from '@tabler/icons-react';
@@ -88,7 +88,8 @@ function Builder({ quote }: { quote: QuoteDetail }) {
         action={<PrintLink to={printHref.productQuote(quote.id, rev.id)} />} />
       <PageContent className="flex-1">
         {banner && <InlineAlert tone="success" title={banner.title}>{banner.body}</InlineAlert>}
-        <div className="flex min-h-[640px] w-full flex-1 items-stretch gap-[20px]">
+        <NextStepCard kind="SALES_QUOTE" id={quote.id} actions={isPurchase && !draft ? { REVISE_QUOTE: () => setDrawer('revision') } : {}} />
+        <div className="flex w-full flex-1 flex-col items-stretch gap-[20px] lg:min-h-[640px] lg:flex-row">
           <div className="flex min-w-px flex-1 flex-col gap-[20px]">
             <DetailCard className="w-full flex-1">
               <CardHead title={`${quote.quote_number} · revision ${rev.revision_no}`}>
@@ -112,7 +113,7 @@ function Builder({ quote }: { quote: QuoteDetail }) {
             <TermsCard rev={rev} />
           </div>
 
-          <div className="flex w-[360px] shrink-0 flex-col gap-[20px]">
+          <div className="flex w-full shrink-0 flex-col gap-[20px] lg:w-[360px]">
             <CustomerContextCard customer={quote.customer} customerId={quote.customer_id} />
             <DetailCard className="w-full">
               <CardHead title="Totals"><Badge tone="neutral" label="PURCHASE ONLY" /></CardHead>
@@ -123,7 +124,7 @@ function Builder({ quote }: { quote: QuoteDetail }) {
               <GapNote code="G22">CLIENT-UNCONFIRMED — discount / margin bands are not defined, so no band warning is shown.</GapNote>
             </DetailCard>
 
-            <DetailCard className="w-full flex-1">
+            <DetailCard className="w-full flex-1" anchor="ISSUE_QUOTE">
               <CardHead title={draft ? 'Issue to Sales' : 'Revision history'} />
               {row && (
                 <p className="text-[13px] leading-[18px] text-fg-2" data-testid="goes-to-sales">

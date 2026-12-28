@@ -15,6 +15,7 @@
 //   Quarantine card    GET /stores/quarantine?status=IN_QUARANTINE (newest 6 rows; links to /st/quarantine).
 // Deviations (GapNotes): GAP-STD-2 latest activity — no Stores activity feed, so the card lists recently posted GRNs.
 // Loading / empty / error per card (four states); a full error state when both lists fail.
+import { TaskInbox } from '../../../ui/desktop/TaskInbox';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { IconClipboardCheck, IconPackageImport, IconTruckDelivery } from '@tabler/icons-react';
@@ -250,6 +251,7 @@ export function StoresDashboardPage() {
     <>
       <PageHeader title={greeting(me?.full_name)} meta={meta} />
       <PageContent>
+        <TaskInbox />
         {allFailed ? (
           <StateCard>
             <ErrorState

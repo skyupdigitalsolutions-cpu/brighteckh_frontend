@@ -8,6 +8,7 @@
 // not a backend rule (pending decision), so it isn't claimed. G12 / G13 are answered (configured in Settings).
 // API over Figma: the customer city ("· Chennai") isn't on the row (state code only) → name only. Taxable value =
 // invoiceable_taxable_paise for READY rows, else the order's uninvoiced_taxable_paise.
+import { TaskInbox } from '../../../../ui/desktop/TaskInbox';
 import { useState } from 'react';
 import { IconAlertTriangle, IconFileInvoice, IconSearch } from '@tabler/icons-react';
 import { enumLabel, formatDayMonth, formatPaise, formatQty } from '../../../../lib/format';
@@ -36,6 +37,7 @@ export function InvoiceQueuePage() {
     <>
       <PageHeader title="Product invoices" meta={META} />
       <PageContent className="flex-1 gap-[16px]">
+        <TaskInbox />
         {cfg?.blocked ? <BlockedConfig data={q.data!} /> : (
           <>
             {cfg && (

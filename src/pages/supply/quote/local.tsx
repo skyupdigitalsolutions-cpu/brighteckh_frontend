@@ -29,9 +29,9 @@ export function ListToolbar({ children, pl = 20 }: { children: ReactNode; pl?: 1
   );
 }
 
-export function DetailCard({ children, className }: { children: ReactNode; className?: string }) {
+export function DetailCard({ children, className, anchor }: { children: ReactNode; className?: string; anchor?: string }) {
   return (
-    <GlassCard strong radius="rounded-[24px]" className={cx('flex flex-col items-start gap-[14px] p-[24px]', className)}>
+    <GlassCard strong radius="rounded-[24px]" data-step-anchor={anchor} className={cx('flex flex-col items-start gap-[14px] p-[24px]', className)}>
       {children}
     </GlassCard>
   );

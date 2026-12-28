@@ -2,6 +2,7 @@
 // The list is GET /my-jobs (G1): every job whose CURRENT assignment is me, including ones awaiting my custody
 // acknowledgement, already sorted Critical -> Urgent -> Normal, newest first, with JIN / unit / equipment context (one
 // request, no per-job reads). Closed / cancelled jobs are dropped. The "Open a job" box still opens a pasted link or ID.
+import { TaskInbox } from '../../ui/desktop/TaskInbox';
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -57,6 +58,7 @@ export function MyJobsPage() {
 
   return (
     <MobilePage title="My jobs">
+      <TaskInbox title="Waiting for you" />
       <ReturnsEntryCard />
       <WarrantyEntryCard />
       {hardError ? (

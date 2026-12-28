@@ -24,7 +24,7 @@ import { useMe } from '../../../auth/AuthProvider';
 import { enumLabel, formatDate, formatDateTime, formatPaise } from '../../../lib/format';
 import { apiStatus } from '../../../api/http';
 import {
-  Button, EmptyState, ErrorState, GapNote, Ic, InlineAlert, PageContent, PageHeader, StateCard, StatusPill, errorBody,
+  Button, EmptyState, ErrorState, GapNote, Ic, InlineAlert, NextStepCard, PageContent, PageHeader, StateCard, StatusPill, errorBody,
 } from '../../../ui/desktop';
 import { TimelineItem } from '../../purchase/sourcing/ui';
 import { useQuote, useQuotes, type QuoteDetail, type QuoteStage, type ResponseKind } from '../api';
@@ -119,8 +119,11 @@ function SalesQuoteView({ quote }: { quote: QuoteDetail }) {
         action={<PrintLink to={printHref.productQuote(quote.id, rev.id)} />} />
       <PageContent className="flex-1">
         {banner && <InlineAlert tone="success" title={banner.title}>{banner.body}</InlineAlert>}
+        <NextStepCard kind="SALES_QUOTE" id={quote.id} actions={isSales ? {
+          SEND_QUOTE: () => setDrawer('send'), RECORD_RESPONSE: () => setDrawer('response'), ...(stage ? { CREATE_ORDER: () => setDrawer('order') } : {}),
+        } : {}} />
         {issued && <SendDocumentCard kind="PRODUCT_QUOTE" documentId={quote.id} />}
-        <div className="flex min-h-[600px] w-full flex-1 items-stretch gap-[20px]">
+        <div className="flex w-full flex-1 flex-col items-stretch gap-[20px] lg:min-h-[600px] lg:flex-row">
           <DetailCard className="min-w-px flex-1">
             <CardHead title={`${quote.quote_number} · revision ${rev.revision_no}`}>
               {stage ? <StatusPill domain="supplyQuoteStage" value={stage} /> : <StatusPill domain="supplyRevision" value={rev.revision_status} />}
@@ -143,7 +146,7 @@ function SalesQuoteView({ quote }: { quote: QuoteDetail }) {
             <p className="w-full text-[12px] leading-[16px] text-fg-muted">Customer sees unit price and list price. Supplier cost and margin are never shown in Sales.</p>
           </DetailCard>
 
-          <DetailCard className="w-[440px] shrink-0">
+          <DetailCard className="w-full shrink-0 lg:w-[440px]">
             <CardHead title="Sent & responses" />
             {events.length === 0 ? (
               <p className="w-full text-[14px] leading-[20px] text-fg-2">

@@ -3,6 +3,7 @@
 // DB rules mirrored (the DB still enforces them): only R_* roles that map to the employee's existing role_code are
 // offered (no second role system); no self-binding (you are not in the picker); no self-activation (your own binding
 // shows who must act instead of an Activate button).
+import { TaskInbox } from '../../../ui/desktop/TaskInbox';
 import { useMemo, useState } from 'react';
 import { IconPlus, IconUserShield } from '@tabler/icons-react';
 import { useMe } from '../../../auth/AuthProvider';
@@ -31,6 +32,7 @@ export function BindingsPage() {
         action={<Button icon={<Ic icon={IconPlus} size={18} />} onClick={() => setOpen(true)}>New binding</Button>}
       />
       <PageContent>
+        <TaskInbox />
         {q.isError ? <StateCard><ErrorState title="Couldn't load role bindings" body={errorBody(q.error)} onRetry={() => q.refetch()} retrying={q.isFetching} /></StateCard> : (
           <TableCard fill>
             <THead gap={GAP}>

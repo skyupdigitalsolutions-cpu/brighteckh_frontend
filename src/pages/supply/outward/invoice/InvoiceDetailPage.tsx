@@ -13,14 +13,16 @@ import { printHref } from '../../../../print/href';
 import { SendDocumentCard } from '../../../../ui/desktop/SendDocument';
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { IconFileOff, IconLock } from '@tabler/icons-react';
+import { IconCash, IconFileOff, IconLock } from '@tabler/icons-react';
+import { RecordPaymentDrawer } from '../../../billing/ReceiptPages';
 import { apiStatus } from '../../../../api/http';
 import { useMe } from '../../../../auth/AuthProvider';
 import { enumLabel, formatDate, formatDateTime, formatPaise, formatQty, paiseOr0 } from '../../../../lib/format';
 import {
-  Badge, EmptyState, ErrorState, GapNote, Ic, InlineAlert, PageContent, PageHeader, StateCard, StatusPill, errorBody,
+  Badge, Button, EmptyState, ErrorState, GapNote, Ic, InlineAlert, NextStepCard, PageContent, PageHeader, StateCard, StatusPill, errorBody,
 } from '../../../../ui/desktop';
-import { useInvoice, type InvoiceDetail } from '../../api';
+import { sk, useInvoice, type InvoiceDetail } from '../../api';
+import { useQueryClient } from '@tanstack/react-query';
 import { Bars, CardHead, KVBox, OpenQuestion, PanelHead, SplitCard } from '../ui';
 import { InvoiceLinesTable, TaxTotals, type InvoiceLineView } from './parts';
 
@@ -73,12 +75,21 @@ function Detail({ inv }: { inv: InvoiceDetail }) {
   }));
   const paid = paiseOr0(inv.amount_paid_paise) > 0n;
   const cash = inv.bill_kind === 'CASH_BILL';
+  const [pay, setPay] = useState(false);
+  const qc = useQueryClient();
+  const canPay = me.role === 'FINANCE' && inv.invoice_status !== 'CANCELLED' && inv.invoice_status !== 'PAID' && paiseOr0(inv.balance_paise) > 0n;
 
   return (
     <>
       <PageHeader title={inv.invoice_number} meta={[inv.invoice_type, so, `issued ${formatDateTime(inv.issued_at)}`].filter(Boolean).join(' · ')}
-        action={<PrintLink to={printHref.invoice(inv.id)} />} />
+        action={(
+          <div className="flex flex-wrap items-center gap-[8px]">
+            {canPay && <Button kind="primary" data-testid="record-payment" icon={<Ic icon={IconCash} size={18} />} onClick={() => setPay(true)}>Record payment</Button>}
+            <PrintLink to={printHref.invoice(inv.id)} />
+          </div>
+        )} />
       <PageContent className="min-h-[808px]">
+        {inv.sales_source && <NextStepCard kind="SALES_ORDER" id={inv.sales_source.sales_order_id} actions={canPay ? { RECORD_PAYMENT: () => setPay(true) } : {}} compact />}
         {me.role === 'FINANCE' && inv.invoice_status !== 'CANCELLED' && <SendDocumentCard kind="INVOICE" documentId={inv.id} />}
         {issued && (
           <InlineAlert tone="success" title={`${cash ? 'Cash bill' : 'Invoice'} issued · ${inv.invoice_number}`}>
@@ -118,6 +129,10 @@ function Detail({ inv }: { inv: InvoiceDetail }) {
           </SplitCard>
         </div>
       </PageContent>
+      {canPay && (
+        <RecordPaymentDrawer open={pay} onClose={() => { setPay(false); void qc.invalidateQueries({ queryKey: sk.all }); }} customer={{ id: inv.customer_id, name: inv.customer_name }}
+          invoice={{ id: inv.id, number: inv.invoice_number, balance: inv.balance_paise }} />
+      )}
     </>
   );
 }

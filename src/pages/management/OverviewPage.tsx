@@ -18,6 +18,7 @@
 //          "Accepted · 30 days" and "Win rate · 30 days" are all-time (GET /quotes has no date filter); margin has no
 //          rule (BR-10's is UNVERIFIED). If a status has > 100 quotes the value covers the newest 100.
 //   G-MD-4 Attention: two-fail gate, SLA risk, overdue POs and quarantine holds have no Management read.
+import { TaskInbox } from '../../ui/desktop/TaskInbox';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { IconChecklist, IconLock } from '@tabler/icons-react';
@@ -260,6 +261,7 @@ export function ManagementOverviewPage() {
     <>
       <PageHeader title="Business overview" meta={[companyName, 'live', 'view only'].filter(Boolean).join(' · ')} />
       <PageContent>
+        <TaskInbox />
         {ov.isError && !o ? (
           <StateCard>
             <ErrorState title="Couldn't load the overview" body={errorBody(ov.error)} onRetry={() => ov.refetch()} retrying={ov.isFetching} />

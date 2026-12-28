@@ -25,3 +25,5 @@ export { LookupPicker, LookupRadioList, type LookupSource, type LookupQueryLike 
 export { RequiredLabel, MissingFields, useRequired, isEmptyValue, type RequiredSpec } from '../forms/required';
 export { Select, optionsFromChildren, type SelectOption } from './Select';
 export { CustomerContextCard, useCustomerContext, type CustomerCtx } from './CustomerContext';
+export { NextStepCard, NextStepView, type NextStepActions } from './NextStepCard';
+export { TaskInbox } from './TaskInbox';

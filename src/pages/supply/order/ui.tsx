@@ -27,10 +27,11 @@ import { num } from './data';
 import type { useEvidence } from './evidence';
 
 // ------------------------------------------------------------------ cards + headings
-export function Card({ children, className, pad = 18, style }: { children: ReactNode; className?: string; pad?: 18 | 20 | 24; style?: CSSProperties }) {
+export function Card({ children, className, pad = 18, style, anchor }: { children: ReactNode; className?: string; pad?: 18 | 20 | 24; style?: CSSProperties; anchor?: string }) {
   return (
     <section
       style={style}
+      data-step-anchor={anchor}
       className={cx(
         'glass-strong flex flex-col items-start overflow-clip rounded-[24px]',
         pad === 24 ? 'gap-[14px] p-[24px]' : pad === 20 ? 'gap-[12px] p-[20px]' : 'gap-[12px] p-[18px]',
@@ -252,7 +253,7 @@ export function EvidenceUpload({ label, prompt, evidence, error, required }: {
             {ev.name} · {ev.state === 'uploading' ? `uploading ${ev.progress}%` : ev.state === 'failed' ? (ev.error || 'upload failed') : 'uploaded'}
           </span>
           {ev.state === 'failed' && (
-            <button type="button" aria-label="Retry upload" onClick={() => upload(ev.file)} className="flex h-[20px] w-[20px] shrink-0 items-center justify-center text-fg-2 hover:text-fg">
+            <button type="button" aria-label="Retry upload" onClick={() => ev.file && upload(ev.file)} className="flex h-[20px] w-[20px] shrink-0 items-center justify-center text-fg-2 hover:text-fg">
               <Ic icon={IconRefresh} size={16} />
             </button>
           )}

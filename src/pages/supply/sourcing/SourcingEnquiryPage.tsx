@@ -13,7 +13,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { IconCalculator, IconLink, IconPlus, IconReceipt, IconSend } from '@tabler/icons-react';
 import { enumLabel, formatDayTime, formatINR, formatPaise, formatQty } from '../../../lib/format';
 import {
-  Badge, Button, ButtonLink, ErrorState, Ic, InlineAlert, PageContent, PageHeader, StateCard, StatusPill, cx, useToast,
+  Badge, Button, ButtonLink, ErrorState, Ic, InlineAlert, NextStepCard, PageContent, PageHeader, StateCard, StatusPill, cx, useToast,
 } from '../../../ui/desktop';
 import { useRfq, type OfferLine } from '../../purchase/api';
 import { MarkInvalidDrawer, RecordOfferDrawer } from '../../purchase/sourcing/RfqDrawers';
@@ -73,6 +73,11 @@ function Loaded({ d }: { d: SourcingDetail }) {
       )}
     >
       {cancelled && <InlineAlert tone="blocked" title="Enquiry cancelled by Sales">Nothing more can be sourced or quoted for it.</InlineAlert>}
+      <NextStepCard kind="SALES_ENQUIRY" id={d.id} actions={cancelled ? {} : {
+        ...(d.lines.find((l) => l.provisional) ? { LINK_PARTS: () => setLinking(d.lines.find((l) => l.provisional)!) } : {}),
+        ...(d.new_parts < d.lines_count ? { SEND_RFQ: () => setSending(true) } : {}),
+        ...(pricedLines > 0 ? { START_QUOTE: () => setBuilding(true) } : {}),
+      }} />
 
       <DetailCard>
         <CardHead title="1 · What the customer asked for">
@@ -81,7 +86,7 @@ function Loaded({ d }: { d: SourcingDetail }) {
         <p className="w-full whitespace-pre-wrap text-[14px] leading-[20px] text-fg-2">{d.enquiry_details}</p>
         <div className="flex w-full flex-col gap-[8px]">
           {d.lines.map((l) => (
-            <div key={l.id} className="flex w-full items-center gap-[14px] rounded-[14px] border border-line px-[16px] py-[10px]">
+            <div key={l.id} className="flex w-full flex-wrap items-center gap-[14px] rounded-[14px] border border-line px-[16px] py-[10px]">
               <span className="w-[28px] shrink-0 font-mono text-[13px] text-fg-2">{l.line_no}</span>
               <div className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate text-[14px] font-medium leading-[20px] text-fg">{l.product_description}</span>
@@ -91,7 +96,7 @@ function Loaded({ d }: { d: SourcingDetail }) {
                 </span>
               </div>
               <span className="w-[90px] shrink-0 text-right font-mono text-[14px] text-fg">{formatQty(l.requested_qty, l.uom)}</span>
-              <div className="flex w-[300px] shrink-0 items-center justify-end gap-[8px]">
+              <div className="flex w-full shrink-0 items-center justify-end gap-[8px] sm:w-[300px]">
                 {l.provisional ? (
                   <>
                     <Badge tone="neutral" label="New part" />
@@ -109,7 +114,7 @@ function Loaded({ d }: { d: SourcingDetail }) {
         </div>
       </DetailCard>
 
-      <DetailCard>
+      <DetailCard anchor="RECORD_SUPPLIER_QUOTES">
         <CardHead title="2 · Supplier enquiry">
           {!cancelled && (
             <Button kind={d.rfq ? 'secondary' : 'primary'} icon={<Ic icon={d.rfq ? IconPlus : IconSend} size={18} />} onClick={() => setSending(true)}
@@ -164,7 +169,7 @@ function Loaded({ d }: { d: SourcingDetail }) {
         ))}
       </DetailCard>
 
-      <DetailCard>
+      <DetailCard anchor="START_QUOTE ISSUE_QUOTE">
         <CardHead title="4 · Customer quote">
           {!cancelled && (!quote || quote.revision_status === 'DRAFT') && (
             <Button kind="primary" icon={<Ic icon={IconCalculator} size={18} />} onClick={() => setBuilding(true)} disabled={pricedLines === 0}>

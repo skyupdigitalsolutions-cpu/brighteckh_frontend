@@ -18,6 +18,7 @@
 //   - Latest activity: no Sales-readable activity feed (GapNote, card kept empty).
 //   - Amounts are pre-tax (revised_pre_tax), not totals incl. tax (total composition open, G-D-2).
 //   - Badges show sales_stage ("TO SEND", "AWAITING") where Figma draws BR-04 statuses ("RELEASED TO SALES", "SENT").
+import { TaskInbox } from '../../../ui/desktop/TaskInbox';
 import { Link } from 'react-router-dom';
 import { IconInbox, IconSend } from '@tabler/icons-react';
 import { useAuth } from '../../../auth/AuthProvider';
@@ -267,6 +268,7 @@ export function SalesDashboardPage() {
     <>
       <PageHeader title={greeting(me?.full_name)} meta={meta} />
       <PageContent>
+        <TaskInbox />
         {fatal ? (
           <StateCard>
             <ErrorState title="Couldn't load your quotes" body={errorBody(toSendQ.error)} onRetry={() => toSendQ.refetch()} retrying={toSendQ.isFetching} />

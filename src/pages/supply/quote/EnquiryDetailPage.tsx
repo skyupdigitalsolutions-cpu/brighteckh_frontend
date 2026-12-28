@@ -17,7 +17,7 @@ import { IconFilePlus, IconSearch, IconX } from '@tabler/icons-react';
 import { useMe } from '../../../auth/AuthProvider';
 import { enumLabel, formatDateTime, formatQty } from '../../../lib/format';
 import {
-  Button, Drawer, EmptyState, ErrorState, FormErrors, GapNote, Ic, InlineAlert, PageContent, PageHeader, StateCard, StatusPill,
+  Button, Drawer, EmptyState, ErrorState, FormErrors, GapNote, Ic, InlineAlert, NextStepCard, PageContent, PageHeader, StateCard, StatusPill,
   TextInput, errorBody, useRequired,
 } from '../../../ui/desktop';
 import { apiStatus } from '../../../api/http';
@@ -85,10 +85,11 @@ function EnquiryView({ e, cancelled, onCancelled }: { e: EnquiryDetail; cancelle
         {cancelled && e.status === 'CANCELLED' && (
           <InlineAlert tone="success" title="Enquiry cancelled">{e.enquiry_number} is now read-only.</InlineAlert>
         )}
-        <div className="flex min-h-[600px] w-full flex-1 items-stretch gap-[20px]">
+        <NextStepCard kind="SALES_ENQUIRY" id={e.id} />
+        <div className="flex w-full flex-1 flex-col items-stretch gap-[20px] lg:min-h-[600px] lg:flex-row">
           <DetailCard className="min-w-px flex-1">
             <CardHead title={e.enquiry_number}><StatusPill domain="supplyEnquiry" value={e.status} /></CardHead>
-            <div className="flex w-full items-start gap-[36px] overflow-clip">
+            <div className="flex w-full flex-wrap items-start gap-x-[36px] gap-y-[12px] overflow-clip">
               <MetaItem label="Customer">{customer}</MetaItem>
               <MetaItem label="Channel">{enumLabel(e.enquiry_channel)}</MetaItem>
               <MetaItem label="Received">{formatDateTime(e.created_at)}</MetaItem>
@@ -129,7 +130,7 @@ function EnquiryView({ e, cancelled, onCancelled }: { e: EnquiryDetail; cancelle
             )}
           </DetailCard>
 
-          <DetailCard className="w-[460px] shrink-0">
+          <DetailCard className="w-full shrink-0 lg:w-[460px]">
             <CardHead title="Linked quotes" />
             {e.status === 'CANCELLED' ? (
               <>
