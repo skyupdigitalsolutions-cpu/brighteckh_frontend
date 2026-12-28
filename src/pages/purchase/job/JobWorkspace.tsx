@@ -27,6 +27,7 @@ import { TabBar, TabLink } from '../../../ui/desktop/Tabs';
 import { TableCard, SkeletonRows } from '../../../ui/desktop/DataTable';
 import { EmptyState, ErrorState, StateCard, errorBody } from '../../../ui/desktop/States';
 import { ButtonLink } from '../../../ui/desktop/Button';
+import { NextStepCard } from '../../../ui/desktop/NextStepCard';
 import { apiStatus } from '../../../api/http';
 import { JobStatusActions } from './JobStatusActions';
 import { SendToVendorAction } from '../outsourcing/JobOutsourcing';
@@ -168,6 +169,8 @@ export function JobWorkspace({ jobId: jobIdProp }: { jobId?: string } = {}) {
       {/* flex-1: Figma "Content" fills the frame (J1 177:116072), so a tab's stretching cards reach the bottom. */}
       <PageContent className="flex-1">
         <Tabs jobId={jobId} />
+        {/* Guided workflow (§4z): what to do next on this job, whose step it is, one button (above every tab). */}
+        <NextStepCard kind="JOB" id={jobId} />
         <Outlet context={ctx} />
       </PageContent>
     </>

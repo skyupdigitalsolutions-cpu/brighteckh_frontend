@@ -3,15 +3,16 @@
 // else a link to the doing role's screen), and when blocked the server's plain reason + exactly how to unblock it (with the fix
 // button when the caller can do the fix). A compact stepper shows where the record is in its flow (wraps on phones).
 import { IconAlertTriangle, IconArrowRight, IconCheck, IconCircleDashed, IconClock, IconLock } from '@tabler/icons-react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useMe } from '../../auth/AuthProvider';
 import { useNextStep, type NextStep, type NextStepKind, type NextStepTask } from '../../api/nextStep';
 import { Button, ButtonLink } from './Button';
 import { Ic, cx } from './Icon';
 import { errorBody } from './States';
 
-/** Page-bound actions: an action `key` from the server -> open this page's drawer (instead of navigating to `href`). */
-export type NextStepActions = Partial<Record<string, () => void>>;
+import { anchorFor, focusAnchor, stepHref, useStepFocus, type NextStepActions } from './stepFocus';
+
+export type { NextStepActions } from './stepFocus';
 
 const GRADIENT = 'linear-gradient(155deg, rgba(218, 74, 60, 0.30) 14%, rgba(218, 74, 60, 0.07) 86%)';
 
@@ -41,6 +42,7 @@ export function NextStepCard({ kind, id, actions = {}, className, compact }: {
 
 export function NextStepView({ ns, actions = {}, className, compact }: { ns: NextStep; actions?: NextStepActions; className?: string; compact?: boolean }) {
   const me = useMe();
+  useStepFocus(actions);
   const p = ns.primary;
   const cont = ns.continues_at;
   const contHref = cont ? (cont.href_by_role[me.role] ?? null) : null;
@@ -101,28 +103,21 @@ function RoleChip({ task }: { task: NextStepTask }) {
   );
 }
 
-/** Same-page step with no drawer bound: scroll to the section marked `data-step-anchor` containing the key (none = no button). */
+/** Same-page step with no drawer bound: scroll to the section marked `data-step-anchor` containing the key. */
 function sameRoute(href: string, pathname: string) { return href.split('?')[0].replace(/\/+$/, '') === pathname.replace(/\/+$/, ''); }
-function anchorFor(k: string) {
-  return Array.from(document.querySelectorAll<HTMLElement>('[data-step-anchor]')).find((el) => (el.dataset.stepAnchor ?? '').split(/\s+/).includes(k));
-}
 
 function ActionButton({ k, label, href, actions, kind = 'primary', testId }: {
   k: string | null | undefined; label: string; href: string | null | undefined; actions: NextStepActions; kind?: 'primary' | 'secondary'; testId?: string;
 }) {
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   let bound = k ? actions[k] : undefined;
   if (!bound && k && href && sameRoute(href, pathname)) {
-    bound = () => {
-      const el = anchorFor(k);
-      if (!el) return;
-      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      el.classList.add('ring-2', 'ring-accent');
-      window.setTimeout(() => el.classList.remove('ring-2', 'ring-accent'), 1800);
-    };
+    // same screen: scroll to the section; none on this screen -> reload it with ?step= so it can open the matching drawer
+    bound = () => { const el = anchorFor(k); if (el) focusAnchor(el); else navigate(stepHref(href, k)); };
   }
   if (bound) return <Button kind={kind} data-testid={testId} icon={<Ic icon={IconArrowRight} size={18} />} onClick={bound} className="w-full sm:w-auto">{label}</Button>;
-  if (href) return <span data-testid={testId} className="contents"><ButtonLink to={href} kind={kind} icon={<Ic icon={IconArrowRight} size={18} />} className="w-full sm:w-auto">{label}</ButtonLink></span>;
+  if (href) return <span data-testid={testId} className="contents"><ButtonLink to={stepHref(href, k)} kind={kind} icon={<Ic icon={IconArrowRight} size={18} />} className="w-full sm:w-auto">{label}</ButtonLink></span>;
   return null;
 }
 

@@ -44,6 +44,7 @@ import {
 import { RecordResponseDrawer } from './RecordResponseDrawer';
 import { QuotePreview } from './QuotePreview';
 import { JobBillingCard } from '../../billing/JobBillingCard';
+import { NextStepCard } from '../../../ui/desktop/NextStepCard';
 
 // ------------------------------------------------------------------ model
 type Flash = { kind: 'sent'; quoteNo: string; customer: string } | { kind: 'recorded'; type: ResponseEvent['response_type'] };
@@ -211,7 +212,7 @@ function SendCard({ m, onSent, className }: { m: Model; onSent: (f: Flash) => vo
   const send = useSendQuote(quote.id, quote.job_id);
   const released = rev.quote_status === 'RELEASED_TO_SALES';
   return (
-    <Card className={cx('gap-[14px]', className)}>
+    <Card className={cx('gap-[14px]', className)} anchor="SEND_QUOTE TAKE_OVER_QUOTE">
       <div className="flex w-full items-center gap-[10px] overflow-clip">
         <h2 className="min-w-px flex-1 text-[18px] font-semibold leading-[24px] text-fg">{quote.quote_number} · {m.customerName}</h2>
         <LockChip>Price set by Purchase · read-only</LockChip>
@@ -394,13 +395,15 @@ export function SalesQuotePage() {
     body = (
       <>
         <FlashAlert flash={flash} />
+        {/* the job's next step: send / record the response here, then Purchase's authorisation; waive opens the billing card */}
+        <NextStepCard kind="JOB" id={m.quote.job_id} compact actions={{ RECORD_RESPONSE: () => setRecordOpen(true) }} />
         {m.d.contextError && <InlineAlert tone="blocked" title="Some quote details didn't load">Job, customer or equipment couldn't be read. Prices and lines below are complete.</InlineAlert>}
         <RevisingAlert m={m} />
         <PageBody m={m} quote={m.quote} onFlash={setFlash} onRecord={() => setRecordOpen(true)} />
         {/* S2 (14 Dec 2026): send via WhatsApp / Email through the outbox (logged only until the client's credentials). */}
         <SendDocumentCard kind="REPAIR_QUOTE" documentId={m.quote.id} />
         {/* BR-08 job billing + no-charge waiver (kit build, 9 Dec 2026). */}
-        <JobBillingCard jobId={m.quote.job_id} jobNumber={m.d.job?.job_number} />
+        <div className="flex w-full flex-col" data-step-anchor="WAIVE_JOB"><JobBillingCard jobId={m.quote.job_id} jobNumber={m.d.job?.job_number} /></div>
       </>
     );
   }

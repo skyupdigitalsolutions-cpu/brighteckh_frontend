@@ -27,12 +27,14 @@ const TIMELINE_DOT: Record<TimelineTone, { fill: string; ring: string }> = {
   success: { fill: 'var(--color-status-success-fg)', ring: 'var(--color-status-success-bg)' },
 };
 
-export function SectionCard({ children, className, pad = 20, fill }: { children: ReactNode; className?: string; pad?: 20 | 24; fill?: boolean }) {
+/** `anchor` = Next step action keys this card handles (`data-step-anchor`). */
+export function SectionCard({ children, className, pad = 20, fill, anchor }: { children: ReactNode; className?: string; pad?: 20 | 24; fill?: boolean; anchor?: string }) {
   // Full width unless the caller sizes it ("w-[380px] shrink-0"): cx() only joins classes, and w-full won the CSS-order
   // fight, so the 380px Suppliers card took the whole RFQ Offers row and squeezed the offers card to 40px (layout crawler).
   const sized = !!className && /(^|\s)w-/.test(className);
   return (
     <section
+      data-step-anchor={anchor}
       className={cx(
         'glass-strong flex flex-col items-start overflow-clip rounded-[24px]',
         !sized && 'w-full',

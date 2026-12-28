@@ -61,13 +61,13 @@ export function RepairTestTab() {
   const s = q.data;
   const nothingYet = s.material.issues.length === 0 && s.repair_sessions.sessions.length === 0 && s.tests.runs.length === 0;
   return (
-    <div className="flex min-h-[738px] w-full flex-1 items-stretch gap-[16px]">
+    <div className="flex w-full flex-1 flex-col items-stretch gap-[16px] lg:min-h-[738px] lg:flex-row">
       <div className="flex min-w-px flex-1 flex-col gap-[16px]">
         <JobOutsourcingCard />
         <MaterialCard s={s} isPurchase={isPurchase} />
         <TestsCard s={s} />
       </div>
-      <TabCard width={420}>
+      <TabCard width={420} anchor="REVIEW_TEST_FAILURE RELEASE_FOR_DISPATCH VERIFY_PART_RETURN SEND_TO_VENDOR">
         {nothingYet && !isPurchase ? <EmptyState icon={IconTool} title="Repair hasn't started" body="Material, repair time and test cycles appear here once the engineer starts." /> : <DecisionPanel s={s} isPurchase={isPurchase} />}
       </TabCard>
     </div>
@@ -87,7 +87,7 @@ function MaterialCard({ s, isPurchase }: { s: RepairStatus; isPurchase: boolean 
     toast({ tone: 'success', title: 'Material issued', body: `${toIssue.length} reserved ${toIssue.length === 1 ? 'line' : 'lines'} issued to the engineer.` });
   };
   return (
-    <TabCard className="shrink-0">
+    <TabCard className="shrink-0" anchor="ISSUE_PARTS">
       <div className="flex w-full items-center gap-[10px] overflow-clip">
         <h2 className={h2}>Material with engineer</h2>
         {isPurchase && toIssue.length > 0 && (

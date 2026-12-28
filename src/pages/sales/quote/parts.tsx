@@ -72,8 +72,9 @@ export function DetailRow({ label, children }: { label: string; children: ReactN
     </div>
   );
 }
-export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <section className={cx('glass-strong flex flex-col items-start overflow-clip rounded-[24px] p-[24px]', className)}>{children}</section>;
+/** `anchor` = Next step action keys this card handles (`data-step-anchor`). */
+export function Card({ children, className, anchor }: { children: ReactNode; className?: string; anchor?: string }) {
+  return <section data-step-anchor={anchor} className={cx('glass-strong flex flex-col items-start overflow-clip rounded-[24px] p-[24px]', className)}>{children}</section>;
 }
 
 

@@ -101,7 +101,7 @@ function ReportCard({ report, media, mediaLoading, mediaError }: {
   const visible = mine.filter((m) => m.customer_visible).length;
   const countLabel = mine.length === photos ? `${photos} ${photos === 1 ? 'photo' : 'photos'}` : `${mine.length} files`;
   return (
-    <TabCard className="min-w-px flex-1">
+    <TabCard className="min-w-px flex-1" anchor="REVIEW_INSPECTION">
       <div className="flex w-full items-center gap-[10px] overflow-clip">
         <h2 className="min-w-px flex-1 text-[18px] font-semibold leading-[24px] text-fg" title={`API version_no ${v.version_no}`}>Inspection report · version {displayVersion(v.version_no)}</h2>
         <StatusPill domain="reportVersion" value={v.version_status} />

@@ -6,7 +6,7 @@
 //   Medium · box h-36, px-12, radius 12, bg-surface, 1px border-strong (brand 2px inside on focus, danger on error) ·
 //   helper 12/16 secondary.
 // - TabSkeleton: two-column loading placeholder (main flex + right 400/420).
-import { useId, type InputHTMLAttributes, type ReactNode } from 'react';
+import { useId, type CSSProperties, type InputHTMLAttributes, type ReactNode } from 'react';
 import { cx } from '../../../ui/desktop/Icon';
 
 /**
@@ -14,11 +14,13 @@ import { cx } from '../../../ui/desktop/Icon';
  * (A `w-[420px]` class can't override the base w-full reliably — both are single-property utilities and the CSS
  * order decides, which squeezed the neighbouring card to ~42px on Authorisation / Repair & test.)
  */
-export function TabCard({ children, className, width }: { children: ReactNode; className?: string; width?: number }) {
+/** `anchor` = Next step action keys this card handles (`data-step-anchor`, the job card scrolls here). Fixed widths apply from lg up. */
+export function TabCard({ children, className, width, anchor }: { children: ReactNode; className?: string; width?: number; anchor?: string }) {
   return (
     <section
-      className={cx('glass-strong flex flex-col items-start gap-[14px] overflow-clip rounded-[24px] p-[20px]', width ? 'shrink-0' : 'w-full', className)}
-      style={width ? { width } : undefined}
+      data-step-anchor={anchor}
+      className={cx('glass-strong flex flex-col items-start gap-[14px] overflow-clip rounded-[24px] p-[20px]', width ? 'w-full shrink-0 lg:w-[var(--tab-w)]' : 'w-full', className)}
+      style={width ? ({ '--tab-w': `${width}px` } as CSSProperties) : undefined}
     >
       {children}
     </section>

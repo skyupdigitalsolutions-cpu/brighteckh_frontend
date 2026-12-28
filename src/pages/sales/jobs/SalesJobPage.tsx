@@ -9,9 +9,10 @@ import { api } from '../../../api/endpoints';
 import { apiStatus } from '../../../api/http';
 import { enumLabel, formatDayTime } from '../../../lib/format';
 import {
-  CustomerContextCard, ErrorState, GlassCard, InlineAlert, PageContent, PageHeader, PriorityChip, StateCard, StatusPill, errorBody,
+  CustomerContextCard, ErrorState, GlassCard, PageContent, PageHeader, PriorityChip, StateCard, StatusPill, errorBody,
 } from '../../../ui/desktop';
 import { PhotoStrip } from '../../../ui/desktop/Evidence';
+import { NextStepCard } from '../../../ui/desktop/NextStepCard';
 
 export function SalesJobPage() {
   const { id = '' } = useParams();
@@ -41,7 +42,8 @@ export function SalesJobPage() {
       meta={`${jin.data?.jin_number ?? ''}${unit ? ` · unit ${unit.unit_number} of ${unit.unit_quantity}` : ''} · received ${formatDayTime(j.created_at)} · view only`}
       action={<div className="flex items-center gap-[8px]"><StatusPill domain="job" value={j.status} /><PriorityChip priority={j.priority} /></div>}
     >
-      <InlineAlert tone="neutral" title="For your information">Purchase reviews the inspection report and prepares the quote. Nothing to do here.</InlineAlert>
+      {/* whose step it is on this job (Sales' own steps: send the quote, record the response, waive) */}
+      <NextStepCard kind="JOB" id={j.id} compact />
       <div className="flex w-full items-start gap-[16px]">
         <div className="flex min-w-0 flex-1 flex-col gap-[16px]">
           <Card title="Inspection report">

@@ -12,7 +12,7 @@ import { useQuote, useQuotes } from '../api';
 import { useJobWorkspace } from '../job/JobWorkspace';
 import { useAuth } from '../../../auth/AuthProvider';
 import { can } from '../../../auth/access';
-import { Button, EmptyState, ErrorState, Ic, SkeletonRows, StateCard, Tab, TabBar, errorBody } from '../../../ui/desktop';
+import { Button, EmptyState, ErrorState, Ic, SkeletonRows, StateCard, Tab, TabBar, errorBody, useStepFocus } from '../../../ui/desktop';
 import { apiStatus } from '../../../api/http';
 import { IconPlus } from '@tabler/icons-react';
 import { QuoteBuilder, type Flash } from './QuoteBuilder';
@@ -43,6 +43,8 @@ export function JobQuoteTab() {
   const responsesQ = useQuoteResponses(job.id);
   const [creating, setCreating] = useState(false);
   const [flash, setFlash] = useState<Flash>();
+  // Next step "Prepare the customer quote" lands here with ?step=CREATE_QUOTE: open the builder straight away
+  useStepFocus(canWork ? { CREATE_QUOTE: () => setCreating(true) } : {});
 
   if (quotesQ.isPending) return <QuoteSkeleton />;
   if (quotesQ.isError) {

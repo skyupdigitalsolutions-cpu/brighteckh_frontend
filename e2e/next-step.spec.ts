@@ -175,3 +175,113 @@ test.describe('Next step card (enquiry + quote)', () => {
     }
   });
 });
+
+// ------------------------------------------------------------------ Service / Repair (JOB kind)
+type JobRow = { id: string; job_number: string; status: string };
+/** An open job of the demo company (Purchase list), or null. */
+async function openJob(page: Page, status = 'ASSIGNED,ACCEPTED,INSPECTION,AWAITING_ASSIGNMENT,JOB_CREATED') {
+  const s = await apiLogin(page.request, 'PURCHASE');
+  const r = await page.request.get(`${API}/api/jobs?status=${status}&page_size=5`, { headers: { Authorization: `Bearer ${s.access_token}` } });
+  if (!r.ok()) return null;
+  return ((await r.json()) as { rows: JobRow[] }).rows[0] ?? null;
+}
+const JOB_NEXT = (j: JobRow, primary: Record<string, unknown>) => ({
+  kind: 'JOB', id: j.id, record_number: j.job_number, status: j.status, done: false,
+  title: primary.title, detail: primary.detail ?? null, primary, also: [], continues_at: null,
+  steps: [
+    { key: 'ASSIGN', label: 'Engineer assigned', state: primary.key === 'ASSIGN_ENGINEER' ? 'current' : 'done', note: null },
+    { key: 'INSPECTION', label: 'Inspection', state: 'pending', note: null },
+    { key: 'INVOICE', label: 'Invoiced', state: primary.blocker ? 'blocked' : 'pending', note: null },
+  ],
+});
+
+test.describe('Next step card (repair job)', () => {
+  test('Purchase job page: the card shows the server\'s next step above every tab; Management sees whose step it is', async ({ page, browser }) => {
+    const j = await openJob(page);
+    test.skip(!j, 'needs an open job');
+    const s = await apiLogin(page.request, 'PURCHASE');
+    const ns = await (await page.request.get(`${API}/api/next-step/JOB/${j!.id}`, { headers: { Authorization: `Bearer ${s.access_token}` } })).json() as {
+      title: string; primary: { role: string; viewer_can_act: boolean; blocker: unknown } | null;
+    };
+    const errors = await openAs(page, 'PURCHASE', `/p/jobs/${j!.id}/overview`);
+    await expectHealthy(page, errors);
+    const card = page.getByTestId('next-step');
+    await expect(card).toHaveCount(1); // the old local overview card is gone: one card only
+    await expect(card.getByTestId('next-step-title')).toHaveText(ns.title);
+    await expect(card.getByTestId('next-step-steps')).toBeVisible();
+    await page.getByRole('link', { name: 'Repair & test' }).click();
+    await expect(page.getByTestId('next-step').getByTestId('next-step-title')).toHaveText(ns.title);
+
+    const ctx = await browser.newContext();
+    const mp = await ctx.newPage();
+    const errs = await openAs(mp, 'MANAGEMENT', `/mg/jobs/${j!.id}`);
+    await expectHealthy(mp, errs);
+    const mc = mp.getByTestId('next-step');
+    await expect(mc.getByTestId('next-step-title')).toHaveText(ns.title);
+    await expect(mc.getByTestId('next-step-action')).toHaveCount(0); // Management only watches
+    await ctx.close();
+  });
+
+  test('"Assign an engineer": the card\'s button opens the assign drawer on the job', async ({ page }) => {
+    const j = await openJob(page);
+    test.skip(!j, 'needs an open job');
+    await page.route(`**/api/next-step/JOB/${j!.id}`, (r) => r.fulfill({ json: JOB_NEXT(j!, {
+      key: 'ASSIGN_ENGINEER', title: 'Assign an engineer', role: 'PURCHASE', role_label: 'Purchase', label: 'Assign engineer',
+      href: `/p/jobs/${j!.id}/overview`, viewer_can_act: true, blocker: null, detail: null,
+    }) }));
+    const errors = await openAs(page, 'PURCHASE', `/p/jobs/${j!.id}/overview`);
+    await expectHealthy(page, errors);
+    await page.getByTestId('next-step').getByTestId('next-step-action').click();
+    await expect(page.getByRole('heading', { name: /^(Assign|Reassign) engineer$/ })).toBeVisible();
+  });
+
+  test('a step on another tab: the button opens that tab with the step (?step=) so it lands on the right section', async ({ page }) => {
+    const j = await openJob(page);
+    test.skip(!j, 'needs an open job');
+    await page.route(`**/api/next-step/JOB/${j!.id}`, (r) => r.fulfill({ json: JOB_NEXT(j!, {
+      key: 'REVIEW_INSPECTION', title: 'Review the inspection report', role: 'PURCHASE', role_label: 'Purchase', label: 'Review report',
+      href: `/p/jobs/${j!.id}/inspection`, viewer_can_act: true, blocker: null, detail: null,
+    }) }));
+    const errors = await openAs(page, 'PURCHASE', `/p/jobs/${j!.id}/overview`);
+    await expectHealthy(page, errors);
+    await page.getByTestId('next-step').getByTestId('next-step-action').click();
+    await expect(page).toHaveURL(new RegExp(`/p/jobs/${j!.id}/inspection\\?step=REVIEW_INSPECTION$`));
+  });
+
+  test('blocked invoice: the plain reason, the fix and who does it (never the generic failure text)', async ({ page }) => {
+    const j = await openJob(page);
+    test.skip(!j, 'needs an open job');
+    await page.route(`**/api/next-step/JOB/${j!.id}`, (r) => r.fulfill({ json: JOB_NEXT(j!, {
+      key: 'RAISE_INVOICE', title: 'Raise the repair invoice', role: 'FINANCE', role_label: 'Finance', label: 'Preview invoice',
+      href: '/f/repair-invoices', viewer_can_act: false, detail: null,
+      blocker: {
+        reason: 'The equipment model on this job is not approved yet, so it can\'t be invoiced.',
+        fix: 'Purchase approves the equipment model in Stock › Equipment models.', fix_role: 'PURCHASE', fix_role_label: 'Purchase',
+        fix_key: 'APPROVE_EQUIPMENT_MODEL', fix_label: 'Open equipment models', fix_href: '/p/stock/equipment', viewer_can_fix: true,
+      },
+    }) }));
+    const errors = await openAs(page, 'PURCHASE', `/p/jobs/${j!.id}/overview`);
+    await expectHealthy(page, errors);
+    const b = page.getByTestId('next-step-blocker');
+    await expect(b).toContainText('Blocked: The equipment model on this job is not approved yet');
+    await expect(b).toContainText('To unblock: Purchase approves the equipment model');
+    await page.getByTestId('next-step-fix').click(); // Purchase can do this fix: the button goes there
+    await expect(page).toHaveURL(/\/p\/stock\/equipment\?step=APPROVE_EQUIPMENT_MODEL$/);
+    await expect(page.getByText(/could not be completed/i)).toHaveCount(0);
+  });
+
+  test('engineer phone (390 px): the job page shows the card and it fits the screen', async ({ page }) => {
+    const s = await apiLogin(page.request, 'ENGINEER');
+    const r = await page.request.get(`${API}/api/my-jobs`, { headers: { Authorization: `Bearer ${s.access_token}` } });
+    const mine = r.ok() ? ((await r.json()) as { id: string }[])[0] : undefined;
+    test.skip(!mine, 'the demo engineer has no job');
+    await page.setViewportSize({ width: 390, height: 844 });
+    const errors = await openAs(page, 'ENGINEER', `/jobs/${mine!.id}`);
+    await expectHealthy(page, errors, { mobile: true });
+    const card = page.getByTestId('next-step');
+    await expect(card.getByTestId('next-step-title')).toBeVisible();
+    const box = await card.boundingBox();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(390 + 1);
+  });
+});

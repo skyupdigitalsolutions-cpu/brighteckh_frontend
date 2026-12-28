@@ -22,7 +22,7 @@
 // (PURCHASE-only) is not called: actors named by GET /jobs/{id}/progress still show, others (verifier, report reviewers)
 // show the time only — GapNote G-MJ-2.
 import { useState, type ReactNode } from 'react';
-import { IconCheck, IconClipboardList, IconInbox, IconUser } from '@tabler/icons-react';
+import { IconCheck, IconInbox, IconUser } from '@tabler/icons-react';
 import { useMe } from '../../../auth/AuthProvider';
 import { can } from '../../../auth/access';
 import { useJobWorkspace } from '../job/JobWorkspace';
@@ -34,9 +34,10 @@ import { GapNote } from '../../../ui/desktop/Feedback';
 import { Avatar } from '../../../ui/desktop/Avatar';
 import { Ic, cx } from '../../../ui/desktop/Icon';
 import { useCustomerContext } from '../../../ui/desktop/CustomerContext';
+import { useStepFocus } from '../../../ui/desktop/stepFocus';
 import { displayVersion, enumLabel, formatDayTime, formatDuration } from '../../../lib/format';
 import {
-  formatWaiting, isOpen, useJobInspectionReport, useJobInspectionSessions, type InspectionReport, type InspectionSessions,
+  isOpen, useJobInspectionReport, useJobInspectionSessions, type InspectionReport, type InspectionSessions,
 } from './jobsData';
 import { ReassignDrawer } from './ReassignDrawer';
 import { JobPhotosCard } from './JobPhotosCard';
@@ -54,6 +55,8 @@ export function JobOverviewTab() {
   const sessionsQ = useJobInspectionSessions(job.id);
   const progressQ = useJobProgress(job.id);
   const [drawer, setDrawer] = useState(false);
+  // the job's Next step card (workspace) links here with ?step=ASSIGN_ENGINEER: open the assign drawer
+  useStepFocus(isOpen(job.status) && can.purchaseWork(me.role) ? { ASSIGN_ENGINEER: () => setDrawer(true) } : {});
 
   const report = reportQ.data ?? null;
   const a = job.current_assignment;
@@ -90,7 +93,7 @@ export function JobOverviewTab() {
       </section>
 
       {/* Columns 177:116137 */}
-      <div className="flex min-h-px w-full flex-1 items-stretch gap-[20px]">
+      <div className="flex min-h-px w-full flex-1 flex-col items-stretch gap-[20px] lg:flex-row">
         <div className="flex min-w-px flex-1 flex-col items-start gap-[20px]">
           <UnitCard ws={ws} purchase={purchase} />
           <JobPhotosCard jobId={job.id} />
@@ -107,8 +110,7 @@ export function JobOverviewTab() {
             purchase={purchase}
           />
         </div>
-        <div className="flex w-[420px] shrink-0 flex-col items-start gap-[20px]">
-          <NextStepCard job={job} report={report} loading={reportQ.isPending} canAssign={canAssign} purchase={purchase} onAssign={() => setDrawer(true)} />
+        <div className="flex w-full shrink-0 flex-col items-start gap-[20px] lg:w-[420px]">
           <AssignmentCard job={job} engineerName={engineerName} canAssign={canAssign} onAssign={() => setDrawer(true)} />
           <TimeCard sessionsQ={sessionsQ} />
         </div>
@@ -354,51 +356,6 @@ function HistoryCard({ job, verifiedById, engineerName, report, reportQ, session
       {!purchase && wanted.length > 0 && (
         <GapNote code="G-MJ-2">Some entries show no name: the employee lookup that names the verifier and report reviewers is Purchase-only.</GapNote>
       )}
-    </section>
-  );
-}
-
-function NextStepCard({ job, report, loading, canAssign, purchase, onAssign }: {
-  job: Job; report: InspectionReport | null; loading: boolean; canAssign: boolean; purchase: boolean; onAssign: () => void;
-}) {
-  const a = job.current_assignment;
-  const latest = report?.versions[report.versions.length - 1];
-  let title: string; let detail: ReactNode = null; let action: ReactNode = null;
-  if (job.status === 'CLOSED') { title = 'Job closed'; detail = formatDayTime(job.closed_at); }
-  else if (job.status === 'CANCELLED') { title = 'Job cancelled'; detail = job.cancel_reason ?? formatDayTime(job.cancelled_at); }
-  else if (!a || a.response === 'DECLINED') {
-    title = a ? 'Engineer declined — reassign' : 'Assign an engineer';
-    detail = a ? (a.response_reason ?? `Declined ${formatDayTime(a.responded_at)}`) : `Job created ${formatDayTime(job.created_at)} · no engineer yet`;
-    if (canAssign) action = <Button kind="primary" block icon={<Ic icon={IconUser} size={18} />} onClick={onAssign}>{a ? 'Reassign engineer' : 'Assign engineer'}</Button>;
-  } else if (a.response === 'PENDING') {
-    title = 'Waiting for custody acknowledgement';
-    detail = `Assigned ${formatDayTime(a.assigned_at)} · the engineer must acknowledge custody`;
-  } else if (loading) {
-    title = 'Checking the inspection report…';
-  } else if (!report || !latest) {
-    title = 'Waiting for the inspection report';
-    detail = a.responded_at ? `Custody since ${formatDayTime(a.responded_at)}` : null;
-  } else if (report.status === 'SUBMITTED') {
-    title = `Review inspection report v${displayVersion(latest.version_no)}`;
-    const wait = formatWaiting(latest.submitted_at);
-    detail = [latest.outcome && `Outcome ${enumLabel(latest.outcome)}`, wait && `waiting ${wait}`].filter(Boolean).join(' · ');
-    if (purchase) action = <ButtonLink to={`/p/jobs/${job.id}/inspection`} kind="primary" className="w-full" icon={<Ic icon={IconClipboardList} size={18} />}>Review report</ButtonLink>;
-  } else if (report.status === 'ACCEPTED') {
-    title = `Inspection report v${displayVersion(latest.version_no)} accepted`;
-    detail = report.latest_outcome ? `Outcome ${enumLabel(report.latest_outcome)}` : null;
-  } else {
-    title = 'Waiting for a revised inspection report';
-    detail = `Report ${enumLabel(report.status)}`;
-  }
-  return (
-    <section
-      className="flex w-full shrink-0 flex-col items-start gap-[16px] overflow-clip rounded-[24px] border border-glass-border p-[24px] backdrop-blur-[12px]"
-      style={{ backgroundImage: 'linear-gradient(155.43282867939868deg, rgba(218, 74, 60, 0.32) 14.286%, rgba(218, 74, 60, 0.08) 85.714%)' }}
-    >
-      <p className="whitespace-nowrap text-[11px] font-semibold leading-[14px] tracking-[0.44px] text-fg-2">{purchase ? 'NEXT STEP' : 'CURRENT STEP'}</p>
-      <h2 className="text-[18px] font-semibold leading-[24px] text-fg">{title}</h2>
-      {detail && <p className="text-[14px] leading-[20px] text-fg-2">{detail}</p>}
-      {action && <div className="flex w-full [&>*]:w-full">{action}</div>}
     </section>
   );
 }

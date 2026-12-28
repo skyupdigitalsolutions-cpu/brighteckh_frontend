@@ -138,7 +138,7 @@ export function AuthorisationTab() {
   const cur = steps.findIndex((s) => !s.done);
 
   return (
-    <div className="flex min-h-[738px] w-full flex-1 items-stretch gap-[16px]">
+    <div className="flex w-full flex-1 flex-col items-stretch gap-[16px] lg:min-h-[738px] lg:flex-row">
       <TabCard width={420}>
         <div className="flex w-full items-center overflow-clip"><h2 className={h2}>Progress</h2></div>
         <ol className="flex w-full flex-col">
@@ -148,7 +148,7 @@ export function AuthorisationTab() {
           <GapNote code="G-B5-2">Allocations show the quote number only: the API doesn&apos;t expose which quote revision a BR-05 revision ref points to.</GapNote>
         )}
       </TabCard>
-      <TabCard className="min-w-px flex-1">
+      <TabCard className="min-w-px flex-1" anchor="RECORD_AUTHORITY VERIFY_AUTHORITY ALLOCATE_ORDER VERIFY_ALLOCATION AUTHORISE_JOB RECHECK_STOCK RELEASE_JOB RESERVE_PARTS">
         {cur === 0 && (
           <Panel title="Waiting for the customer's response">
             <p className="text-[14px] leading-[20px] text-fg-2">Sales records the customer&apos;s answer to the released quote. Authorisation starts once it is ACCEPTED.</p>

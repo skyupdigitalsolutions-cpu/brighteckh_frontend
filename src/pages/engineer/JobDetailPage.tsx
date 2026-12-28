@@ -12,6 +12,7 @@ import { equipmentLabel, useInspectionReport, useJobContext } from './data';
 import { JobFrame, useJobAction } from './JobFrame';
 import { JobPhotosCard, saveJobPhotos } from './JobPhotos';
 import { PhotoCapture, type Capture } from '../../ui/mobile';
+import { NextStepCard } from '../../ui/desktop/NextStepCard';
 
 export function JobDetailPage() {
   const { jobId = '' } = useParams();
@@ -25,6 +26,8 @@ export function JobDetailPage() {
     >
       {(job) => (
         <>
+          {/* Guided workflow (§4z): whose step it is on this job; custody opens the sheet, other steps link to their screen */}
+          <NextStepCard kind="JOB" id={job.id} compact actions={{ ACK_CUSTODY: () => setSheet(true) }} />
           <Overview job={job} />
           <CustodySheet job={job} open={sheet} onClose={() => setSheet(false)} />
         </>

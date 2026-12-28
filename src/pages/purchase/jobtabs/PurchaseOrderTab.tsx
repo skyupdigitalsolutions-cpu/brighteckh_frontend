@@ -132,7 +132,7 @@ function PoView({ po }: { po: PurchaseOrder }) {
   return (
     <>
       <Lifecycle po={po} />
-      <div className="flex min-h-px w-full flex-1 items-stretch gap-[16px]">
+      <div className="flex min-h-px w-full flex-1 flex-col items-stretch gap-[16px] lg:flex-row">
         <TabCard className="min-w-px flex-1">
           <div className="flex w-full items-center overflow-clip"><h2 className={h2}>Lines</h2></div>
           <div role="table" className="flex w-full flex-col gap-[14px]">
@@ -175,7 +175,7 @@ function PoView({ po }: { po: PurchaseOrder }) {
               </div>
             ))}
         </TabCard>
-        <TabCard width={400}><NextAction po={po} /></TabCard>
+        <TabCard width={400} anchor="RELEASE_PO RECORD_PO_ACK"><NextAction po={po} /></TabCard>
       </div>
     </>
   );
@@ -265,8 +265,8 @@ function RaisePo() {
   const [termsFrom, setTermsFrom] = useState<string | null>(null);
   if (offerTerms && termsFrom !== offerTerms && !terms.trim()) { setTermsFrom(offerTerms); setTerms(offerTerms); }
   return (
-    <div className="flex min-h-[738px] w-full flex-1 items-stretch gap-[16px]">
-      <TabCard className="min-w-px flex-1">
+    <div className="flex w-full flex-1 flex-col items-stretch gap-[16px] lg:min-h-[738px] lg:flex-row">
+      <TabCard className="min-w-px flex-1" anchor="RAISE_PO">
         <div className="flex w-full items-center overflow-clip"><h2 className={h2}>Supplier purchase order</h2></div>
         {offers.isPending ? <p className="text-[14px] leading-[20px] text-fg-2">Loading offers…</p>
           : compliant.length === 0 ? (

@@ -29,6 +29,7 @@ import { EmptyState, ErrorState, errorBody } from '../../../ui/desktop/States';
 import { FormErrors, InlineAlert } from '../../../ui/desktop/Feedback';
 import { enumLabel, formatDayTime, formatINR, formatQty, formatTime } from '../../../lib/format';
 import { useJobWorkspace } from '../job/JobWorkspace';
+import { useStepFocus } from '../../../ui/desktop/stepFocus';
 import {
   useItemBridgeByIds, useRfqs, useRunStockCheck, useShortages, useStockChecks, type StockCheck, type StockCheckLine,
 } from '../api';
@@ -81,6 +82,8 @@ export function JobSourcingTab() {
 
   const [result, setResult] = useState<Result | null>(null);
   const [rfqOpen, setRfqOpen] = useState(false);
+  // Next step "Ask suppliers for prices" lands here with ?step=CREATE_RFQ: open the RFQ drawer
+  useStepFocus(canAct ? { CREATE_RFQ: () => setRfqOpen(true) } : {});
 
   const snapshot = () => {
     if (!mrs.submitted) return;
@@ -127,7 +130,7 @@ export function JobSourcingTab() {
   // ---------------------------------------------------------------- stock vs required
   const shortCount = current ? current.lines.filter(isShort).length : 0;
   const stockCard = (
-    <SectionCard>
+    <SectionCard anchor="CHECK_STOCK">
       <CardHead
         title="Stock vs required"
         right={current ? (shortCount > 0
@@ -242,7 +245,7 @@ export function JobSourcingTab() {
   // ---------------------------------------------------------------- RFQs for this job
   const details = useRfqDetails(rfqsQ.data);
   const rfqCard = (
-    <SectionCard fill>
+    <SectionCard fill anchor="RECORD_SUPPLIER_QUOTES">
       <CardHead title="RFQs for this job" />
       {rfqsQ.isPending ? (
         <div className="w-full"><SkeletonRows rows={2} widths={[120, 100, 260, 130, 130, 110, 170]} /></div>
