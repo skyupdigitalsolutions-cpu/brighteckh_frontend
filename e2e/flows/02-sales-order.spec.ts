@@ -53,7 +53,7 @@ test('2 · Sales order: quote → order → receive → product invoice', {
     await pickOption(d, S, 'Customer', cust.customer_name, cust.customer_name);
     await d.getByRole('radio', { name: 'EMAIL' }).click();
     await d.getByLabel('Enquiry details', { exact: true }).fill(`Need ${QTY} drive capacitors · ${RUN}`);
-    await d.getByRole('button', { name: 'Add line' }).click();
+    await d.getByRole('button', { name: 'Add the first line' }).click();
     await pickOption(d, S, 'Catalogue item', item.standard_name, item.item_code);
     await d.getByLabel('Qty', { exact: true }).fill(String(QTY));
     await d.getByRole('radio', { name: 'NEW' }).click();
