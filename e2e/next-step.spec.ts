@@ -285,3 +285,78 @@ test.describe('Next step card (repair job)', () => {
     expect(box!.x + box!.width).toBeLessThanOrEqual(390 + 1);
   });
 });
+
+// ------------------------------------------------------------------ Returns + Warranty (RETURN_CASE / SUPPLIER_RETURN / SUPPORT_CASE)
+type CaseRow = { id: string; status?: string; case_status?: string; rma_number?: string | null; case_number?: string | null };
+async function cases(page: Page, list: string) {
+  const s = await apiLogin(page.request, 'PURCHASE');
+  const r = await page.request.get(`${API}/api${list}`, { headers: { Authorization: `Bearer ${s.access_token}` } });
+  if (!r.ok()) return [];
+  const j = await r.json() as CaseRow[] | { rows: CaseRow[] };
+  return Array.isArray(j) ? j : j.rows;
+}
+async function serverStep(page: Page, kind: string, id: string, role: keyof typeof DEMO_LOGINS = 'PURCHASE') {
+  const s = await apiLogin(page.request, role);
+  return await (await page.request.get(`${API}/api/next-step/${kind}/${id}`, { headers: { Authorization: `Bearer ${s.access_token}` } })).json() as { title: string; done: boolean };
+}
+const CASE_NEXT = (kind: string, id: string, primary: Record<string, unknown>) => ({
+  kind, id, record_number: 'X-1', status: 'AUTHORISED', done: false, title: primary.title, detail: null, primary, also: [], continues_at: null,
+  steps: [{ key: 'REGISTER', label: 'Registered', state: 'done', note: null }, { key: 'NEXT', label: 'Next', state: primary.blocker ? 'blocked' : 'current', note: null }],
+});
+
+test.describe('Next step card (returns + warranty)', () => {
+  for (const [label, kind, list, path, open] of [
+    ['customer return', 'RETURN_CASE', '/return-cases', (id: string) => `/p/returns/${id}`, (r: CaseRow) => r.status !== 'CANCELLED'],
+    ['supplier return', 'SUPPLIER_RETURN', '/supplier-returns', (id: string) => `/p/returns/supplier/${id}`, (r: CaseRow) => r.status !== 'CANCELLED'],
+    ['warranty case', 'SUPPORT_CASE', '/support-cases', (id: string) => `/p/warranty/${id}`, (r: CaseRow) => r.case_status !== 'CANCELLED'],
+  ] as const) {
+    test(`${label}: the case page shows the server's next step`, async ({ page }) => {
+      const row = (await cases(page, list)).find(open);
+      test.skip(!row, `needs a ${label}`);
+      const ns = await serverStep(page, kind, row!.id);
+      const errors = await openAs(page, 'PURCHASE', path(row!.id));
+      await expectHealthy(page, errors);
+      await expect(page.getByTestId('next-step').getByTestId('next-step-title')).toHaveText(ns.title);
+    });
+  }
+
+  test('customer return: "Receive the returned goods" opens the receipt drawer on the case', async ({ page }) => {
+    const row = (await cases(page, '/return-cases')).find((r) => r.status === 'AUTHORISED');
+    test.skip(!row, 'needs an authorised return');
+    await page.route(`**/api/next-step/RETURN_CASE/${row!.id}`, (r) => r.fulfill({ json: CASE_NEXT('RETURN_CASE', row!.id, {
+      key: 'RECEIVE_RETURN', title: 'Receive the returned goods', role: 'PURCHASE', role_label: 'Purchase', label: 'Record receipt',
+      href: `/p/returns/${row!.id}`, viewer_can_act: true, blocker: null, detail: '2 authorised units still to come back.',
+    }) }));
+    const errors = await openAs(page, 'PURCHASE', `/p/returns/${row!.id}`);
+    await expectHealthy(page, errors);
+    await page.getByTestId('next-step').getByTestId('next-step-action').click();
+    await expect(page.getByRole('heading', { name: 'Record return receipt' })).toBeVisible();
+  });
+
+  test('warranty case: a step blocked on an unset authoriser names the fix and who does it', async ({ page }) => {
+    const row = (await cases(page, '/support-cases')).find((r) => r.case_status === 'UNDER_REVIEW' || r.case_status === 'DECIDED');
+    test.skip(!row, 'needs an open warranty case');
+    await page.route(`**/api/next-step/SUPPORT_CASE/${row!.id}`, (r) => r.fulfill({ json: CASE_NEXT('SUPPORT_CASE', row!.id, {
+      key: 'DECIDE_CLAIM', title: 'Decide the claim', role: 'PURCHASE', role_label: 'Purchase', label: 'Decide claim', href: `/p/warranty/${row!.id}`,
+      viewer_can_act: false, detail: null,
+      blocker: { reason: 'No one is set up to decide warranty claims for this company yet.', fix: 'A system admin assigns the role in Settings › Authorisers.',
+        fix_role: 'SYSTEM_ADMIN', fix_role_label: 'System admin', fix_key: 'OPEN_AUTHORISERS', fix_label: 'Open authorisers', fix_href: '/a/settings/authorisers', viewer_can_fix: false },
+    }) }));
+    const errors = await openAs(page, 'PURCHASE', `/p/warranty/${row!.id}`);
+    await expectHealthy(page, errors);
+    const b = page.getByTestId('next-step-blocker');
+    await expect(b).toContainText('Blocked: No one is set up to decide warranty claims');
+    await expect(b).toContainText('(System admin does this.)');
+    await expect(page.getByTestId('next-step-fix')).toHaveCount(0);
+  });
+
+  test('phone (390 px): the warranty case card fits the screen', async ({ page }) => {
+    const row = (await cases(page, '/support-cases'))[0];
+    test.skip(!row, 'needs a warranty case');
+    await page.setViewportSize({ width: 390, height: 844 });
+    const errors = await openAs(page, 'SALES', `/s/warranty/${row!.id}`);
+    await expectHealthy(page, errors);
+    const box = await page.getByTestId('next-step').boundingBox();
+    expect(box!.x + box!.width).toBeLessThanOrEqual(390 + 1);
+  });
+});

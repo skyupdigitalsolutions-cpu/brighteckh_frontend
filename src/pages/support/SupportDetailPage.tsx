@@ -16,6 +16,7 @@ import { approverFor, caseBase, RESOLUTIONS, supportApi, useSupportCase, useSupp
 import { nice } from '../billing/api';
 import { CommunicationDrawer, EvidenceDrawer, FeedbackDrawer, LinkRepeatDrawer, MatchJobDrawer } from './SupportDrawers';
 import { EvidenceLink, EvidenceThumb } from '../../ui/desktop/Evidence';
+import { NextStepCard } from '../../ui/desktop/NextStepCard';
 
 export function SupportDetailPage() {
   const { caseId = '' } = useParams();
@@ -73,6 +74,18 @@ function Detail({ c }: { c: CaseDetail }) {
     <>
       <PageHeader title={c.case_number} meta={`${c.customer_name ?? ''} · ${nice(c.complaint_type)} · registered ${formatDateTime(c.registered_at)}`} action={actions} />
       <PageContent>
+        {/* Guided workflow (§4z): whose step it is on this case; own steps open their drawer / run here */}
+        <NextStepCard kind="SUPPORT_CASE" id={c.id} actions={{
+          ...(purchase ? {
+            START_REVIEW: () => void act(() => supportApi.startReview(c.id), 'Review started').catch(() => undefined),
+            RESUME_CASE: () => void act(() => supportApi.resume(c.id), 'Case resumed').catch(() => undefined),
+            MATCH_ORIGINAL_JOB: () => setOpen('match'), LINK_REPEAT_JOB: () => setOpen('repeat'), CLOSE_CASE: () => setOpen('close'),
+          } : {}),
+          ...(sales ? { ACKNOWLEDGE_CASE: () => setOpen('comm'), SEND_RESOLUTION: () => setOpen('comm') } : {}),
+          ...(claimRole === role && decidable ? { DECIDE_CLAIM: () => setOpen('decide') } : {}),
+          ...(goodwillRole === role && !terminal ? { APPROVE_GOODWILL: () => setOpen('goodwill') } : {}),
+          ...(reviewRole === role && !terminal ? { REVIEW_REFUND_REPLACEMENT: () => setOpen('review') } : {}),
+        }} />
         {run.isError && !open && <InlineAlert tone="blocked" title="Not saved">{errorBody(run.error)}</InlineAlert>}
         {c.case_status === 'ON_HOLD' && <InlineAlert tone="blocked" title="On hold">{c.hold_reason} · {who(names, c.held_by_id, me.id)}</InlineAlert>}
         {c.case_status === 'CANCELLED' && <InlineAlert tone="blocked" title="Cancelled">{c.cancel_reason}</InlineAlert>}
@@ -154,7 +167,7 @@ function Detail({ c }: { c: CaseDetail }) {
         </Card>
 
         {c.credit_note_requests.length > 0 && (
-          <Card>
+          <Card anchor="FULFIL_CREDIT_NOTE">
             <H2>Credit-note requests</H2>
             <MiniHead size="draft"><Th w={140}>Status</Th><Th w={200}>Requested</Th><Th grow>Outcome</Th><Th w={220}>{' '}</Th></MiniHead>
             {c.credit_note_requests.map((r) => (

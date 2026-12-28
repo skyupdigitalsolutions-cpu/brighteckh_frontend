@@ -31,6 +31,7 @@ import {
 } from './SupplierDrawers';
 import { humanizeServerText } from '../../lib/serverText';
 import { EvidenceThumb } from '../../ui/desktop/Evidence';
+import { NextStepCard } from '../../ui/desktop/NextStepCard';
 
 type D =
   | { k: 'decide' } | { k: 'cancel' } | { k: 'claim' } | { k: 'outward' } | { k: 'pack'; line: SOutwardLine; code: string }
@@ -112,6 +113,14 @@ function CaseView({ c, role }: { c: SupplierCase; role: Role }) {
         action={<StatusPill domain="supplierReturn" value={c.status} />} />
       <PageContent>
         <Tabs role={role} />
+        {/* Guided workflow (§4z): whose step it is; own steps open their drawer here, others scroll to the card */}
+        <NextStepCard kind="SUPPLIER_RETURN" id={c.id} actions={{
+          ...(purchase ? {
+            DECIDE_SUPPLIER_RETURN: () => setD({ k: 'decide' }), CREATE_SUPPLIER_OUTWARD: () => setD({ k: 'outward' }),
+            RECORD_SUPPLIER_COMM: () => setD({ k: 'comm' }), CLOSE_SUPPLIER_RETURN: () => setD({ k: 'close' }), RAISE_FORMAL_CLAIM: () => setD({ k: 'claim' }),
+          } : {}),
+          ...(finance && isAp ? { REGISTER_SUPPLIER_INVOICE: () => setD({ k: 'invoice' }) } : {}),
+        }} />
 
         <Card pad={24} className="w-full">
           <Facts items={[
@@ -129,7 +138,7 @@ function CaseView({ c, role }: { c: SupplierCase; role: Role }) {
         </Card>
 
         {/* ---- lines */}
-        <Card pad={20} className="w-full">
+        <Card pad={20} className="w-full" anchor="ADD_DEFECT_PHOTO">
           <H2>Lines</H2>
           <MiniHead size="draft">
             <Th w={36}>#</Th><Th grow>Item · reason</Th><Th w={120}>Source</Th><Th w={80} right>Qty</Th>
@@ -184,7 +193,7 @@ function CaseView({ c, role }: { c: SupplierCase; role: Role }) {
           <div className="flex min-w-px flex-1 flex-col gap-[16px]">
             {/* ---- outwards */}
             {(authorised || c.outwards.length > 0) && (
-              <Card pad={20} className="w-full">
+              <Card pad={20} className="w-full" anchor="HAND_OVER_OUTWARD RECORD_SUPPLIER_ACK">
                 <H3 right={canOutward ? <Button kind="secondary" icon={<Ic icon={IconPlus} size={18} />} onClick={() => setD({ k: 'outward' })}>Create outward</Button> : undefined}>
                   Supplier outwards
                 </H3>
@@ -197,7 +206,7 @@ function CaseView({ c, role }: { c: SupplierCase; role: Role }) {
 
             {/* ---- remedies + replacements + AP */}
             {authorised || c.status === 'CLOSED' ? (
-              <Card pad={20} className="w-full">
+              <Card pad={20} className="w-full" anchor="RECORD_SUPPLIER_REMEDY REQUEST_SUPPLIER_AP APPROVE_SETTLEMENT POST_SUPPLIER_AP RECEIVE_SUPPLIER_REPLACEMENT">
                 <H3>Remedies · replacement · AP recovery</H3>
                 {!cfg.writeoff_authority_role && <Blocked title="Partial settlement / write-off is BLOCKED">No supplier_writeoff_authority_role is configured (CLIENT-UNCONFIRMED).</Blocked>}
                 {c.lines.map((l) => {
@@ -274,7 +283,7 @@ function CaseView({ c, role }: { c: SupplierCase; role: Role }) {
               </Card>
             )}
 
-            <Card pad={18} className="w-full">
+            <Card pad={18} className="w-full" anchor="RESOLVE_SUPPLIER_DISPUTE">
               <H3 right={purchase && authorised ? <Button kind="secondary" onClick={() => setD({ k: 'dispute' })}>Raise</Button> : undefined}>Disputes</H3>
               {c.disputes.length === 0 ? <Muted small>None.</Muted> : c.disputes.map((x) => (
                 <div key={x.id} className="flex w-full flex-col gap-[4px] border-b border-line pb-[8px]">

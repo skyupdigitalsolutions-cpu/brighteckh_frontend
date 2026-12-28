@@ -30,6 +30,7 @@ import { caseBase, who } from './helpers';
 import { Blocked, Facts, ReasonDrawer, ReturnsTabs } from './ui';
 import { humanizeServerText } from '../../lib/serverText';
 import { EvidenceLink, EvidenceThumb } from '../../ui/desktop/Evidence';
+import { NextStepCard } from '../../ui/desktop/NextStepCard';
 
 type DrawerState =
   | { k: 'decide' } | { k: 'cancel' } | { k: 'close' } | { k: 'receipt' } | { k: 'comm' } | { k: 'evidence' }
@@ -116,6 +117,12 @@ function CaseView({ c, role }: { c: ReturnCase; role: Role }) {
       <PageHeader title={title} meta={meta} action={<StatusPill domain="returnCase" value={c.status} />} />
       <PageContent>
         {purchase && <ReturnsTabs />}
+        {/* Guided workflow (§4z): whose step it is; own steps open their drawer here, others scroll to the card */}
+        <NextStepCard kind="RETURN_CASE" id={c.id} actions={{
+          ...(rmaRole === role ? { DECIDE_RETURN: () => setD({ k: 'decide' }) } : {}),
+          ...(purchase ? { RECEIVE_RETURN: () => setD({ k: 'receipt' }), CLOSE_RETURN: () => setD({ k: 'close' }) } : {}),
+          ...(sales ? { SEND_RETURN_OUTCOME: () => setD({ k: 'comm' }) } : {}),
+        }} />
 
         {/* ---- summary */}
         <Card pad={24} className="w-full">
@@ -177,7 +184,7 @@ function CaseView({ c, role }: { c: ReturnCase; role: Role }) {
           <div className="flex min-w-px flex-1 flex-col gap-[16px]">
             {/* ---- receipts + inspection + dispositions */}
             {(authorised || c.receipts.length > 0) && (
-              <Card pad={20} className="w-full">
+              <Card pad={20} className="w-full" anchor="VERIFY_RETURN_RECEIPT ADD_RECEIPT_PHOTO DECIDE_DISPOSITION ISSUE_RETURN_CREDIT_NOTE POST_RETURN_REFUND CREATE_REPLACEMENT_OUTWARD DISPATCH_REPLACEMENT RECORD_REPLACEMENT_DELIVERY LINK_REPAIR_JOB DECIDE_CUSTODY_EXCEPTION">
                 <H3 right={purchase && authorised && c.lines.some((l) => l.status === 'AUTHORISED' && num(l.open_qty) > 0)
                   ? <Button kind="secondary" icon={<Ic icon={IconPlus} size={18} />} onClick={() => setD({ k: 'receipt' })}>Record receipt</Button> : undefined}>
                   Receipts · inspection · disposition
@@ -198,7 +205,7 @@ function CaseView({ c, role }: { c: ReturnCase; role: Role }) {
 
             {/* ---- advance replacements */}
             {c.advance_replacements.length > 0 && (
-              <Card pad={20} className="w-full">
+              <Card pad={20} className="w-full" anchor="DECIDE_ADVANCE_REPLACEMENT">
                 <H3>Advance replacements</H3>
                 {!c.config.advance_replacement_role && <Blocked title="Advance replacement approval is BLOCKED">No REPLACEMENT_APPROVAL role is configured (CLIENT-UNCONFIRMED).</Blocked>}
                 {c.advance_replacements.map((a) => {
