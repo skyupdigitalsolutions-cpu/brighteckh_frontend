@@ -118,7 +118,7 @@ function SupplierDetail({ id, onClose, canEdit }: { id: string | null; onClose: 
               ['PAN', s.pan ? <span className="font-mono">{s.pan}</span> : null], ['Material / service scope', s.material_scope],
               ['Payment terms', s.payment_terms], ['Lead time', s.lead_time_days != null ? `${s.lead_time_days} days` : null],
               ['Service subcontractor', s.is_service_subcontractor ? 'Yes: repair jobs can be sent to this vendor' : 'No'],
-              ['Duplicate review', s.duplicate_review_note],
+              ...(s.duplicate_review_note ? [['Duplicate review', s.duplicate_review_note] as [string, string]] : []),
               ['Added', `${formatDateTime(s.created_at)}${s.created_by_name ? ` by ${s.created_by_name}` : ''}`],
             ]} />
             {canEdit && s.status === 'ACTIVE' && (
@@ -137,12 +137,12 @@ function SupplierDetail({ id, onClose, canEdit }: { id: string | null; onClose: 
 }
 
 type Form = Record<'legal_name' | 'display_name' | 'contact_person' | 'mobile' | 'whatsapp' | 'email' | 'address' | 'gstin' | 'state_code'
-  | 'pan' | 'payment_terms' | 'material_scope' | 'lead_time_days' | 'duplicate_review_note' | 'supplier_role' | 'subcontractor', string>;
+  | 'pan' | 'payment_terms' | 'material_scope' | 'lead_time_days' | 'supplier_role' | 'subcontractor', string>;
 
 function SupplierForm({ onClose, onSaved }: { onClose: () => void; onSaved: (s: { id: string; supplier_code: string }) => void }) {
   const [f, setF] = useState<Form>({
     legal_name: '', display_name: '', contact_person: '', mobile: '', whatsapp: '', email: '', address: '', gstin: '', state_code: '',
-    pan: '', payment_terms: '', material_scope: '', lead_time_days: '', duplicate_review_note: '', supplier_role: 'SUPPLIER', subcontractor: 'no',
+    pan: '', payment_terms: '', material_scope: '', lead_time_days: '', supplier_role: 'SUPPLIER', subcontractor: 'no',
   });
   const [confirmed, setConfirmed] = useState(false);
   const set = (k: keyof Form) => (v: string) => setF((x) => ({ ...x, [k]: v }));
@@ -170,7 +170,6 @@ function SupplierForm({ onClose, onSaved }: { onClose: () => void; onSaved: (s: 
   const req = useRequired({
     legal_name: { label: 'Legal name', value: f.legal_name, message: 'Enter the registered legal name' },
     mobile: { label: 'Mobile', value: f.mobile, message: 'Enter a 10-digit mobile number' },
-    duplicate_review_note: { label: 'Duplicate review note', value: f.duplicate_review_note, message: 'Say what you checked and why this is a new supplier' },
     confirm: { label: 'Confirm it is a different supplier', value: confirmed ? 'yes' : null, when: dup.sameName && !dup.blocking },
   });
   const m = useMdMutation((b: SupplierBody) => mdApi.createSupplier(b));
@@ -184,7 +183,6 @@ function SupplierForm({ onClose, onSaved }: { onClose: () => void; onSaved: (s: 
       pan: f.pan.trim() ? f.pan.trim().toUpperCase() : undefined, payment_terms: opt(f.payment_terms),
       material_scope: opt(f.material_scope), lead_time_days: f.lead_time_days.trim() ? Number(f.lead_time_days) : undefined,
       ...(gstin ? { gstin } : { state_code: state || undefined }),
-      duplicate_review_note: f.duplicate_review_note.trim(),
       is_service_subcontractor: f.subcontractor === 'yes',
       ...(confirmed ? { confirm_not_duplicate: true } : {}),
     }, { onSuccess: (s) => { onSaved(s); onClose(); } });
@@ -248,8 +246,6 @@ function SupplierForm({ onClose, onSaved }: { onClose: () => void; onSaved: (s: 
       </SelectField>
       <DuplicateReview noun="supplier" matches={dup.matches} checking={dup.checking} confirmed={confirmed} onConfirm={setConfirmed} />
       {req.error('confirm') && <p className="text-[12px] leading-[16px] text-st-blocked-fg">Tick the box to confirm this is a different supplier</p>}
-      <TextAreaField label="Duplicate review note" rows={2} value={f.duplicate_review_note} maxLength={1000}
-        placeholder="e.g. Searched name, GSTIN and phone: no existing supplier" onChange={(e) => set('duplicate_review_note')(e.target.value)} {...req.bind('duplicate_review_note')} />
       <FormErrors error={m.error} title="The supplier wasn't saved" />
     </Drawer>
   );

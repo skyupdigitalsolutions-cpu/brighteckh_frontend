@@ -138,7 +138,8 @@ function CustomerDetail({ id, onClose }: { id: string | null; onClose: () => voi
                 ['GSTIN', c.gstin ? <span className="font-mono">{c.gstin}</span> : 'Not GST-registered (cash bill)'],
                 ['State', c.state_code ? `${c.state_code}${c.state_name ? ` · ${c.state_name}` : ''}` : null],
                 ['PAN', c.pan ? <span className="font-mono">{c.pan}</span> : null], ['Credit days', c.credit_days],
-                ['Duplicate review', c.duplicate_review_note],
+                // shown only when an older record has one (the note is no longer asked for, B-140)
+                ...(c.duplicate_review_note ? [['Duplicate review', c.duplicate_review_note] as [string, string]] : []),
                 ['Added', `${formatDateTime(c.created_at)}${c.created_by_name ? ` by ${c.created_by_name}` : ''}`],
               ]} />
               {canDecide && (

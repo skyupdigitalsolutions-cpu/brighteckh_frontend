@@ -3,7 +3,8 @@
 //   SAME_GSTIN / SAME_MOBILE (customers, 040) -> blocking: the server refuses the save; "Use this customer" picks the existing one
 //   SAME_NAME   -> the user must tick "This is a different …" (sent as confirm_not_duplicate) before saving
 //   SIMILAR_NAME / SAME_MOBILE / SAME_EMAIL / SAME_ALIAS -> shown for review only
-// The note itself ("Duplicate review note") is a mandatory field of each form.
+// The typed "Duplicate review note" is asked only on New assembly / New equipment model since 28 Dec 2026 (B-140): customers,
+// suppliers and items rely on this automatic check alone.
 import { Badge, Button, InlineAlert } from '../../ui/desktop';
 import { statusLabel, statusTone, type DuplicateMatch } from './api';
 

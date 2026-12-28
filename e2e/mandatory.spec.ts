@@ -20,6 +20,8 @@ type Case = {
   required: string[];
   /** Required fields the form pre-fills (e.g. a date defaulting to now): marked, but not listed as missing. */
   prefilled?: string[];
+  /** Fields that must NOT be on the form (removed on purpose), neither marked required nor listed under "Still needed". */
+  absent?: string[];
 };
 
 export const CASES: Case[] = [
@@ -36,10 +38,10 @@ export const CASES: Case[] = [
   { role: 'SALES', path: '/s/returns', open: 'Register return', submit: 'Register return', required: ['Original sales order'] },
   { role: 'PURCHASE', path: '/p/returns/supplier', open: 'Register supplier return', submit: 'Register', required: ['Purchase order'] },
   // Master data (036)
-  { role: 'SALES', path: '/s/customers', open: 'New customer', submit: 'Save customer', required: ['Customer name', 'Mobile', 'Duplicate review note'] },
-  { role: 'PURCHASE', path: '/p/stock/suppliers', open: 'New supplier', submit: 'Save supplier', required: ['Legal name', 'Mobile', 'Duplicate review note'] },
+  { role: 'SALES', path: '/s/customers', open: 'New customer', submit: 'Save customer', required: ['Customer name', 'Mobile'], absent: ['Duplicate review note'] },
+  { role: 'PURCHASE', path: '/p/stock/suppliers', open: 'New supplier', submit: 'Save supplier', required: ['Legal name', 'Mobile'], absent: ['Duplicate review note'] },
   { role: 'PURCHASE', path: '/p/stock/equipment', open: 'New equipment model', submit: 'Save model', required: ['Equipment model name', 'Repairable', 'Saleable', 'Duplicate review note'], prefilled: ['Repairable', 'Saleable'] },
-  { role: 'PURCHASE', path: '/p/stock/items', open: 'New item', submit: 'Save draft', required: ['Standard name', 'Class (CC / SS / TT)', 'Record type', 'Base UOM', 'Use case', 'Stock flag', 'Duplicate review note'], prefilled: ['Base UOM'] },
+  { role: 'PURCHASE', path: '/p/stock/items', open: 'New item', submit: 'Save draft', required: ['Standard name', 'Class (CC / SS / TT)', 'Record type', 'Base UOM', 'Use case', 'Stock flag'], prefilled: ['Base UOM'], absent: ['Duplicate review note'] },
   { role: 'PURCHASE', path: '/p/stock/assemblies', open: 'New assembly', submit: 'Save draft', required: ['Standard name', 'Class (CC / SS / TT)', 'Assembly type', 'Core function', 'BOM status', 'Repairable', 'Saleable', 'Duplicate review note'] },
   // Admin
   { role: 'SYSTEM_ADMIN', path: '/a/settings/calendar', open: 'Add holiday', submit: 'Add holiday', required: ['Date', 'Holiday name'] },
@@ -75,8 +77,40 @@ for (const c of CASES) {
     await expect(missing).toBeVisible();
     const text = (await missing.innerText()).replace(/\s+/g, ' ');
     for (const r of c.required.filter((x) => !c.prefilled?.includes(x))) expect(text, `"Still needed" should list ${r}`).toContain(r);
+    for (const a of c.absent ?? []) {
+      expect(labels, `"${a}" should not be required`).not.toContain(a);
+      expect(text, `"Still needed" should not list ${a}`).not.toContain(a);
+      await expect(scope.getByLabel(a, { exact: true }), `"${a}" should not be on the form`).toHaveCount(0);
+    }
   });
 }
+
+// B-140 (28 Dec 2026): the typed duplicate review note is gone; the automatic duplicate check replaces it. Name + mobile is
+// enough to save, the request carries no note, and a duplicate the server finds (409 DUPLICATE) still blocks the save.
+// The save itself is answered here (no customer is created); the real 409 is covered by brightech-jms test/master-data.
+test('SALES · New customer: name + mobile is enough, no note is sent, a duplicate still blocks the save', async ({ page }) => {
+  let posted: Record<string, unknown> | null = null;
+  await page.route('**/api/customers', (r) => {
+    if (r.request().method() !== 'POST') return r.continue();
+    posted = r.request().postDataJSON();
+    return r.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({
+      statusCode: 409, error: 'DUPLICATE', duplicates: [],
+      message: 'This phone number is already registered to customer CUST-BLR-000001 (Acme Industrial). Use that customer instead of creating a duplicate.' }) });
+  });
+  await openAs(page, 'SALES', '/s/customers');
+  await page.getByRole('button', { name: 'New customer', exact: true }).first().click();
+  const d = page.getByRole('dialog').first();
+  const save = d.getByRole('button', { name: 'Save customer', exact: true });
+  await expect(save).toBeDisabled();
+  await d.getByLabel('Customer name', { exact: true }).fill(`Mandatory check ${Date.now()}`);
+  await d.getByLabel('Mobile', { exact: true }).fill('9876501234');
+  await expect(save).toBeEnabled();
+  await save.click();
+  await expect.poll(() => posted).not.toBeNull();
+  expect(posted).not.toHaveProperty('duplicate_review_note');
+  await expect(d.getByText(/already registered to customer CUST-BLR-000001/)).toBeVisible();
+  await expect(d).toBeVisible();   // not closed: nothing was saved
+});
 
 // Login: the first screen everyone sees must never look broken. Browser autofill can keep the saved password away from the
 // page (no input event) until the user interacts, so "Sign in" is NEVER disabled; submit reads the inputs' real values.

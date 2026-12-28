@@ -2,7 +2,8 @@
 // Sales creates; the customer starts PENDING APPROVAL and the company's configured approver approves it (Settings >
 // Authorisers > New customer approval). A pending customer can be used on a JIN; product quotes, sales orders and invoices
 // need it APPROVED. Used from the Customers page and inline from "New enquiry" (+ New customer).
-// Mandatory (server CreateCustomerDto): customer name + duplicate review note. GSTIN optional (cash bill when absent); when
+// Mandatory (server CreateCustomerDto): customer name + mobile. No duplicate review note since 28 Dec 2026 (product owner,
+// B-140): the automatic check (same GSTIN / phone blocks, same name needs confirming) replaces it. GSTIN optional (cash bill when absent); when
 // given it fixes the state (first two digits). Formats are checked here and again by the API.
 import { useMemo, useState } from 'react';
 import { IconCheck } from '@tabler/icons-react';
@@ -18,16 +19,16 @@ import {
 
 type Form = {
   customer_name: string; trade_name: string; contact_person: string; mobile: string; whatsapp: string; primary_email: string;
-  billing_address: string; gstin: string; state_code: string; pan: string; credit_days: string; duplicate_review_note: string;
+  billing_address: string; gstin: string; state_code: string; pan: string; credit_days: string;
 };
 const EMPTY: Form = {
   customer_name: '', trade_name: '', contact_person: '', mobile: '', whatsapp: '', primary_email: '', billing_address: '',
-  gstin: '', state_code: '', pan: '', credit_days: '30', duplicate_review_note: '',
+  gstin: '', state_code: '', pan: '', credit_days: '30',
 };
 const fromCustomer = (c: Customer): Form => ({
   customer_name: c.customer_name, trade_name: c.trade_name ?? '', contact_person: c.contact_person ?? '', mobile: c.mobile ?? '',
   whatsapp: c.whatsapp ?? '', primary_email: c.primary_email ?? '', billing_address: c.billing_address ?? '', gstin: c.gstin ?? '',
-  state_code: c.state_code ?? '', pan: c.pan ?? '', credit_days: String(c.credit_days ?? 30), duplicate_review_note: c.duplicate_review_note ?? '',
+  state_code: c.state_code ?? '', pan: c.pan ?? '', credit_days: String(c.credit_days ?? 30),
 });
 
 /** Format problems (only for filled fields): message per field. */
@@ -89,7 +90,6 @@ function CustomerForm({ onClose, existing, onSaved, approverRole, onUseExisting 
   const req = useRequired({
     customer_name: { label: 'Customer name', value: f.customer_name, message: 'Enter the legal / registered name' },
     mobile: { label: 'Mobile', value: f.mobile, message: 'Enter a 10-digit mobile number' },
-    duplicate_review_note: { label: 'Duplicate review note', value: f.duplicate_review_note, message: 'Say what you checked and why this is a new customer' },
     confirm: { label: 'Confirm it is a different customer', value: confirmed ? 'yes' : null, when: dup.sameName && !dup.blocking },
   });
 
@@ -106,7 +106,6 @@ function CustomerForm({ onClose, existing, onSaved, approverRole, onUseExisting 
       ...(gstin ? { gstin } : existing?.gstin ? { clear_gstin: true } : {}),
       ...(gstin ? {} : { state_code: state || (existing ? null : undefined) }),
       ...(f.credit_days.trim() ? { credit_days: Number(f.credit_days) } : {}),
-      duplicate_review_note: f.duplicate_review_note.trim(),
       ...(confirmed ? { confirm_not_duplicate: true } : {}),
     };
     m.mutate(body, { onSuccess: (c) => { onSaved?.(c); onClose(); } });
@@ -178,15 +177,6 @@ function CustomerForm({ onClose, existing, onSaved, approverRole, onUseExisting 
       </FieldRow>
       <DuplicateReview noun="customer" matches={dup.matches} checking={dup.checking} confirmed={confirmed} onConfirm={setConfirmed} onUse={use} />
       {req.error('confirm') && <p className="text-[12px] leading-[16px] text-st-blocked-fg">Tick the box to confirm this is a different customer</p>}
-      <TextAreaField
-        label="Duplicate review note"
-        rows={2}
-        value={f.duplicate_review_note}
-        maxLength={1000}
-        placeholder="e.g. Searched name, GSTIN and phone: no existing customer"
-        onChange={(e) => set('duplicate_review_note')(e.target.value)}
-        {...req.bind('duplicate_review_note')}
-      />
       {serverDup && !dup.matches.length && (
         <DuplicateReview noun="customer" matches={serverDup.matches} checking={false} confirmed={confirmed} onConfirm={setConfirmed} onUse={use} />
       )}

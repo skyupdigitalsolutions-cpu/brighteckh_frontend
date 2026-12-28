@@ -368,7 +368,7 @@ export interface paths {
         put?: never;
         /**
          * Create a customer (SALES): PENDING_APPROVAL, code CUST-<CODE>-000001
-         * @description Mandatory: customer_name, duplicate_review_note. GSTIN (if given) sets the state. Same GSTIN in the company = 409 DUPLICATE; same name = 409 DUPLICATE_SUSPECTED unless confirm_not_duplicate. A pending customer can be used on a JIN or enquiry; a product quote, sales order or invoice needs APPROVED.
+         * @description Mandatory: customer_name, mobile (duplicate_review_note optional since 28 Dec 2026). GSTIN (if given) sets the state. Same GSTIN in the company = 409 DUPLICATE; same name = 409 DUPLICATE_SUSPECTED unless confirm_not_duplicate. A pending customer can be used on a JIN or enquiry; a product quote, sales order or invoice needs APPROVED.
          */
         post: operations["MasterDataController_createCustomer"];
         delete?: never;
@@ -466,7 +466,7 @@ export interface paths {
         put?: never;
         /**
          * Create a supplier (PURCHASE): ACTIVE at once (no approval step, migration 037), code SUP-00001
-         * @description Mandatory: legal_name, duplicate_review_note. Same GSTIN = 409 DUPLICATE; same name = 409 DUPLICATE_SUSPECTED unless confirm_not_duplicate. approved_by / approved_at = the creator / now (BR-13 formal claims need ACTIVE).
+         * @description Mandatory: legal_name, mobile (duplicate_review_note optional since 28 Dec 2026). Same GSTIN = 409 DUPLICATE; same name = 409 DUPLICATE_SUSPECTED unless confirm_not_duplicate. approved_by / approved_at = the creator / now (BR-13 formal claims need ACTIVE).
          */
         post: operations["MasterDataController_createSupplier"];
         delete?: never;
@@ -6551,7 +6551,7 @@ export interface components {
             stock_flag: "STOCK" | "NON_STOCK" | "CONSUMABLE";
             batch_tracking?: boolean;
             serial_tracking?: boolean;
-            duplicate_review_note: string;
+            duplicate_review_note?: string;
             hsn_tax?: string;
             confirm_not_duplicate?: boolean;
         };
@@ -6595,7 +6595,7 @@ export interface components {
             hsn_tax: string | null;
             /** @enum {string} */
             status: "DRAFT" | "UNDER_REVIEW" | "APPROVED" | "ACTIVE" | "ON_HOLD" | "INACTIVE" | "SUPERSEDED";
-            duplicate_review_note: string;
+            duplicate_review_note: string | null;
             /** Format: uuid */
             created_by_id: string;
             /** Format: date-time */
@@ -6789,8 +6789,8 @@ export interface components {
             mobile: string;
             /** @description Legal / registered name */
             customer_name: string;
-            /** @description Duplicate review (BR-01): what was searched and why this is not an existing customer */
-            duplicate_review_note: string;
+            /** @description Optional since 28 Dec 2026 (product owner): duplicates are detected automatically (same GSTIN / mobile = 409 DUPLICATE, same name = 409 DUPLICATE_SUSPECTED). Free text if the user wants to add a note. */
+            duplicate_review_note?: string;
             /** @description true = the user has seen the similar-name matches and confirms this is a different customer */
             confirm_not_duplicate?: boolean;
         };
@@ -6823,6 +6823,7 @@ export interface components {
              */
             mobile?: string;
             customer_name?: string;
+            /** @description Optional; blank clears it */
             duplicate_review_note?: string;
             confirm_not_duplicate?: boolean;
             /** @description true = clear the GSTIN (customer is not GST-registered) */
@@ -6874,7 +6875,8 @@ export interface components {
             mobile: string;
             /** @description Registered legal name */
             legal_name: string;
-            duplicate_review_note: string;
+            /** @description Optional since 28 Dec 2026 (product owner): duplicates are detected automatically (same GSTIN = 409 DUPLICATE, same name = 409 DUPLICATE_SUSPECTED). */
+            duplicate_review_note?: string;
             confirm_not_duplicate?: boolean;
         };
         SetServiceSubcontractorDto: {

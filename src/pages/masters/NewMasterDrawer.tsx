@@ -2,8 +2,8 @@
 // Purchase creates; the record starts DRAFT and Purchase approves it (the existing approve endpoint, PURCHASE only; BR-01
 // proposes Technical + Data Steward approval — flagged as an open decision). The 12-digit code (CC SS TT + 6-digit sequence)
 // is issued by the server from the chosen class (BR-01B IM-001 "never entered manually"); the class list is the active
-// code dictionary. Mandatory (server DTO): record type / standard name / class / base UOM / use case / stock flag / duplicate
-// review note (item); standard name / class / type / core function / BOM status / repairable / saleable / note (assembly).
+// code dictionary. Mandatory (server DTO): record type / standard name / class / base UOM / use case / stock flag (item: no duplicate
+// review note since 28 Dec 2026, B-140); standard name / class / type / core function / BOM status / repairable / saleable / note (assembly).
 import { useMemo, useState } from 'react';
 import { IconCheck } from '@tabler/icons-react';
 import {
@@ -53,7 +53,8 @@ export function NewMasterDrawer({ kind, onClose, onSaved }: { kind: Kind; onClos
       repairable: { label: 'Repairable', value: repairable },
       saleable: { label: 'Saleable', value: saleable },
     }),
-    duplicate_review_note: { label: 'Duplicate review note', value: f.duplicate_review_note, message: 'Say what you checked' },
+    // B-140 (28 Dec 2026): no note on items (the same-name check replaces it); the Assembly Master still requires one.
+    ...(isItem ? {} : { duplicate_review_note: { label: 'Duplicate review note', value: f.duplicate_review_note, message: 'Say what you checked' } }),
     confirm: { label: `Confirm it is a different ${noun}`, value: confirmed ? 'yes' : null, when: dup.sameName },
   }), [f, isItem, repairable, saleable, confirmed, dup.sameName, noun]);
   const req = useRequired(spec);
@@ -67,7 +68,9 @@ export function NewMasterDrawer({ kind, onClose, onSaved }: { kind: Kind; onClos
   function submit() {
     if (!req.ok || hsnBad) { req.showAll(); return; }
     const [cc, ss, tt] = f.klass.split('-');
-    const common = { standard_name: name, cc, ss, tt, duplicate_review_note: f.duplicate_review_note.trim(), ...(confirmed ? { confirm_not_duplicate: true } : {}) };
+    const common = {
+      standard_name: name, cc, ss, tt, ...(isItem ? {} : { duplicate_review_note: f.duplicate_review_note.trim() }), ...(confirmed ? { confirm_not_duplicate: true } : {}),
+    };
     const body = isItem ? {
       ...common, record_type: f.record_type, base_uom: f.base_uom.trim(), use_case: f.use_case.trim(), stock_flag: f.stock_flag,
       ...(f.short_description.trim() ? { short_description: f.short_description.trim() } : {}),
@@ -141,8 +144,10 @@ export function NewMasterDrawer({ kind, onClose, onSaved }: { kind: Kind; onClos
       )}
       <DuplicateReview noun={noun} matches={dup.matches} checking={dup.checking} confirmed={confirmed} onConfirm={setConfirmed} />
       {req.error('confirm') && <p className="text-[12px] leading-[16px] text-st-blocked-fg">Tick the box to confirm this is a different {noun}</p>}
-      <TextAreaField label="Duplicate review note" rows={2} maxLength={1000} value={f.duplicate_review_note} placeholder="e.g. Searched name and part number: no existing record"
-        onChange={(e) => set('duplicate_review_note')(e.target.value)} {...req.bind('duplicate_review_note')} />
+      {!isItem && (
+        <TextAreaField label="Duplicate review note" rows={2} maxLength={1000} value={f.duplicate_review_note} placeholder="e.g. Searched name and part number: no existing record"
+          onChange={(e) => set('duplicate_review_note')(e.target.value)} {...req.bind('duplicate_review_note')} />
+      )}
       {serverDup && !dup.matches.length && (
         <DuplicateReview noun={noun} matches={serverDup.matches} checking={false} confirmed={confirmed} onConfirm={setConfirmed} />
       )}

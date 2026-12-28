@@ -49,7 +49,8 @@ test('12 · Master data: inline new customer, duplicate review, approval, suppli
         await d.getByLabel('Billing address', { exact: true }).fill('12 Industrial Layout, Peenya, Bengaluru');
         await chooseOption(d, S, 'State', /^29 · /);
         await expect(d.getByTestId('duplicate-status')).toHaveText(/No existing customer matches/);
-        await d.getByLabel('Duplicate review note', { exact: true }).fill('Searched name, phone and email: no existing customer');
+        // B-140 (28 Dec 2026): no typed duplicate review note; the automatic check above replaces it
+        await expect(d.getByLabel('Duplicate review note', { exact: true })).toHaveCount(0);
         const res = S.waitForResponse((r) => r.url().endsWith('/api/customers') && r.request().method() === 'POST');
         await d.getByRole('button', { name: 'Save customer' }).click();
         const body = await (await res).json();
@@ -75,7 +76,6 @@ test('12 · Master data: inline new customer, duplicate review, approval, suppli
         const review = d.getByTestId('duplicate-review');
         await expect(review).toContainText(custCode);
         await expect(review).toContainText('Same name');
-        await d.getByLabel('Duplicate review note', { exact: true }).fill('checked');
         await expect(d.getByRole('button', { name: 'Save customer' })).toBeDisabled();
         await expect(d.getByTestId('missing-fields')).toContainText('Confirm it is a different customer');
         await expect(d.getByTestId('missing-fields')).toContainText('Mobile');
@@ -124,7 +124,7 @@ test('12 · Master data: inline new customer, duplicate review, approval, suppli
         await d.getByLabel('Mobile', { exact: true }).fill('12345');
         await expect(d.getByText('Enter a valid 10-digit mobile number')).toBeVisible();
         await d.getByLabel('Mobile', { exact: true }).fill(`8${String(Date.now()).slice(-9)}`);
-        await d.getByLabel('Duplicate review note', { exact: true }).fill('Searched name: no existing supplier');
+        await expect(d.getByLabel('Duplicate review note', { exact: true })).toHaveCount(0);
         const res = P.waitForResponse((r) => r.url().endsWith('/api/suppliers') && r.request().method() === 'POST');
         await d.getByRole('button', { name: 'Save supplier' }).click();
         const body = await (await res).json();
@@ -154,7 +154,7 @@ test('12 · Master data: inline new customer, duplicate review, approval, suppli
         await d.getByRole('radio', { name: 'Component' }).click();
         await d.getByRole('radio', { name: 'Stock', exact: true }).click();
         await d.getByLabel('Use case', { exact: true }).fill('Control panel interlock');
-        await d.getByLabel('Duplicate review note', { exact: true }).fill('Searched name and part number: no existing item');
+        await expect(d.getByLabel('Duplicate review note', { exact: true })).toHaveCount(0);
         const res = P.waitForResponse((r) => r.url().endsWith('/api/masters/items') && r.request().method() === 'POST');
         await d.getByRole('button', { name: 'Save draft' }).click();
         const body = await (await res).json();
