@@ -57,6 +57,7 @@ import {
   type LineType, type QuoteResponse, type QuoteType, type RevisionWithLines,
 } from './api';
 import { formatPaiseBig, isDecimal, lineTotalPaise, paiseToDec, toPaise } from './money';
+import { todayIst } from '../../returns/helpers';
 
 // ------------------------------------------------------------------ types
 type DraftLine = {
@@ -322,6 +323,10 @@ export function QuoteBuilder({ job, quote, responses, canWork, canSeeCost, start
   reqSpec.reason = { label: 'Revision reason', value: reason, when: editable && !isCreate, message: 'Say why this revision is needed.' };
   reqSpec.approvalReason = { label: 'Reason', value: approvalReason, when: editable && !isCreate && showApproval, message: 'Give the reason for the higher discount.' };
   reqSpec.approver = { label: 'Approved by', value: approver, when: editable && !isCreate && showApproval, message: 'Choose the approver.' };
+  // Mandatory upfront (29 Dec 2026): a validity date in the past is refused by the server (an expired quote can never be
+  // authorised), so it is flagged here; the field itself stays optional.
+  const validityPast = !!form.validUntil && form.validUntil < todayIst();
+  reqSpec.validity = { label: 'Valid until (not in the past)', value: validityPast ? null : 'ok', when: editable && validityPast, message: "Valid until can't be in the past." };
   const req = useRequired(reqSpec);
 
   function body() {
@@ -585,7 +590,8 @@ export function QuoteBuilder({ job, quote, responses, canWork, canSeeCost, start
             )}
 
             {editable ? (
-              <DateField label="Valid until" value={form.validUntil} onChange={(e) => setForm((f) => ({ ...f, validUntil: e.target.value }))} />
+              <DateField label="Valid until" min={todayIst()} value={form.validUntil} onChange={(e) => setForm((f) => ({ ...f, validUntil: e.target.value }))}
+                error={validityPast ? "Valid until can't be in the past." : undefined} />
             ) : (
               <SumRow label="Valid until" value={latest?.valid_until ? formatDate(latest.valid_until) : '—'} />
             )}

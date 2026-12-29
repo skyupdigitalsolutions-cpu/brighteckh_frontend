@@ -1,7 +1,8 @@
 // Purchase-only drawers (rendered from Purchase screens only; supplier price never reaches a Sales view).
 // - Verify order — PO1 240:49300 (drawer 240:49382, 600): check rows (bg-subtle r12 px-14 py-10 gap 10, 16px check, 14/20),
 //   evidence choice, neutral "On verify" alert, footer Cancel · Verify & number order (shield-check).
-//   API POST /sales-orders/:id/verify {authorisation_event_id} (a PENDING event). Deviations: the drawn "Evidence decision
+//   API POST /sales-orders/:id/verify {authorisation_event_id, payment_terms?} (a PENDING event). Mandatory upfront (29 Dec 2026):
+//   the payment-terms fields are part of Verify (required) unless the order has terms or the company advance policy is NONE. Deviations: the drawn "Evidence decision
 //   VERIFIED / REJECTED" and "Note" have no API (verify only) → GapNote; "Customer status is APPROVED" isn't readable → not
 //   drawn as a check.
 // - Payment terms — PO2 243:47158 (600): Advance chips (4 API values), amount (₹) + %, neutral alert, designer notes G16 / G17,
@@ -50,6 +51,69 @@ function CheckRow({ children }: { children: ReactNode }) {
   );
 }
 
+// ------------------------------------------------------------------ payment terms form (shared)
+// Used by Verify (mandatory upfront, 29 Dec 2026: the terms ride on the verification when the company advance policy is not
+// NONE, so "Record payment terms" can never block a later step) and by the stand-alone Payment terms drawer (orders verified
+// before that, or when the policy is NONE and Purchase still records terms).
+type TermsBody = NonNullable<Parameters<typeof supplyApi.recordPaymentTerms>[1]>;
+
+function useTermsForm() {
+  const [kind, setKind] = useState<AdvanceKind | null>(null);
+  const [amount, setAmount] = useState('');
+  const [pct, setPct] = useState('');
+  const ev = useEvidence();
+  const needsAmount = kind !== null && kind !== 'NOT_REQUIRED';
+  const paise = rupeesToPaise(amount);
+  const p = Number(pct);
+  /** useRequired entries (PaymentTermsDto + DB CHECKs): advance kind + accepted-terms evidence; the amount unless NOT REQUIRED;
+   *  the % for PERCENTAGE. `when` = the form is part of this submit. */
+  const spec = (when: boolean) => ({
+    kind: { label: 'Advance', value: kind, when, message: 'Choose the advance the customer accepted.' },
+    amount: { label: 'Advance amount', value: paise !== null && paise >= 1 ? paise : null, when: when && needsAmount, message: 'Enter the advance in rupees, e.g. 25000 or 25000.50.' },
+    pct: { label: 'Percent of order', value: pct.trim() && p > 0 && p <= 100 ? p : null, when: when && kind === 'PERCENTAGE', message: 'Enter a % between 0 and 100.' },
+    ev: { label: 'Accepted terms evidence', value: ev.uri, when, message: ev.busy ? 'Wait for the upload to finish.' : 'Attach the accepted terms (quote acceptance / PO terms).' },
+  });
+  const body = (): TermsBody => ({
+    advance_kind: kind!,
+    accepted_terms_evidence_uri: ev.uri!,
+    ...(needsAmount ? { required_amount_paise: paise! } : {}),
+    ...(kind === 'PERCENTAGE' ? { required_percent: p } : {}),
+  });
+  const clear = () => { setKind(null); setAmount(''); setPct(''); ev.clear(); };
+  return { kind, setKind, amount, setAmount, pct, setPct, ev, needsAmount, spec, body, clear };
+}
+type TermsForm = ReturnType<typeof useTermsForm>;
+type Req = ReturnType<typeof useRequired>;
+
+function TermsFields({ f, req, order }: { f: TermsForm; req: Req; order: OrderDetail }) {
+  // Carry-forward: the customer authorisation (PO / confirmation) usually states the terms, so it can be the evidence.
+  const authDoc = order.authorisations.find((a) => a.verified_status === 'VERIFIED') ?? order.authorisations.find((a) => a.verified_status === 'PENDING');
+  const authLabel = (a: Authorisation) => `${a.source_kind.replace(/_/g, ' ').toLowerCase()}${a.source_reference ? ` ${a.source_reference}` : ''}`;
+  return (
+    <>
+      <KVBox rows={[
+        { label: 'Order value (pre-tax)', value: formatPaise(orderTotalPaise(order.lines)), mono: true },
+        { label: 'Payment terms on the quote', value: order.payment_terms_snapshot || 'None stated on the quote' },
+      ]} />
+      <Chips label="Advance" required options={ADVANCE_KINDS} value={f.kind} onChange={f.setKind} error={req.error('kind')} />
+      {f.needsAmount && (
+        <Row2>
+          <CompactInput label="Advance amount (₹)" required inputMode="decimal" mono value={f.amount} onChange={(e) => f.setAmount(e.target.value)} onBlur={() => req.touch('amount')} placeholder="25,000" error={req.error('amount')} />
+          {f.kind === 'PERCENTAGE'
+            ? <CompactInput label="Percent of order" required inputMode="decimal" mono value={f.pct} onChange={(e) => f.setPct(e.target.value)} onBlur={() => req.touch('pct')} placeholder="30" error={req.error('pct')} helper="Recorded as stated in the terms; not used to compute." />
+            : <div />}
+        </Row2>
+      )}
+      <EvidenceUpload label="Accepted terms evidence" required prompt="Attach the accepted terms (image or PDF)" evidence={f.ev} error={req.error('ev')} />
+      {!f.ev.uri && authDoc && (
+        <Button kind="secondary" data-testid="reuse-po-evidence" icon={<Ic icon={IconCheck} size={18} />} onClick={() => f.ev.reuse(authDoc.evidence_uri, authLabel(authDoc))}>
+          Use the customer PO already on this order ({authLabel(authDoc)})
+        </Button>
+      )}
+    </>
+  );
+}
+
 // ------------------------------------------------------------------ verify
 export function VerifyDrawer({ open, onClose, order, subtitle, customer, revisionNo, onDone }: {
   open: boolean; onClose: () => void; order: OrderDetail; subtitle: string; customer: string | null; revisionNo: number | null; onDone: Done;
@@ -57,9 +121,30 @@ export function VerifyDrawer({ open, onClose, order, subtitle, customer, revisio
   const pending = order.authorisations.filter((a) => a.verified_status === 'PENDING');
   const [pick, setPick] = useState<string | null>(null);
   const chosen = pending.find((a) => a.id === pick) ?? (pending.length === 1 ? pending[0] : null);
-  const m = useSupplyMutation((id: string) => supplyApi.verifyOrder(order.id, id));
-  const close = () => { setPick(null); m.reset(); onClose(); };
+  const cfg = useSalesConfig();
+  // Same rule as the server (br11 verifyOrder / br11_assert_advance_cleared): terms are needed unless already recorded or the
+  // company advance policy is NONE. While the policy loads, ask for them (the server would refuse a verify without them).
+  const needsTerms = !order.payment_terms && cfg.data?.policy?.advance_policy !== 'NONE';
+  const terms = useTermsForm();
+  const req = useRequired({
+    ev0: { label: 'Evidence to verify', value: chosen?.id ?? null, message: 'Choose the customer evidence you checked.' },
+    ...terms.spec(needsTerms),
+  });
+  const m = useSupplyMutation((v: { id: string; terms?: TermsBody }) => supplyApi.verifyOrder(order.id, v.id, v.terms));
+  const close = () => { setPick(null); terms.clear(); req.reset(); m.reset(); onClose(); };
   const evLabel = (a: Authorisation) => `${a.source_kind.replace(/_/g, ' ')}${a.source_reference ? ` · ${a.source_reference}` : a.customer_email_sender ? ` · ${a.customer_email_sender}` : ''}`;
+  const submit = () => {
+    if (!req.ok || !chosen) { req.showAll(); return; }
+    m.mutate({ id: chosen.id, terms: needsTerms ? terms.body() : undefined }, {
+      onSuccess: (o) => {
+        const t = o.payment_terms;
+        terms.clear(); req.reset(); m.reset();
+        onDone(`Order verified · ${o.sales_order_number ?? ''}`, !t ? 'No payment terms are needed (company advance policy NONE). Reservation and sourcing are open.'
+          : t.advance_kind === 'NOT_REQUIRED' ? 'Payment terms recorded: no advance. Reservation and sourcing are open.'
+            : `Payment terms recorded: advance ${formatPaise(t.required_amount_paise)} sent to Finance for confirmation against a receipt.`);
+      },
+    });
+  };
 
   return (
     <Drawer
@@ -70,18 +155,12 @@ export function VerifyDrawer({ open, onClose, order, subtitle, customer, revisio
       bodyGap={16}
       title="Verify order"
       subtitle={subtitle}
+      onSubmit={submit}
+      missing={req.missing}
       footer={(
         <>
           <Button kind="secondary" onClick={close} disabled={m.isPending}>Cancel</Button>
-          <Button
-            kind="primary"
-            busy={m.isPending}
-            disabled={!chosen}
-            icon={<Ic icon={IconShieldCheck} size={18} />}
-            onClick={() => chosen && m.mutate(chosen.id, {
-              onSuccess: (o) => { m.reset(); onDone(`Order verified · ${o.sales_order_number ?? ''}`, 'Next: record payment terms. Reservation and sourcing stay blocked until then.'); },
-            })}
-          >
+          <Button kind="primary" type="submit" busy={m.isPending} disabled={!req.ok || terms.ev.busy} icon={<Ic icon={IconShieldCheck} size={18} />}>
             Verify &amp; number order
           </Button>
         </>
@@ -98,6 +177,7 @@ export function VerifyDrawer({ open, onClose, order, subtitle, customer, revisio
           options={pending.map((a) => a.id)}
           value={chosen?.id ?? null}
           onChange={setPick}
+          error={req.error('ev0')}
           format={(id) => { const a = pending.find((x) => x.id === id)!; return `${evLabel(a)} · ${formatDate(a.received_at)}`; }}
         />
       ) : chosen ? (
@@ -105,8 +185,15 @@ export function VerifyDrawer({ open, onClose, order, subtitle, customer, revisio
       ) : (
         <InlineAlert tone="blocked" title="No pending evidence">Attach the customer PO, order confirmation or authorising email first.</InlineAlert>
       )}
+      {needsTerms && (
+        <div className="flex w-full flex-col gap-[12px]" data-testid="verify-terms">
+          <p className="w-full text-[14px] font-medium leading-[20px] text-fg">Payment terms the customer agreed</p>
+          <p className="w-full text-[13px] leading-[18px] text-fg-2">Required to verify: stock can’t be reserved or bought for this order without them.</p>
+          <TermsFields f={terms} req={req} order={order} />
+        </div>
+      )}
       <GapNote code="API">Verify only: the API can’t record a REJECTED evidence decision or a verify note. If the evidence doesn’t match, don’t verify — attach the right evidence instead.</GapNote>
-      <InlineAlert tone="neutral" title="On verify">The order gets its SO number and becomes read-only. Record payment terms next.</InlineAlert>
+      <InlineAlert tone="neutral" title="On verify">The order gets its SO number and becomes read-only{needsTerms ? '; the payment terms are recorded with it' : ''}.</InlineAlert>
       <FormErrors error={m.error} title="The order wasn't verified" />
     </Drawer>
   );
@@ -116,37 +203,15 @@ export function VerifyDrawer({ open, onClose, order, subtitle, customer, revisio
 export function PaymentTermsDrawer({ open, onClose, order, subtitle, onDone }: {
   open: boolean; onClose: () => void; order: OrderDetail; subtitle: string; onDone: Done;
 }) {
-  const [kind, setKind] = useState<AdvanceKind | null>(null);
-  const [amount, setAmount] = useState('');
-  const [pct, setPct] = useState('');
-  const ev = useEvidence();
-  const m = useSupplyMutation((b: Parameters<typeof supplyApi.recordPaymentTerms>[1]) => supplyApi.recordPaymentTerms(order.id, b));
-
-  const needsAmount = kind !== null && kind !== 'NOT_REQUIRED';
-  const paise = rupeesToPaise(amount);
-  const p = Number(pct);
-  // Mandatory (PaymentTermsDto + DB CHECKs): advance kind + accepted-terms evidence; the amount unless NOT REQUIRED; the %
-  // for PERCENTAGE.
-  const req = useRequired({
-    kind: { label: 'Advance', value: kind, message: 'Choose the advance the customer accepted.' },
-    amount: { label: 'Advance amount', value: paise !== null && paise >= 1 ? paise : null, when: needsAmount, message: 'Enter the advance in rupees, e.g. 25000 or 25000.50.' },
-    pct: { label: 'Percent of order', value: pct.trim() && p > 0 && p <= 100 ? p : null, when: kind === 'PERCENTAGE', message: 'Enter a % between 0 and 100.' },
-    ev: { label: 'Accepted terms evidence', value: ev.uri, message: ev.busy ? 'Wait for the upload to finish.' : 'Attach the accepted terms (quote acceptance / PO terms).' },
-  });
-  const reset = () => { setKind(null); setAmount(''); setPct(''); req.reset(); ev.clear(); m.reset(); };
+  const terms = useTermsForm();
+  const m = useSupplyMutation((b: TermsBody) => supplyApi.recordPaymentTerms(order.id, b));
+  const req = useRequired(terms.spec(true));
+  const reset = () => { terms.clear(); req.reset(); m.reset(); };
   const close = () => { reset(); onClose(); };
-  // Carry-forward: the verified customer authorisation (PO / confirmation) usually states the terms, so it can be the evidence.
-  const authDoc = order.authorisations.find((a) => a.verified_status === 'VERIFIED') ?? order.authorisations.find((a) => a.verified_status === 'PENDING');
-  const authLabel = (a: Authorisation) => `${a.source_kind.replace(/_/g, ' ').toLowerCase()}${a.source_reference ? ` ${a.source_reference}` : ''}`;
 
   const submit = () => {
     if (!req.ok) { req.showAll(); return; }
-    m.mutate({
-      advance_kind: kind!,
-      accepted_terms_evidence_uri: ev.uri!,
-      ...(needsAmount ? { required_amount_paise: paise! } : {}),
-      ...(kind === 'PERCENTAGE' ? { required_percent: p } : {}),
-    }, {
+    m.mutate(terms.body(), {
       onSuccess: (t) => {
         reset();
         onDone('Payment terms recorded', t.advance_kind === 'NOT_REQUIRED'
@@ -170,29 +235,11 @@ export function PaymentTermsDrawer({ open, onClose, order, subtitle, onDone }: {
       footer={(
         <>
           <Button kind="secondary" onClick={close} disabled={m.isPending}>Cancel</Button>
-          <Button kind="primary" type="submit" busy={m.isPending} disabled={!req.ok || ev.busy} icon={<Ic icon={IconCheck} size={18} />}>Save terms</Button>
+          <Button kind="primary" type="submit" busy={m.isPending} disabled={!req.ok || terms.ev.busy} icon={<Ic icon={IconCheck} size={18} />}>Save terms</Button>
         </>
       )}
     >
-      <KVBox rows={[
-        { label: 'Order value (pre-tax)', value: formatPaise(orderTotalPaise(order.lines)), mono: true },
-        { label: 'Payment terms on the quote', value: order.payment_terms_snapshot || 'None stated on the quote' },
-      ]} />
-      <Chips label="Advance" required options={ADVANCE_KINDS} value={kind} onChange={setKind} error={req.error('kind')} />
-      {needsAmount && (
-        <Row2>
-          <CompactInput label="Advance amount (₹)" required inputMode="decimal" mono value={amount} onChange={(e) => setAmount(e.target.value)} onBlur={() => req.touch('amount')} placeholder="25,000" error={req.error('amount')} />
-          {kind === 'PERCENTAGE'
-            ? <CompactInput label="Percent of order" required inputMode="decimal" mono value={pct} onChange={(e) => setPct(e.target.value)} onBlur={() => req.touch('pct')} placeholder="30" error={req.error('pct')} helper="Recorded as stated in the terms; not used to compute." />
-            : <div />}
-        </Row2>
-      )}
-      <EvidenceUpload label="Accepted terms evidence" required prompt="Attach the accepted terms (image or PDF)" evidence={ev} error={req.error('ev')} />
-      {!ev.uri && authDoc && (
-        <Button kind="secondary" data-testid="reuse-po-evidence" icon={<Ic icon={IconCheck} size={18} />} onClick={() => ev.reuse(authDoc.evidence_uri, authLabel(authDoc))}>
-          Use the customer PO already on this order ({authLabel(authDoc)})
-        </Button>
-      )}
+      <TermsFields f={terms} req={req} order={order} />
       <GapNote code="API">Balance terms (e.g. “30 days from invoice”) have no field in the payment-terms API. The order keeps the quote’s payment terms snapshot.</GapNote>
       <InlineAlert tone="neutral" title="If an advance is required">Finance confirms it against a customer payment receipt.</InlineAlert>
       <AdvancePolicyNote />

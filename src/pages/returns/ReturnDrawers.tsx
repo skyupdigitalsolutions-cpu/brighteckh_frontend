@@ -11,7 +11,7 @@ import {
   useRequired, useToast,
 } from '../../ui/desktop';
 import { purchaseApi } from '../purchase/api';
-import { useEvidence } from '../supply/order/evidence';
+import { useEvidence, useEvidenceMap } from '../supply/order/evidence';
 import { CompactInput, EvidenceUpload, MiniHead, MiniRow, Td, Th, TId, TStrong, TText } from '../supply/order/ui';
 import {
   num, returnsApi, useJobSearch, useReturnMutation, type ReceiptLine, type ReplacementOutward, type ReturnCase, type ReturnLine,
@@ -67,15 +67,19 @@ export function ReceiptDrawer({ open, onClose, c }: { open: boolean; onClose: ()
   const [rows, setRows] = useState<Record<string, RLine>>({});
   const [notes, setNotes] = useState('');
   const doc = useEvidence();
+  // Mandatory upfront (29 Dec 2026): one condition photo per received line is sent WITH the receipt (verification refuses a line
+  // without one, 12B-03), so "add photo, then verify" never blocks later.
+  const photos = useEvidenceMap();
   const m = useReturnMutation(() => returnsApi.receipt(c.id, {
     lines: open_.filter((l) => rows[l.id]?.qty.trim()).map((l) => {
       const r = rows[l.id];
-      return { return_line_id: l.id, qty: parseQty(r.qty)!, condition: r.condition, ...(r.serial.trim() ? { serial: r.serial.trim() } : {}), ...(r.discrepancy.trim() ? { discrepancy: r.discrepancy.trim() } : {}) };
+      return { return_line_id: l.id, qty: parseQty(r.qty)!, condition: r.condition, ...(r.serial.trim() ? { serial: r.serial.trim() } : {}), ...(r.discrepancy.trim() ? { discrepancy: r.discrepancy.trim() } : {}),
+        photos: [{ file_uri: photos.uriOf(l.id)!, file_name: photos.nameOf(l.id) }] };
     }),
     ...(doc.uri ? { source_document_uri: doc.uri } : {}),
     ...(notes.trim() ? { notes: notes.trim() } : {}),
   }));
-  useEffect(() => { if (open) { setRows({}); setNotes(''); req.reset(); doc.clear(); m.reset(); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (open) { setRows({}); setNotes(''); req.reset(); doc.clear(); photos.clearAll(); m.reset(); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   const set = (id: string, p: Partial<RLine>) => setRows((s) => ({ ...s, [id]: { ...EMPTY_R, ...s[id], ...p } }));
   const err = (l: ReturnLine) => {
     const r = rows[l.id];
@@ -85,17 +89,20 @@ export function ReceiptDrawer({ open, onClose, c }: { open: boolean; onClose: ()
   };
   const picked = open_.filter((l) => rows[l.id]?.qty.trim());
   // Mandatory (API + DB): at least one line with a received quantity > 0; condition always has a value (default UNKNOWN).
+  const noPhoto = picked.filter((l) => !photos.uriOf(l.id));
   const req = useRequired({
     lines: { label: 'Received quantity', value: picked.length ? picked : null, when: open_.length > 0, message: 'Enter a received quantity on at least one line' },
+    photos: { label: 'Condition photo', value: noPhoto.length ? null : 'ok', when: picked.length > 0,
+      message: `Add the condition photo for line ${noPhoto.map((l) => l.line_no).join(', ')}` },
   });
-  const ok = req.ok && picked.every((l) => !err(l)) && doc.ev?.state !== 'uploading';
+  const ok = req.ok && picked.every((l) => !err(l)) && doc.ev?.state !== 'uploading' && !photos.anyBusy;
   return (
     <Drawer open={open} onClose={onClose} width={640} busy={m.isPending} title="Record return receipt" subtitle={`${c.rma_number} · partial receipts allowed`}
       onSubmit={() => { if (ok) m.mutate(undefined, { onSuccess: onClose }); else req.showAll(); }} missing={req.missing}
       footer={<Footer onClose={onClose} busy={m.isPending} label="Record receipt" disabled={!ok} />}>
-      <InlineAlert tone="neutral" title="Next: one condition photo per line, then verify">
-        Verification posts the goods into QUARANTINE through the stock ledger. Received into this company only — a cross-company
-        receipt needs an approved custody exception.
+      <InlineAlert tone="neutral" title="Each received line needs its condition photo">
+        The photo is saved with the receipt, so it can be verified straight away; verification posts the goods into QUARANTINE through
+        the stock ledger. Received into this company only — a cross-company receipt needs an approved custody exception.
       </InlineAlert>
       {open_.length === 0 ? <InlineAlert tone="blocked" title="Nothing left to receive">Every authorised line is received or closed short.</InlineAlert> : open_.map((l) => {
         const r = rows[l.id] ?? EMPTY_R;
@@ -112,6 +119,12 @@ export function ReceiptDrawer({ open, onClose, c }: { open: boolean; onClose: ()
               <CompactInput label="Discrepancy" className="min-w-[160px] flex-1" value={r.discrepancy} onChange={(ev) => set(l.id, { discrepancy: ev.target.value })} />
             </div>
             <ChoiceChips label="Condition" required value={r.condition} options={opts(CONDITIONS)} onChange={(v) => set(l.id, { condition: v })} />
+            {r.qty.trim() && (
+              <div data-testid={`receipt-photo-${l.line_no}`} className="w-full">
+                <EvidenceUpload label="Condition photo" required prompt="Photo of the goods as received" evidence={photos.slot(l.id)}
+                  error={req.error('photos') && !photos.uriOf(l.id) ? 'Required: verification needs a condition photo of this line' : undefined} />
+              </div>
+            )}
           </div>
         );
       })}

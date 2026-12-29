@@ -94,17 +94,8 @@ function OrderView({ order, role }: { order: OrderDetail; role: Role }) {
   }, [loc.pathname, loc.state, nav]);
 
   const done = (title: string, body: string) => { setDrawer(null); setBanner({ tone: 'success', title, body }); };
-  const config = useSalesConfig();
-  // Verify -> payment terms in one go: when the company needs recorded terms (advance policy not NONE), the terms drawer opens
-  // straight after verification, so stock / sourcing never fails later for missing terms (br11_assert_advance_cleared).
-  const verified = (title: string, body: string) => {
-    if (!order.payment_terms && config.data?.policy?.advance_policy !== 'NONE') {
-      setBanner({ tone: 'progress', title, body: `${body} Next: record the payment terms the customer agreed, so stock can be reserved or bought.` });
-      setDrawer({ kind: 'terms' });
-      return;
-    }
-    done(title, body);
-  };
+  // Verify collects the payment terms itself when they are needed (mandatory upfront, 29 Dec 2026), so nothing chains after it.
+  const verified = done;
   const firstReservable = order.lines.find((l) => reservableQty(order, l) > 0);
   const firstSourceable = order.lines.find((l) => sourceableQty(order, l) > 0);
   const firstPendingCr = order.change_requests.find((c) => c.decision === 'PENDING');

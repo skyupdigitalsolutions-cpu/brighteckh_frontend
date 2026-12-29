@@ -24,6 +24,7 @@ import {
 import { Chips } from './local';
 import { istYmd, itemSource, rupeesToPaise, useItems, type ItemRow } from './data';
 import type { components } from '../../../api/schema';
+import { todayIst } from '../../returns/helpers';
 
 export type EnquiryLine = components['schemas']['QuoteEnquiryLine'];
 
@@ -162,7 +163,9 @@ export function NewRevisionDrawer({ open, onClose, quoteId, from, quoteNumber, o
   // Mandatory (CreateRevisionDto + DB CHECK): reason (every revision after the first) + valid until.
   const req = useRequired({
     reason: { label: 'Reason', value: f.reason, message: 'Enter why the quote is revised.' },
-    validity: { label: 'Valid until', value: f.validity, message: 'Enter the date the quote is valid until.' },
+    // mandatory upfront (29 Dec 2026): not in the past (the server refuses it; issue would refuse an expired quote anyway)
+    validity: { label: 'Valid until', value: f.validity && f.validity >= todayIst() ? f.validity : null,
+      message: f.validity && f.validity < todayIst() ? "Valid until can't be in the past." : 'Enter the date the quote is valid until.' },
   });
   const set = (k: keyof ReturnType<typeof init>) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }));
   const close = () => { setF(init()); req.reset(); m.reset(); onClose(); };
@@ -212,7 +215,7 @@ export function NewRevisionDrawer({ open, onClose, quoteId, from, quoteNumber, o
         helper="Required — saved in revision history"
         {...req.bind('reason')}
       />
-      <DateField label="Valid until" value={f.validity} onChange={set('validity')} {...req.bind('validity')} />
+      <DateField label="Valid until" min={todayIst()} value={f.validity} onChange={set('validity')} {...req.bind('validity')} />
       <FieldRow gap={12}>
         <TextInput label="Payment terms" value={f.payment} onChange={set('payment')} />
         <TextInput label="Delivery terms" value={f.delivery} onChange={set('delivery')} />

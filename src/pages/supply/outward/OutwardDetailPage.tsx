@@ -4,7 +4,8 @@
 // Layout: Content → optional success alert → "Split" (gap 20): Outward card (flex-1, glass-strong r24 p20 gap12) +
 // Panel (460, same card). Inner table: Item grow · Qty 70 (right) · Serials 150 · Evidence 110 · Line status 130.
 // Right panel by state:
-//   DRAFT, selected line DRAFT   → Pick (verification checks + serials, POST /sales-outward-lines/:id/pick)
+//   DRAFT, selected line DRAFT   → Pick (verification checks + serials + packing photo (required, 29 Dec 2026: dispatch refuses a
+//                                  line without one), POST /sales-outward-lines/:id/pick {…, packing_photo_uri})
 //   DRAFT, selected line PICKED  → Packing evidence (kind chips + PhotoPicker, each file uploads at once →
 //                                  POST /sales-outward-lines/:id/packing-evidence) + Gated action "Dispatch outward"
 //                                  (server truth: every line PICKED and with ≥1 evidence row) + Cancel outward
@@ -253,16 +254,33 @@ function PickPanel({ line, index, info, onPicked }: { line: OutwardLine; index: 
   const [serials, setSerials] = useState('');
   const [note, setNote] = useState('');
   const pick = useSupplyMutation((b: PickBody) => supplyApi.pick(line.id, b));
+  // Mandatory upfront (29 Dec 2026): the packing photo is taken at the pick (same person, same bench) because dispatch refuses
+  // a line without one; required unless the line already has a PHOTO.
+  const hasPhoto = line.packing_evidence.some((e) => e.evidence_kind === 'PHOTO');
+  const [photo, setPhoto] = useState<(PickedFile & { file: File; uri?: string; original?: string }) | null>(null);
+  const uploadPhoto = async (file: File) => {
+    const p = { key: crypto.randomUUID(), name: file.name, file, previewUrl: file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined,
+      state: 'uploading' as const, progress: 0 };
+    setPhoto(p);
+    try {
+      const up = await purchaseApi.upload(file, (pct) => setPhoto((s) => (s && s.key === p.key ? { ...s, progress: pct } : s)));
+      setPhoto((s) => (s && s.key === p.key ? { ...s, state: 'uploaded', uri: up.file_uri, original: up.original_name, fileUri: up.file_uri } : s));
+    } catch {
+      setPhoto((s) => (s && s.key === p.key ? { ...s, state: 'failed' } : s));
+    }
+  };
+  const photoOk = hasPhoto || !!photo?.uri;
   const list = serials.split(/[\n,]+/).map((s) => s.trim()).filter(Boolean);
   // serial_tracking (outward read, 29 Dec 2026): the pick guard needs exactly one serial per unit for such an item
   const tracked = (line as { serial_tracking?: boolean }).serial_tracking === true;
   const need = Number(line.outward_qty);
   const serialsOk = !tracked || list.length === need;
-  const ready = done.every(Boolean) && serialsOk;
+  const ready = done.every(Boolean) && serialsOk && photoOk;
 
   const submit = () => pick.mutate({
     verification_note: [...checks, note.trim()].filter(Boolean).join('; '),
     serial_numbers: list.length ? list : undefined,
+    ...(photo?.uri ? { packing_photo_uri: photo.uri, packing_photo_name: photo.original ?? photo.name } : {}),
   }, { onSuccess: onPicked });
 
   return (
@@ -294,11 +312,18 @@ function PickPanel({ line, index, info, onPicked }: { line: OutwardLine; index: 
           : list.length ? `${list.length} entered · ${qty} on this line` : 'This item is not serial-tracked; leave empty unless you want to record them'}
         error={tracked && list.length > 0 && list.length !== need ? `Enter exactly ${need} serial number${need === 1 ? '' : 's'} (${list.length} entered).` : undefined}
       />
+      {!hasPhoto && (
+        <div data-testid="pick-photo" className="w-full">
+          <PhotoPicker title="Packing photo" required files={photo ? [photo] : []} onFiles={(fs) => fs[0] && uploadPhoto(fs[0])}
+            onRetry={() => photo && uploadPhoto(photo.file)} accept={ACCEPT.PHOTO} hint="Required: dispatch needs a packing photo of every line" camera />
+        </div>
+      )}
       <TextAreaField label="Verification note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Anything else checked (optional)" />
       <FormErrors error={pick.error} title="The line wasn't picked" />
       <div className="min-h-px w-px flex-1" />
       {!ready && <p className="text-[12px] leading-[16px] text-fg-2" data-testid="pick-still-needed">
-        {[!done.every(Boolean) ? 'Tick all three checks' : '', !serialsOk ? `enter ${need} serial number${need === 1 ? '' : 's'}` : ''].filter(Boolean).join(' and ')} to mark this line picked.
+        Still needed: {[!done.every(Boolean) ? 'tick all three checks' : '', !serialsOk ? `enter ${need} serial number${need === 1 ? '' : 's'}` : '',
+          !photoOk ? (photo?.state === 'uploading' ? 'wait for the packing photo to upload' : 'add the packing photo') : ''].filter(Boolean).join(', ')}.
       </p>}
       <Button block disabled={!ready} busy={pick.isPending} icon={<Ic icon={IconCheck} size={18} />} onClick={submit}>Mark picked</Button>
     </>

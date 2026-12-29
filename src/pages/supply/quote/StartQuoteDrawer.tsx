@@ -8,6 +8,7 @@ import { IconCheck } from '@tabler/icons-react';
 import { enumLabel } from '../../../lib/format';
 import { Button, DateField, Drawer, FieldRow, FormErrors, Ic, LookupPicker, TextInput, useRequired, type LookupSource } from '../../../ui/desktop';
 import { supplyApi, useEnquiries, useSupplyMutation, type CreateQuoteBody, type EnquiryRow } from '../api';
+import { todayIst } from '../../returns/helpers';
 
 const enquirySource: LookupSource<EnquiryRow> = {
   useSearch: (search, enabled) => useEnquiries({ status: ['RECEIVED'], page_size: 25, ...(search ? { search } : {}) }, enabled),
@@ -37,7 +38,9 @@ export function StartQuoteDrawer({ open, onClose, initialEnquiry }: { open: bool
   // Mandatory (CreateSalesQuoteDto): enquiry + valid until. Terms are optional text.
   const req = useRequired({
     enquiry: { label: 'Enquiry', value: enquiry, message: 'Choose the enquiry to price.' },
-    validity: { label: 'Valid until', value: validity, message: 'Enter the date the quote is valid until.' },
+    // mandatory upfront (29 Dec 2026): not in the past (the server refuses it; issue would refuse an expired quote anyway)
+    validity: { label: 'Valid until', value: validity && validity >= todayIst() ? validity : null,
+      message: validity && validity < todayIst() ? "Valid until can't be in the past." : 'Enter the date the quote is valid until.' },
   });
   const reset = () => { setEnquiry(null); setValidity(''); setPayment(''); setDelivery(''); setWarranty(''); setTax(''); req.reset(); m.reset(); };
   const close = () => { reset(); onClose(); };
@@ -79,7 +82,7 @@ export function StartQuoteDrawer({ open, onClose, initialEnquiry }: { open: bool
         source={enquirySource}
         {...req.bind('enquiry')}
       />
-      <DateField label="Valid until" value={validity} onChange={(e) => setValidity(e.target.value)} {...req.bind('validity')} />
+      <DateField label="Valid until" min={todayIst()} value={validity} onChange={(e) => setValidity(e.target.value)} {...req.bind('validity')} />
       <FieldRow gap={12}>
         <TextInput label="Payment terms" value={payment} onChange={(e) => setPayment(e.target.value)} placeholder="30 days from invoice" />
         <TextInput label="Delivery terms" value={delivery} onChange={(e) => setDelivery(e.target.value)} placeholder="Ex-works Bengaluru · 5 days" />

@@ -159,7 +159,8 @@ export const supplyApi = {
   // order
   createOrder: (b: CreateOrderBody) => post<OrderDetail>('/sales-orders', b),
   addAuthorisation: (orderId: string, b: AuthorisationBody) => post<Authorisation>(`/sales-orders/${orderId}/authorisations`, b),
-  verifyOrder: (orderId: string, authorisation_event_id: string) => post<OrderDetail>(`/sales-orders/${orderId}/verify`, { authorisation_event_id }),
+  verifyOrder: (orderId: string, authorisation_event_id: string, payment_terms?: PaymentTermsBody) =>
+    post<OrderDetail>(`/sales-orders/${orderId}/verify`, { authorisation_event_id, ...(payment_terms ? { payment_terms } : {}) }),
   cancelDraftOrder: (orderId: string) => post<OrderDetail>(`/sales-orders/${orderId}/cancel`),
   recordPaymentTerms: (orderId: string, b: PaymentTermsBody) => post<PaymentTerms>(`/sales-orders/${orderId}/payment-terms`, b),
   confirmAdvance: (orderId: string, b: ConfirmAdvanceBody) => post<PaymentTerms>(`/sales-orders/${orderId}/payment-terms/confirm-advance`, b),

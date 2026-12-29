@@ -4,7 +4,8 @@
 //   UNPOSTED     received but never stocked on a posted line · NOT_RECEIVED shortage (PO outstanding; SHORTAGE_CORRECTION)
 // The figures shown are GRN guides; the server's eligible quantity also subtracts every earlier return and checks the
 // ledger (issued / reserved stock → the case goes ON_HOLD), and refuses over-returns with its own text.
-// Reason + narrative per entry, problem description, then POST /supplier-returns. Defect photos are added on the case.
+// Reason + narrative per entry, problem description, then POST /supplier-returns. Mandatory upfront (29 Dec 2026): every physical
+// entry (all but NOT_RECEIVED) needs its defect photo here (`defect_photos`), because authorisation refuses a line without one.
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { IconFileSearch } from '@tabler/icons-react';
@@ -13,7 +14,8 @@ import { useDebouncedValue } from '../../lib/useDebouncedValue';
 import {
   Button, ChoiceChips, Drawer, EmptyState, FormErrors, InlineAlert, RequiredLabel, SearchField, SkeletonRows, TextAreaField, cx, useRequired,
 } from '../../ui/desktop';
-import { CompactInput, MiniHead, MiniRow, Td, Th, TId, TStrong, TText } from '../supply/order/ui';
+import { CompactInput, EvidenceUpload, MiniHead, MiniRow, Td, Th, TId, TStrong, TText } from '../supply/order/ui';
+import { useEvidenceMap } from '../supply/order/evidence';
 import { parseQty } from '../returns/helpers';
 import { num, srApi, useGrn, usePo, usePoSearch, useSrMutation } from './api';
 
@@ -37,10 +39,11 @@ export function RegisterSupplierReturnDrawer({ open, onClose }: { open: boolean;
   const po = usePo(poId);
   const grn = useGrn(grnId);
   const m = useSrMutation((b: Parameters<typeof srApi.register>[0]) => srApi.register(b));
+  const photos = useEvidenceMap();
 
   useEffect(() => {
     if (!open) return;
-    setSearch(''); setPoId(null); setGrnId(null); setEntries({}); setProblem(''); req.reset(); m.reset();
+    setSearch(''); setPoId(null); setGrnId(null); setEntries({}); setProblem(''); photos.clearAll(); req.reset(); m.reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
@@ -58,14 +61,16 @@ export function RegisterSupplierReturnDrawer({ open, onClose }: { open: boolean;
     return null;
   };
   const entriesOk = used.every(([k]) => !errOf(k));
+  const needPhoto = used.filter(([k]) => !k.endsWith('NOT_RECEIVED') && !photos.uriOf(k));
   const req = useRequired({
     po: { label: 'Purchase order', value: poId, message: 'Choose the purchase order' },
     grn: { label: 'Original GRN', value: grnId, when: !!poId, message: 'Pick the original GRN' },
     lines: { label: 'Return quantities', value: used.length ? used : null, when: !!grnId, message: 'Enter a quantity, reason and narrative on at least one source' },
     lineDetails: { label: 'Quantity + reason + narrative', value: entriesOk ? 'ok' : null, when: used.length > 0 },
+    photos: { label: 'Defect photo', value: needPhoto.length ? null : 'ok', when: used.length > 0, message: 'Add a defect photo for every line being sent back' },
     problem: { label: 'Problem description', value: problem },
   });
-  const ok = !!grn.data && req.ok;
+  const ok = !!grn.data && req.ok && !photos.anyBusy;
   const showLineErrors = req.error('lineDetails') !== null || req.error('lines') !== null;
 
   const submit = () => {
@@ -74,7 +79,8 @@ export function RegisterSupplierReturnDrawer({ open, onClose }: { open: boolean;
       po_id: poId, grn_id: grnId, problem_description: problem.trim(),
       lines: used.map(([k, e]) => {
         const [grn_line_id, source] = k.split('|') as [string, Source];
-        return { grn_line_id, source_location: source, qty: parseQty(e.qty)!, reason_code: source === 'NOT_RECEIVED' ? 'SHORTAGE_CORRECTION' : e.reason as (typeof REASONS)[number], narrative: e.narrative.trim() };
+        return { grn_line_id, source_location: source, qty: parseQty(e.qty)!, reason_code: source === 'NOT_RECEIVED' ? 'SHORTAGE_CORRECTION' : e.reason as (typeof REASONS)[number], narrative: e.narrative.trim(),
+          ...(source !== 'NOT_RECEIVED' ? { defect_photos: [{ file_uri: photos.uriOf(k)!, file_name: photos.nameOf(k) }] } : {}) };
       }),
     }, { onSuccess: (c) => { onClose(); nav(`/p/returns/supplier/${c.id}`); } });
   };
@@ -162,6 +168,12 @@ export function RegisterSupplierReturnDrawer({ open, onClose }: { open: boolean;
                             <ChoiceChips label="Reason" required value={(e.reason || null) as (typeof REASONS)[number] | null} onChange={(v) => set(k, { reason: v })}
                               options={REASONS.map((r) => ({ value: r, label: nice(r) }))} />
                           )}
+                          {s !== 'NOT_RECEIVED' && (e.qty.trim() || e.narrative.trim()) && (
+                            <div data-testid={`defect-photo-${s}`} className="w-full">
+                              <EvidenceUpload label="Defect photo" required prompt="Photo of the part being sent back" evidence={photos.slot(k)}
+                                error={req.error('photos') && !photos.uriOf(k) ? 'Required: authorisation needs a defect photo of this line' : undefined} />
+                            </div>
+                          )}
                           {s === 'NOT_RECEIVED' && <p className="text-[12px] leading-[16px] text-fg-2">Reason: shortage correction (nothing ships).</p>}
                           {err && <p className="text-[12px] leading-[16px] text-st-blocked-fg">{err}</p>}
                         </div>
@@ -174,7 +186,7 @@ export function RegisterSupplierReturnDrawer({ open, onClose }: { open: boolean;
             </div>
           ))}
           <TextAreaField label="Problem description" rows={3} value={problem} onChange={(e) => setProblem(e.target.value)} {...req.bind('problem')} />
-          <InlineAlert tone="neutral" title="Next on the case: a defect photo per physical line (and an engineer opinion on warranty-defect lines)">
+          <InlineAlert tone="neutral" title="Next on the case: an engineer opinion on warranty-defect lines">
             Authorisation is by the configured supplier-return authoriser — never the person who registers it.
           </InlineAlert>
         </>

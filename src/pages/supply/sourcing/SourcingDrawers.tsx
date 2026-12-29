@@ -22,6 +22,7 @@ import type { Page, Supplier } from '../../masters/api';
 import { supplyApi } from '../api';
 import { useItems } from '../quote/data';
 import { costedPrice, sourcingApi, useSourcingMutation, type CostedLineBody, type SourcingDetail, type SourcingLine, type SupplierOffer } from './api';
+import { todayIst } from '../../returns/helpers';
 
 // ------------------------------------------------------------------ link a new part to the Item Master
 type ItemRow = S<'FdnItemMasterRow'>;
@@ -256,6 +257,7 @@ export function BuildQuoteDrawer({ open, detail, onClose }: { open: boolean; det
   }
   if (!included.length) problems.push('At least one line');
   if (!draftRevision && !validity) problems.push('Valid until');
+  if (!draftRevision && validity && validity < todayIst()) problems.push("Valid until (can't be in the past)");
 
   const submit = () => {
     if (problems.length) return;
@@ -308,7 +310,8 @@ export function BuildQuoteDrawer({ open, detail, onClose }: { open: boolean; det
       )}
       {!quote && (
         <>
-          <DateField label="Valid until" required value={validity} onChange={(e) => setValidity(e.target.value)} />
+          <DateField label="Valid until" required min={todayIst()} value={validity} onChange={(e) => setValidity(e.target.value)}
+            error={validity && validity < todayIst() ? "Valid until can't be in the past." : undefined} />
           <FieldRow gap={12}>
             <TextInput label="Payment terms" value={payment} onChange={(e) => setPayment(e.target.value)} placeholder="30 days from invoice" />
             <TextInput label="Delivery terms" value={delivery} onChange={(e) => setDelivery(e.target.value)} placeholder="Ex-works Bengaluru · 5 days" />

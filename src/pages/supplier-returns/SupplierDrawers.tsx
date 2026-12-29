@@ -94,14 +94,20 @@ export function PackDrawer({ open, onClose, line, itemCode }: { open: boolean; o
   const [part, setPart] = useState('');
   const [serial, setSerial] = useState('');
   const [qty, setQty] = useState('');
-  // Mandatory (API + DB): part number + quantity packed.
+  // Mandatory upfront (29 Dec 2026): the packing photo is part of the pack (handover refuses a line without one), unless the line
+  // already has one.
+  const hasPhoto = (line?.packing_photos.length ?? 0) > 0;
+  const photo = useEvidence();
+  // Mandatory (API + DB): part number + quantity packed (+ the packing photo, above).
   const req = useRequired({
     part: { label: 'Part number', value: part },
     qty: { label: 'Quantity packed', value: parseQty(qty), message: 'Enter a quantity > 0' },
+    photo: { label: 'Packing photo', value: photo.uri, when: !hasPhoto, message: photo.busy ? 'Wait for the upload to finish' : 'Add a photo of the packed box' },
   });
-  const m = useSrMutation(() => srApi.pack(line!.id, { part_number: part.trim(), qty: parseQty(qty)!, ...(serial.trim() ? { serial: serial.trim() } : {}) }));
-  useOnOpen(open, () => { setPart(''); setSerial(''); setQty(''); req.reset(); m.reset(); });
-  const ok = req.ok;
+  const m = useSrMutation(() => srApi.pack(line!.id, { part_number: part.trim(), qty: parseQty(qty)!, ...(serial.trim() ? { serial: serial.trim() } : {}),
+    ...(photo.uri ? { packing_photo_uri: photo.uri, packing_photo_name: photo.ev?.name } : {}) }));
+  useOnOpen(open, () => { setPart(''); setSerial(''); setQty(''); photo.clear(); req.reset(); m.reset(); });
+  const ok = req.ok && !photo.busy;
   return (
     <Drawer open={open} onClose={onClose} busy={m.isPending} title="Pack check" subtitle={`Scan / type what is in the box · line qty ${formatQty(line?.qty)}`}
       onSubmit={() => { if (ok) m.mutate(undefined, { onSuccess: onClose }); else req.showAll(); }} missing={req.missing}
@@ -110,6 +116,7 @@ export function PackDrawer({ open, onClose, line, itemCode }: { open: boolean; o
       <TextInput label="Part number" mono value={part} onChange={(e) => setPart(e.target.value)} {...req.bind('part')} />
       <TextInput label="Serial(s) (when serialised)" value={serial} onChange={(e) => setSerial(e.target.value)} />
       <TextInput label="Quantity packed" mono inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} {...req.bind('qty')} />
+      {!hasPhoto && <EvidenceUpload label="Packing photo" required prompt="Photo of the packed box (needed for the handover)" evidence={photo} error={req.error('photo')} />}
       <FormErrors error={m.error} />
     </Drawer>
   );
