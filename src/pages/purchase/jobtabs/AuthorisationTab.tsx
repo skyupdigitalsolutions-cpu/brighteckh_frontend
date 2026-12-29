@@ -22,12 +22,19 @@
 // Mandatory (same as CustomerAuthorityDto + the br05_customer_orders CHECKs): PO / Job Order need the reference; Email needs
 // the sender AND the received-at time (the DB refuses an email authority without it — the field used to say "Optional").
 // Allocation needs an amount above 0. Buttons stay disabled until filled (src/ui/forms/required.tsx).
+// Stale recheck (30 Dec 2026, JOB-BLR-001000): a reservation is capped at what the RELEASE's recheck saw (br05_guard_material_reservation)
+// and a release is unique per authorisation (br05_job_releases UNIQUE(job_authorisation_id)), so stock that arrives after the release
+// (e.g. its GRN posts) can only be reserved after authorise again -> fresh recheck -> release. When the server's Next step says
+// RESERVE_PARTS is blocked for that reason, the panel shows it + "Recheck stock now" (same verified customer order; each call goes
+// through its normal API guard), then the usual Reserve button. Recheck / release only count when they belong to the CURRENT
+// authorisation, so a half-done refresh resumes at the right step.
 import { useState, type ReactNode } from 'react';
 import { IconCheck, IconFilePlus, IconReceipt, IconRefresh, IconSend, IconShieldCheck, IconStack2 } from '@tabler/icons-react';
 import { useMe } from '../../../auth/AuthProvider';
 import { can } from '../../../auth/access';
 import { useJobWorkspace } from '../job/JobWorkspace';
 import { useEmployeesByIds, useItemBridgeByIds, useQuotes } from '../api';
+import { useStepBlocker } from '../../../api/nextStep';
 import { Badge } from '../../../ui/desktop/Badge';
 import { Button, ButtonLink } from '../../../ui/desktop/Button';
 import { Drawer } from '../../../ui/desktop/Drawer';
@@ -67,6 +74,8 @@ export function AuthorisationTab() {
   const relQ = useJobReleases(job.id, isPurchase);
   const resQ = useJobReservations(job.id, isPurchase);
   const quotesQ = useQuotes(job.id);
+  // the server's own pre-flight for the reserve step (job-next-step.ts: stale release / stock arrived after the recheck)
+  const reserveBlocker = useStepBlocker('JOB', isPurchase ? job.id : null, 'RESERVE_PARTS');
 
   if (!isPurchase) {
     return <StateCard><EmptyState icon={IconShieldCheck} title="Authorisation is handled by Purchase" body="Customer authority, authorisation, release and reservations are Purchase-only records." /></StateCard>;
@@ -86,8 +95,9 @@ export function AuthorisationTab() {
   const verifiedAlloc = allocQ.data!.find((a) => a.allocation_status === 'VERIFIED');
   const latestAlloc = allocQ.data![0];
   const currentAuth = jaQ.data!.find((a) => a.is_current && a.authorisation_status === 'AUTHORISED');
-  const recheck = recheckQ.data!.find((r) => r.is_current) ?? recheckQ.data![0];
-  const release = relQ.data!.find((r) => r.release_status === 'RELEASED');
+  // only records of the CURRENT authorisation count (a re-authorisation starts recheck -> release again)
+  const recheck = currentAuth ? recheckQ.data!.find((r) => r.is_current && r.job_authorisation_id === currentAuth.id) : undefined;
+  const release = currentAuth ? relQ.data!.find((r) => r.release_status === 'RELEASED' && r.job_authorisation_id === currentAuth.id) : undefined;
   const committed = resQ.data!.filter((r) => r.reservation_status === 'COMMITTED');
   const reservable = (recheck?.lines ?? []).filter((l) => num(l.available_store_quantity) > 0);
   const unreserved = reservable.filter((l) => !committed.some((r) => r.stock_recheck_line_id === l.id));
@@ -169,7 +179,14 @@ export function AuthorisationTab() {
         {cur !== 2 && cur !== 3 && currentAuth && invoiceBlockerOf(allocQ.data!.find((a) => a.id === currentAuth.order_job_allocation_id)) && (
           <InvoiceTermsAlert reason={invoiceBlockerOf(allocQ.data!.find((a) => a.id === currentAuth.order_job_allocation_id))!} />
         )}
-        {(cur === 4 || cur === 5) && <RecheckPanel recheck={recheck} released={!!release} committedLineIds={committed.map((r) => r.stock_recheck_line_id)} />}
+        {(cur === 4 || cur === 5) && (
+          <RecheckPanel
+            recheck={recheck}
+            released={!!release}
+            committedLineIds={committed.map((r) => r.stock_recheck_line_id)}
+            refresh={release && reserveBlocker && currentAuth ? { reason: reserveBlocker.reason, allocationId: currentAuth.order_job_allocation_id } : null}
+          />
+        )}
         {cur === -1 && (
           <Panel title="Authorised, released and reserved">
             <InlineAlert tone="success" title="Ready for repair">Stock is reserved for this job. Material is issued to the engineer from the Material tab when repair starts.</InlineAlert>
@@ -440,10 +457,15 @@ function AuthorisePanel({ allocationId, amount, revLabel, invoiceBlocker = null 
 }
 
 // ------------------------------------------------------------------ steps 5–6: recheck, release, reserve (drawn main state)
-function RecheckPanel({ recheck, released, committedLineIds }: { recheck: StockRecheck | undefined; released: boolean; committedLineIds: string[] }) {
+function RecheckPanel({ recheck, released, committedLineIds, refresh }: {
+  recheck: StockRecheck | undefined; released: boolean; committedLineIds: string[];
+  /** set when the server blocks RESERVE_PARTS because stock arrived after this recheck (or it was rechecked after the release) */
+  refresh: { reason: string; allocationId: string } | null;
+}) {
   const { job } = useJobWorkspace();
   const toast = useToast();
   const mrQ = useJobMaterialRequests(job.id);
+  const doAuthorise = useAuthoriseJob(job.id);
   const doRecheck = useStockRecheck(job.id);
   const doRelease = useReleaseJob(job.id);
   const doReserve = useReserveMaterial(job.id);
@@ -452,7 +474,17 @@ function RecheckPanel({ recheck, released, committedLineIds }: { recheck: StockR
   const itemsQ = useItemBridgeByIds(recheck?.lines.map((l) => l.item_bridge_id) ?? []);
   const toReserve = (recheck?.lines ?? []).filter((l) => num(l.available_store_quantity) > 0 && !committedLineIds.includes(l.id));
   const short = (recheck?.lines ?? []).filter((l) => num(l.available_store_quantity) < num(l.required_quantity));
-  const busy = doRecheck.isPending || doRelease.isPending || doReserve.isPending;
+  const busy = doAuthorise.isPending || doRecheck.isPending || doRelease.isPending || doReserve.isPending;
+
+  // authorise again on the same verified order -> fresh recheck of live stock -> release from it; the Reserve button then offers it
+  const recheckNow = async () => {
+    if (!refresh || !mr) return;
+    await doAuthorise.mutateAsync(refresh.allocationId);
+    const rc = await doRecheck.mutateAsync(mr.id);
+    await doRelease.mutateAsync('Released again from a fresh stock recheck: stock arrived after the previous recheck.');
+    const now = rc.lines.filter((l) => num(l.available_store_quantity) > 0).length;
+    toast({ tone: 'success', title: 'Stock rechecked', body: now ? `${now} ${now === 1 ? 'line is' : 'lines are'} in store now: reserve ${now === 1 ? 'it' : 'them'} below.` : 'The fresh recheck found nothing in store yet.' });
+  };
 
   const reserveAll = async () => {
     for (const l of toReserve) {
@@ -482,7 +514,13 @@ function RecheckPanel({ recheck, released, committedLineIds }: { recheck: StockR
       right={!released && <Button kind="secondary" icon={<Ic icon={IconRefresh} size={18} />} busy={doRecheck.isPending} disabled={!mr || busy} onClick={() => mr && doRecheck.mutate(mr.id)}>Recheck again</Button>}
     >
       <RecheckTable recheck={recheck} committedLineIds={committedLineIds} />
-      {short.map((l) => {
+      {refresh && (
+        <InlineAlert tone="progress" title="Stock arrived after this recheck">
+          {refresh.reason} Recheck stock now authorises the job again on the same customer order, takes a fresh recheck of live stock
+          and releases the job from it; then reserve the parts.
+        </InlineAlert>
+      )}
+      {!refresh && short.map((l) => {
         const it = itemsQ.data?.[l.item_bridge_id];
         return (
           <InlineAlert key={l.id} tone="blocked" title={`Insufficient stock for ${it?.item_code ?? 'this item'}`}>
@@ -492,8 +530,13 @@ function RecheckPanel({ recheck, released, committedLineIds }: { recheck: StockR
       })}
       {!released && <CompactField label="Release note" helper="Optional" value={note} onChange={(e) => setNote(e.target.value)} disabled={busy} />}
       <div className="min-h-px w-px flex-1" />
-      <FormErrors error={doRelease.error ?? doReserve.error ?? doRecheck.error} title="That didn't go through" />
+      <FormErrors error={doAuthorise.error ?? doRelease.error ?? doReserve.error ?? doRecheck.error} title="That didn't go through" />
       <div className="flex w-full items-start justify-end gap-[10px]">
+        {refresh && (
+          <Button kind="primary" icon={<Ic icon={IconRefresh} size={18} />} busy={busy} disabled={busy || !mr} onClick={() => { void recheckNow().catch(() => undefined); }}>
+            Recheck stock now
+          </Button>
+        )}
         {!released && <Button kind="secondary" icon={<Ic icon={IconSend} size={18} />} busy={doRelease.isPending && !doReserve.isPending} disabled={busy} onClick={() => { void release(false).catch(() => undefined); }}>Release job</Button>}
         {toReserve.length > 0 && (
           <Button kind="primary" icon={<Ic icon={IconStack2} size={18} />} busy={doReserve.isPending} disabled={busy} onClick={() => { void release(true).catch(() => undefined); }}>
