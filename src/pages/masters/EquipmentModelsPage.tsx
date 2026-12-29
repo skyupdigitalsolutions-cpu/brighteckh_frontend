@@ -1,5 +1,6 @@
 // Equipment models (the shared `assemblies` table a JIN picks: BR-01B Assembly Master as used by BR-02; backend migration 036).
-// Kit build, no Figma frame. Purchase adds a model (PENDING APPROVAL, duplicate review) and Purchase approves / rejects it
+// Kit build, no Figma frame. Purchase adds a model (duplicate review); since backend 059 (B-161, 30 Dec 2026) a Purchase-created model is
+// APPROVED at once. Approve / reject stays for any model still pending (legacy, or created by another role). Before 059 Purchase approved it
 // (item / assembly approver = PURCHASE, the same as the Item Master approve endpoint; BR-01 proposes Technical + Data Steward,
 // flagged). Management views. Data: GET /equipment-models (+ counts_by_status), POST /equipment-models(/duplicate-check),
 // POST /equipment-models/:id/approve|reject, GET /master-data/config.
@@ -74,7 +75,7 @@ export function EquipmentModelsPage() {
         )}
         {pages > 1 && <Pagination page={page} pages={pages} onChange={setPage} />}
       </PageContent>
-      {creating && <NewEquipmentDrawer onClose={() => setCreating(false)} onSaved={(m) => { setStatus('PENDING_APPROVAL'); setOpen(m); }} />}
+      {creating && <NewEquipmentDrawer onClose={() => setCreating(false)} onSaved={(m) => { setStatus(m.status); setOpen(m); }} />}
       <EquipmentDetail model={open} canDecide={canWrite} onClose={() => setOpen(null)} />
     </>
   );
@@ -146,7 +147,7 @@ export function NewEquipmentDrawer({ onClose, onSaved }: { onClose: () => void; 
     m.mutate({
       assembly_name: n, repairable: repairable === 'yes', saleable: saleable === 'yes', duplicate_review_note: note.trim(),
       ...(confirmed ? { confirm_not_duplicate: true } : {}),
-    }, { onSuccess: (r) => { toast({ tone: 'success', title: `${r.assembly_code} saved`, body: 'It now waits for approval.' }); onSaved(r); onClose(); } });
+    }, { onSuccess: (r) => { toast({ tone: 'success', title: `${r.assembly_code} saved`, body: r.status === 'APPROVED' ? 'Approved: ready to use on an inward and to invoice.' : 'It now waits for approval.' }); onSaved(r); onClose(); } });
   }
   return (
     <Drawer
@@ -156,7 +157,7 @@ export function NewEquipmentDrawer({ onClose, onSaved }: { onClose: () => void; 
       width={560}
       bodyGap={16}
       title="New equipment model"
-      subtitle="Code EQM-###### is assigned when you save · it then waits for approval by Purchase"
+      subtitle="Code EQM-###### is assigned when you save · approved straight away, ready to use"
       onSubmit={submit}
       missing={req.missing}
       footer={(

@@ -7,8 +7,7 @@
 // equipment groups reference, not /masters/assemblies). Status acceptance stays the DB's call (br02_group_assembly_guard:
 // PENDING_APPROVAL or APPROVED).
 // "+ New equipment model" (29 Dec 2026): opens the Equipment models create drawer (POST /equipment-models, PURCHASE) over this
-// form; the new model is PENDING_APPROVAL, which the group accepts, so it is selected at once (the unit can be received now;
-// invoicing its jobs still needs the model APPROVED, BR-08 D6).
+// form; a Purchase-created model is APPROVED at creation (backend 059, B-161), so it is selected at once and its jobs can be invoiced.
 import { useState } from 'react';
 import { IconPlus } from '@tabler/icons-react';
 import { Button, Drawer, Field, FormErrors, Ic, InlineAlert, LookupPicker, TextInput, useRequired } from '../../../../ui/desktop';
@@ -70,7 +69,7 @@ export function AddGroupDrawer({ open, onClose, receipt }: { open: boolean; onCl
         onChange={(id) => { setAssembly(id ?? ''); if (id !== created?.id) setCreated(null); }}
         source={assemblySource}
         {...req.bind('assembly')}
-        helper="Approved models, or ones still waiting for approval"
+        helper="Pick the model, or add a new one below (approved straight away)"
       />
       {canCreateModel && (
         <div className="-mt-[8px] flex w-full items-start">
@@ -78,8 +77,8 @@ export function AddGroupDrawer({ open, onClose, receipt }: { open: boolean; onCl
         </div>
       )}
       {created && created.id === assembly && (
-        <InlineAlert tone="progress" title={`${created.assembly_code} ${created.assembly_name} was added and selected`}>
-          You can receive the unit now. The model waits for approval in Stock › Equipment models; its jobs can be invoiced once it is approved.
+        <InlineAlert tone="success" title={`${created.assembly_code} ${created.assembly_name} was added and selected`}>
+          It is approved and ready to use: receive the unit now.
         </InlineAlert>
       )}
       <Field

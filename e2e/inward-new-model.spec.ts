@@ -1,7 +1,7 @@
 // Inward "Add equipment group" -> "+ New equipment model" inline (29 Dec 2026).
 // A unit whose model isn't in the master yet can be received without leaving the inward: the Equipment models create drawer
-// opens over Add equipment group, and the saved model (PENDING_APPROVAL, which br02_group_assembly_guard accepts) is selected
-// at once. The writes (POST /equipment-models, POST /inward-receipts/:id/equipment-groups) are intercepted, so nothing is written
+// opens over Add equipment group, and the saved model is selected at once. Since backend 059 (B-161) a Purchase-created model is
+// APPROVED at creation, so there is no "waits for approval / can't be invoiced" warning. The writes (POST /equipment-models, POST /inward-receipts/:id/equipment-groups) are intercepted, so nothing is written
 // to the shared staging data; the duplicate check (read-only) runs for real.
 import { expect, test } from '@playwright/test';
 import { openAs } from './role-smoke';
@@ -19,7 +19,7 @@ test('Add equipment group: "+ New equipment model" creates a model inline and se
 
   const name = `E2E inline model ${Date.now()}`;
   const model = {
-    id: FAKE_ID, assembly_code: 'EQM-999901', assembly_name: name, status: 'PENDING_APPROVAL', repairable: true, saleable: false,
+    id: FAKE_ID, assembly_code: 'EQM-999901', assembly_name: name, status: 'APPROVED', repairable: true, saleable: false,
     duplicate_review_note: 'Searched name: none', created_at: new Date().toISOString(),
   };
   let createBody: Record<string, unknown> | null = null;
@@ -47,11 +47,12 @@ test('Add equipment group: "+ New equipment model" creates a model inline and se
   await expectHealthy(page, errors);
   const d = page.getByRole('dialog').filter({ has: page.getByRole('heading', { name: 'Add equipment group' }) });
   await expect(d).toBeVisible();
-  await expect(d.getByText('Approved models, or ones still waiting for approval')).toBeVisible();
+  await expect(d.getByText('Pick the model, or add a new one below (approved straight away)')).toBeVisible();
   await d.getByRole('button', { name: 'New equipment model' }).click();
 
   const nm = page.getByRole('dialog').filter({ has: page.getByRole('heading', { name: 'New equipment model' }) });
   await expect(nm).toBeVisible();
+  await expect(nm.getByText(/approved straight away, ready to use/)).toBeVisible();
   await nm.getByLabel('Equipment model name').fill(name);
   await nm.getByLabel('Duplicate review note').fill('Searched name: none');
   await nm.getByRole('button', { name: 'Save model' }).click();
@@ -60,6 +61,8 @@ test('Add equipment group: "+ New equipment model" creates a model inline and se
 
   // back on Add equipment group with the new model selected + the approval note
   await expect(d.getByText(`${model.assembly_code} ${name} was added and selected`)).toBeVisible();
+  await expect(d.getByText('It is approved and ready to use: receive the unit now.')).toBeVisible();
+  await expect(d.getByText(/waits for approval|can be invoiced once/)).toHaveCount(0);
   await expect(d.getByText(name).first()).toBeVisible();
   await expect(d.getByTestId('missing-fields')).toHaveCount(0);
   await d.getByRole('button', { name: 'Add group' }).click();
