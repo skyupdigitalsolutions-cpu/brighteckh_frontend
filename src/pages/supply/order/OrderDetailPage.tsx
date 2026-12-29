@@ -44,8 +44,7 @@ import { AttachAuthorisationDrawer, CancelDraftDrawer, ChangeRequestDrawer } fro
 import { DecideChangeDrawer, PaymentTermsDrawer, ReleaseDrawer, ReserveDrawer, ShortCloseDrawer, SourcingDrawer, VerifyDrawer } from './PurchaseDrawers';
 import {
   Bar, Card, Dash, H2, H3, KVBox, LockedNote, MetaItem, MiniHead, MiniRow, Muted, OpenQuestion, OrderFacts, PipelineLine,
-  ReasonStrip, StateBadge, TId, TNum, TStrong, TText, Td, Th,
-} from './ui';
+  ReasonStrip, StateBadge, TId, TNum, TStrong, TText, Td, Th, NoHsnBadge } from './ui';
 
 type Banner = { tone: 'success' | 'progress'; title: string; body: string } | null;
 type DrawerState =
@@ -201,7 +200,7 @@ function DraftLayout({ order, role, items, customer, quote, open }: {
           </MiniHead>
           {order.lines.map((l) => (
             <MiniRow key={l.sales_order_line_id ?? l.line_no} size="draft">
-              <Td grow><TStrong>{lineLabel(l, items)}</TStrong></Td>
+              <Td grow><span className="flex min-w-px items-center gap-[8px]"><TStrong>{lineLabel(l, items)}</TStrong><NoHsnBadge line={l} /></span></Td>
               <Td w={DCOL.qty} right><TNum>{formatQty(l.accepted_qty, l.uom)}</TNum></Td>
               <Td w={DCOL.price} right><TNum strong>{formatPaise(l.unit_price_paise)}</TNum></Td>
               <Td w={DCOL.total} right><TNum strong>{formatPaise(lineTotalOf(l))}</TNum></Td>

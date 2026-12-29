@@ -10,6 +10,7 @@ import { Ic, cx } from '../../../ui/desktop';
 import type { QuoteRevision } from '../api';
 import { ConditionBadge, MiniHead, MiniRow, type Col } from './local';
 import { cellText, itemLabel, useItems } from './data';
+import { NoHsnBadge } from '../order/ui';
 
 type Line = QuoteRevision['lines'][number];
 const money = (v: string | null | undefined) => (v == null ? '—' : formatPaise(v));
@@ -66,6 +67,7 @@ export function BuilderLinesTable({ lines, locked }: { lines: Line[]; locked: bo
                 <p className={cx('whitespace-nowrap text-[12px] leading-[16px]', zero ? 'text-st-blocked-fg' : 'text-fg-2')}>
                   {formatQty(l.ledger_allocatable_qty, l.uom)} allocatable · indicative
                 </p>
+                <NoHsnBadge line={l} />
               </div>,
               <ConditionBadge value={l.product_condition} />,
               <span className={cellText.num}>{formatQty(l.qty, l.uom)}</span>,

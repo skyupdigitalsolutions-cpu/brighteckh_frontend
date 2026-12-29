@@ -360,3 +360,66 @@ test.describe('Next step card (returns + warranty)', () => {
     expect(box!.x + box!.width).toBeLessThanOrEqual(390 + 1);
   });
 });
+
+// ------------------------------------------------------------------ missing HSN raised early (not at the invoice screen)
+const HSN_ROW = (over: Record<string, unknown>) => ({
+  id: '00000000-0000-4000-8000-0000000000a1', item_code: '020202000901', standard_name: 'Capacitor 470uF 63V', short_description: null,
+  record_type: 'COMPONENT', base_uom: 'NOS', status: 'APPROVED', hsn_tax: null, hsn_valid: false, updated_at: '2026-12-29T10:00:00Z',
+  open_sales: 2, hsn_needed: true, ...over,
+});
+
+test.describe('Missing HSN code (raised early)', () => {
+  test('Finance HSN screen opens on "Needed for open sales": items an open sale needs, with how many sales wait on each', async ({ page }) => {
+    const asked: string[] = [];
+    await page.route('**/api/masters/items-hsn**', (r) => {
+      asked.push(r.request().url());
+      return r.fulfill({ json: { rows: [HSN_ROW({})], total: 1, page: 1, page_size: 25, live_items_missing_hsn: 45, open_sales_missing_hsn: 1 } });
+    });
+    const errors = await openAs(page, 'FINANCE', '/f/masters');
+    await expectHealthy(page, errors);
+    await expect(page.getByText('1 item on an open sale has no HSN code')).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Needed for open sales · 1' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByText('Missing · on 2 open sales')).toBeVisible();
+    expect(asked.some((u) => u.includes('needed_for_sales=true'))).toBe(true);
+  });
+
+  test('deep link from the Next step (?search=<item code>) opens that item across every item', async ({ page }) => {
+    const asked: string[] = [];
+    await page.route('**/api/masters/items-hsn**', (r) => {
+      asked.push(r.request().url());
+      return r.fulfill({ json: { rows: [HSN_ROW({ open_sales: 1 })], total: 1, page: 1, page_size: 25, live_items_missing_hsn: 45, open_sales_missing_hsn: 1 } });
+    });
+    const errors = await openAs(page, 'FINANCE', '/f/masters?search=020202000901');
+    await expectHealthy(page, errors);
+    await expect(page.getByPlaceholder('Search item code, name or HSN')).toHaveValue('020202000901');
+    await expect(page.getByRole('tab', { name: 'All items' })).toHaveAttribute('aria-selected', 'true');
+    await expect.poll(() => asked.some((u) => u.includes('search=020202000901') && !u.includes('needed_for_sales'))).toBe(true);
+  });
+
+  test('sales order: a line whose item has no HSN code is flagged on the order itself', async ({ page }) => {
+    const o = await liveOrder(page, 'VERIFIED,PART_DELIVERED,DELIVERED');
+    test.skip(!o, 'needs a live sales order');
+    await page.route(`**/api/sales-orders/${o!.id}`, async (r) => {
+      const res = await r.fetch();
+      const body = await res.json() as { lines: Record<string, unknown>[] };
+      body.lines = body.lines.map((l, i) => ({ ...l, item_hsn_missing: i === 0 }));
+      return r.fulfill({ response: res, json: body });
+    });
+    const errors = await openAs(page, 'PURCHASE', `/p/supply/orders/${o!.id}`);
+    await expectHealthy(page, errors);
+    await expect(page.getByTestId('no-hsn')).toHaveCount(1);
+    await expect(page.getByTestId('no-hsn')).toContainText('No HSN code');
+  });
+
+  test('Item Master list: an item with no HSN code carries a "No HSN" flag', async ({ page }) => {
+    await page.route('**/api/stock/items?**', async (r) => {
+      const res = await r.fetch();
+      const body = await res.json() as { rows: Record<string, unknown>[] };
+      body.rows = body.rows.map((x, i) => ({ ...x, hsn_valid: i !== 0, hsn_tax: i === 0 ? null : '8532' }));
+      return r.fulfill({ response: res, json: body });
+    });
+    const errors = await openAs(page, 'PURCHASE', '/p/stock/items');
+    await expectHealthy(page, errors);
+    await expect(page.getByTestId('no-hsn').first()).toContainText('No HSN');
+  });
+});

@@ -62,6 +62,10 @@ export type EquipmentModel = {
 export type HsnRow = {
   id: string; item_code: string; standard_name: string; short_description: string | null; record_type: string; base_uom: string;
   status: string; hsn_tax: string | null; hsn_valid: boolean; updated_at: string;
+  /** open product sales (live order line still to invoice, or open quote) of the caller's company that use the item */
+  open_sales: number;
+  /** on an open sale AND no usable HSN: the product invoice will refuse it (the Finance task) */
+  hsn_needed: boolean;
 };
 export type DictRow = { kind: string; cc: string; ss: string; tt: string; label: string };
 
@@ -127,7 +131,7 @@ export const useEquipmentModels = (p: Record<string, unknown>) =>
 export const useHsnItems = (p: Record<string, unknown>) =>
   useQuery({
     queryKey: mk.hsn(p), placeholderData: keepPreviousData,
-    queryFn: () => get<Page<HsnRow> & { live_items_missing_hsn: number }>('/masters/items-hsn', p),
+    queryFn: () => get<Page<HsnRow> & { live_items_missing_hsn: number; open_sales_missing_hsn: number }>('/masters/items-hsn', p),
   });
 export const useCodeDictionary = (kind: 'ITEM' | 'ASSEMBLY') =>
   useQuery({ queryKey: mk.dict(kind), queryFn: () => get<DictRow[]>('/masters/code-dictionary', { kind }), staleTime: 300_000 });

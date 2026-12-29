@@ -188,3 +188,6 @@ export const CHANGE_KIND_HELP: Partial<Record<ChangeKind, string>> = {
   CANCELLATION: 'Only an APPROVED cancellation changes the order (line / order cancelled if nothing is shipped, invoiced, reserved or on a PO).',
   SUBSTITUTION: 'Attach the engineer / technical suitability evidence and the customer evidence: Purchase can only approve a substitution that has both (11B-09).',
 };
+
+/** `item_hsn_missing` (GET /sales-orders/:id, /sales-quotes/:id lines): a product invoice would refuse the item (no HSN code). */
+export const itemHsnMissing = (l: object) => (l as { item_hsn_missing?: boolean | null }).item_hsn_missing === true;

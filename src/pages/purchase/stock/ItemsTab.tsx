@@ -140,7 +140,17 @@ function ItemRowView({ r, onOpen }: { r: ItemRow; onOpen: () => void }) {
   return (
     <TR onClick={onOpen} selected={menuOpen} className="gap-[12px]">
       <TD w={COLS.code} kind="id">{r.item_code}</TD>
-      <TD grow kind="strong">{r.standard_name}</TD>
+      <TD grow kind="custom">
+        <span className="flex min-w-px items-center gap-[8px]">
+          <span className="truncate text-[14px] font-medium leading-[20px] text-fg">{r.standard_name}</span>
+          {/* a product invoice refuses an item with no HSN code (GET /stock/items hsn_valid); Finance / Purchase set it in HSN codes */}
+          {(r as { hsn_valid?: boolean }).hsn_valid === false && (
+            <span title="No HSN code: a product invoice cannot be issued for this item until one is added (Stock › HSN codes)." data-testid="no-hsn">
+              <Badge tone="progress" label="No HSN" />
+            </span>
+          )}
+        </span>
+      </TD>
       <TD w={COLS.type} kind="text">{enumLabel(r.record_type)}</TD>
       <TD w={COLS.uom} kind="text">{r.base_uom}</TD>
       <TD w={COLS.flag} kind="text">{enumLabel(r.stock_flag)}</TD>

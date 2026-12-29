@@ -23,7 +23,7 @@ import { enumLabel, formatQty } from '../../../lib/format';
 import type { Tone } from '../../../lib/tones';
 import { Badge, Ic, RequiredLabel, cx } from '../../../ui/desktop';
 import type { OrderLine } from '../api';
-import { num } from './data';
+import { itemHsnMissing, num } from './data';
 import type { useEvidence } from './evidence';
 
 // ------------------------------------------------------------------ cards + headings
@@ -282,6 +282,16 @@ export function MetaItem({ label, children }: { label: string; children: ReactNo
 /** Derived (non-enum) state badge — e.g. NOT RECORDED, PASS / FAIL. */
 export const StateBadge = ({ tone, label }: { tone: Tone; label: string }) => <Badge tone={tone} label={label} />;
 
+/** Flag on a line whose item has no HSN code, raised long before the invoice step (Finance sets it in Masters › HSN codes). */
+export function NoHsnBadge({ line }: { line: object }) {
+  if (!itemHsnMissing(line)) return null;
+  return (
+    <span title="A product invoice cannot be issued for this item until Finance adds its HSN code (Masters › HSN codes)." data-testid="no-hsn">
+      <Badge tone="blocked" label="No HSN code" />
+    </span>
+  );
+}
+
 // ------------------------------------------------------------------ quantity pipeline (244:52036)
 const SEG = { pending: '#F5A300', reserved: '#5B8DFF', sourcing: '#7B6FD6', shipped: '#2BA597', delivered: '#1F9D5C' } as const;
 
@@ -303,6 +313,7 @@ export function PipelineLine({ line, label, price, total, action }: { line: Orde
     <div className="flex w-full flex-col items-start gap-[8px] overflow-clip rounded-[16px] bg-subtle px-[16px] py-[12px]">
       <div className="flex w-full items-center gap-[12px] text-[14px] leading-[20px]">
         <p className="min-w-px flex-1 font-medium text-fg">{label}</p>
+        <NoHsnBadge line={line} />
         <p className="shrink-0 whitespace-nowrap font-mono text-fg-2">{formatQty(line.accepted_qty, uom)} × {price}</p>
         <p className="shrink-0 whitespace-nowrap font-mono font-semibold text-fg">{total}</p>
         {action}
