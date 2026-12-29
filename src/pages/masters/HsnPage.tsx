@@ -15,6 +15,7 @@ import { useDebouncedValue } from '../../lib/useDebouncedValue';
 import { MastersHeader, MastersTabs } from './chrome';
 import { StatusStrip } from './parts';
 import { HSN_RE, mdApi, useHsnItems, useMasterConfig, useMdMutation, type HsnRow } from './api';
+import { useSortControl } from '../../ui/desktop/listSort';
 
 const PAGE_SIZE = 25;
 const GAP = 12;
@@ -36,8 +37,10 @@ export function HsnPage() {
     else if (asked && VIEWS.includes(asked)) { setView(asked); setPage(1); }
   }, [initialSearch, asked]);
   const search = useDebouncedValue(text.trim());
+  // list sort (server-side, remembered per user): no priority on these rows
+  const sortC = useSortControl('masters.hsn', { onChange: () => setPage(1) });
   const q = useHsnItems({
-    page, page_size: PAGE_SIZE, ...(view === 'MISSING' ? { missing_hsn: true } : view === 'NEEDED' ? { needed_for_sales: true } : {}),
+    page, page_size: PAGE_SIZE, sort: sortC.sort, ...(view === 'MISSING' ? { missing_hsn: true } : view === 'NEEDED' ? { needed_for_sales: true } : {}),
     ...(search ? { search } : {}),
   });
   const pages = q.data ? Math.max(1, Math.ceil(q.data.total / PAGE_SIZE)) : 1;
@@ -71,6 +74,7 @@ export function HsnPage() {
           />
           <ToolbarSpacer />
           <SearchField value={text} onChange={(v) => { setText(v); setPage(1); }} placeholder="Search item code, name or HSN" />
+          {sortC.control}
         </ToolbarCard>
         {q.isError ? (
           <StateCard><ErrorState title="Couldn't load items" body={errorBody(q.error)} onRetry={() => q.refetch()} retrying={q.isFetching} /></StateCard>

@@ -18,6 +18,7 @@ import { Link as TRLink, useSearchParams } from 'react-router-dom';
 import { IconPackage, IconSearch } from '@tabler/icons-react';
 import { formatDayTime, formatPaise } from '../../../lib/format';
 import { useDebouncedValue } from '../../../lib/useDebouncedValue';
+import { useSortControl } from '../../../ui/desktop/listSort';
 import {
   EmptyState, ErrorState, GlassCard, PageContent, PageHeader, Pagination, SearchField, SkeletonRows, StatusPill, ToolbarSpacer, cx, errorBody,
 } from '../../../ui/desktop';
@@ -39,8 +40,9 @@ export function OrdersListPage({ role }: { role: Role }) {
   const [text, setText] = useState('');
   const search = useDebouncedValue(text.trim());
   const [page, setPage] = useState(1);
+  const sortC = useSortControl('supply.orders', { onChange: () => setPage(1) });
 
-  const q = useOrders({ status: status ? [status] : undefined, search: search || undefined, page, page_size: PAGE_SIZE });
+  const q = useOrders({ status: status ? [status] : undefined, search: search || undefined, page, page_size: PAGE_SIZE, sort: sortC.sort });
   const data = q.data;
   const rows = data?.rows ?? [];
   const total = data?.total ?? 0;
@@ -103,6 +105,7 @@ export function OrdersListPage({ role }: { role: Role }) {
             {data && total > 0 && <p className="whitespace-nowrap text-[14px] leading-[20px] text-fg-2">{search ? `${total} result${total === 1 ? '' : 's'}` : `${total} order${total === 1 ? '' : 's'}`}</p>}
             <ToolbarSpacer />
             <SearchField value={text} onChange={(v) => { setText(v); setPage(1); }} placeholder="Search order / customer" label="Search sales orders" className="!bg-subtle" />
+            {sortC.control}
           </div>
           {card}
         </div>
@@ -126,6 +129,7 @@ export function OrdersListPage({ role }: { role: Role }) {
           {data && <p className="shrink-0 whitespace-nowrap text-[14px] leading-[20px] text-fg-2">{total}</p>}
           <ToolbarSpacer />
           <SearchField value={text} onChange={(v) => { setText(v); setPage(1); }} placeholder="Search order / customer" label="Search sales orders" width={260} className="!bg-subtle" />
+          {sortC.control}
         </div>
         {card}
       </PageContent>

@@ -7,6 +7,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { useState } from 'react';
 import { http } from '../../../api/http';
 import type { LookupSource } from '../../../ui/desktop';
+import type { ListSort } from '../../../ui/desktop/SortMenu';
 import type { Page, Supplier } from '../../masters/api';
 
 const get = <T,>(url: string, params?: object) => http.get<T>(url, { params }).then((r) => r.data);
@@ -140,7 +141,7 @@ const xk = {
   all: ['external-engineers'] as const,
   list: (p: object) => ['external-engineers', 'list', p] as const,
 };
-export const useExternalEngineers = (p: { active?: boolean; search?: string; page?: number; page_size?: number }, enabled = true) =>
+export const useExternalEngineers = (p: { active?: boolean; search?: string; page?: number; page_size?: number; sort?: ListSort }, enabled = true) =>
   useQuery({ queryKey: xk.list(p), queryFn: () => get<Page<ExternalEngineer>>('/external-engineers', p), placeholderData: keepPreviousData, enabled });
 
 export function useExternalEngineerSave() {

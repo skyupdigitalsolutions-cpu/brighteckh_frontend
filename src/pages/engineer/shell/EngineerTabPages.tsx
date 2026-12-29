@@ -10,12 +10,15 @@ import { Identity } from '../../../layout/UserMenu';
 import { toggleTheme, useTheme } from '../../../lib/theme';
 import { MobilePage } from '../../../ui/mobile';
 import { Button } from '../../../ui/primitives';
+import { useSortControl } from '../../../ui/desktop/listSort';
 
 export function EngineerAlertsPage() {
   const unread = useUnreadCount().data?.unread ?? 0;
+  const sortC = useSortControl('engineer.alerts');
   return (
     <MobilePage title="Alerts">
-      <NotificationPanel unread={unread} onClose={() => undefined} asPage />
+      <div className="flex w-full items-center justify-end">{sortC.control}</div>
+      <NotificationPanel unread={unread} onClose={() => undefined} asPage sort={sortC.sort} />
     </MobilePage>
   );
 }

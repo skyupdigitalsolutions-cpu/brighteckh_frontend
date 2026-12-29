@@ -8,6 +8,7 @@
 // quote_status never moves past SENT through any API, so every Sales badge reads `sales_stage`, not quote_status.
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { http } from '../../api/http';
+import type { ListSort } from '../../ui/desktop/SortMenu';
 import type { components } from '../../api/schema';
 import type { Tone } from '../../lib/tones';
 import { fmtIso } from '../../lib/format';
@@ -34,6 +35,8 @@ export type SalesQuotesParams = {
   page?: number;
   /** Max 100. */
   page_size?: number;
+  /** Server-side order (ORDER BY before paging). Default newest first. */
+  sort?: ListSort;
 };
 
 // ------------------------------------------------------------------ fetch
@@ -56,7 +59,7 @@ export const salesApi = {
 export const SALES_QUOTES_KEY = ['sales', 'quotes'] as const;
 export const sk = {
   quotes: (p: SalesQuotesParams) => [...SALES_QUOTES_KEY, 'list', qs(p)] as const,
-  responseFeed: (search: string) => [...SALES_QUOTES_KEY, 'response-feed', search] as const,
+  responseFeed: (search: string, sort?: ListSort) => [...SALES_QUOTES_KEY, 'response-feed', search, sort ?? 'default'] as const,
 };
 
 export const useSalesQuotes = (p: SalesQuotesParams, enabled = true) =>
@@ -67,28 +70,25 @@ export const SENT_STAGES: SalesStage[] = ['AWAITING', 'IN_DISCUSSION', 'ACCEPTED
 
 /**
  * Responses page source. There is NO responses-feed endpoint, so this pages through GET /sales/quotes (sent stages,
- * 100 per page, at most FEED_MAX_PAGES pages), keeps rows that carry a `latest_response` and sorts them newest response
- * first. One row per quote = the latest response on its latest revision only.
+ * 100 per page, at most FEED_MAX_PAGES pages) in the server's `sort` order and keeps rows that carry a `latest_response`
+ * (never re-sorted on the client). One row per quote = the latest response on its latest revision only.
  */
 export const FEED_MAX_PAGES = 10;
 export type ResponseFeed = { rows: (SalesQuoteRow & { latest_response: SalesLatestResponse })[]; scanned: number; total: number; truncated: boolean };
-export function useSalesResponseFeed(search: string) {
+export function useSalesResponseFeed(search: string, sort?: ListSort) {
   return useQuery({
-    queryKey: sk.responseFeed(search),
+    queryKey: sk.responseFeed(search, sort),
     placeholderData: keepPreviousData,
     queryFn: async (): Promise<ResponseFeed> => {
       const all: SalesQuoteRow[] = [];
       let total = 0;
       for (let page = 1; page <= FEED_MAX_PAGES; page++) {
-        const r = await salesApi.quotes({ stage: SENT_STAGES, page, page_size: 100, ...(search ? { search } : {}) });
+        const r = await salesApi.quotes({ stage: SENT_STAGES, page, page_size: 100, sort, ...(search ? { search } : {}) });
         total = r.total;
         all.push(...r.rows);
         if (all.length >= r.total || r.rows.length === 0) break;
       }
-      const rows = all
-        .filter((q): q is SalesQuoteRow & { latest_response: SalesLatestResponse } => q.latest_response != null)
-        .sort((a, b) => b.latest_response.responded_at.localeCompare(a.latest_response.responded_at)
-          || a.quote_number.localeCompare(b.quote_number));
+      const rows = all.filter((q): q is SalesQuoteRow & { latest_response: SalesLatestResponse } => q.latest_response != null);
       return { rows, scanned: all.length, total, truncated: all.length < total };
     },
   });

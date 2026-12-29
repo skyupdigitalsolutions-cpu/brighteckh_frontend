@@ -12,6 +12,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { http } from '../../../api/http';
 import type { S } from '../../../api/types';
 import { pk } from '../api';
+import type { ListSort } from '../../../ui/desktop/SortMenu';
 
 const get = <T,>(url: string, params?: Record<string, unknown>) => http.get<T>(url, { params }).then((r) => r.data);
 const post = <T,>(url: string, body?: unknown) => http.post<T>(url, body ?? {}).then((r) => r.data);
@@ -39,6 +40,8 @@ export type PoListParams = {
   supplier_id?: string;
   /** PO number, supplier, job number, sales order number, ack supplier reference, shipment AWB / LR. */
   search?: string;
+  /** Server-side order (default updated_desc). */
+  sort?: ListSort;
 };
 
 /** Drops empty params; arrays → comma-separated. */

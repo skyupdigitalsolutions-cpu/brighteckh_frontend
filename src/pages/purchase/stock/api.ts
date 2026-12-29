@@ -12,6 +12,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { http } from '../../../api/http';
 import type { S } from '../../../api/types';
+import type { ListSort } from '../../../ui/desktop/SortMenu';
 
 const get = <T,>(url: string, params?: Record<string, unknown>) => http.get<T>(url, { params }).then((r) => r.data);
 
@@ -37,10 +38,10 @@ type Csv<T extends string> = T | T[];
 export type JournalParams = {
   page?: number; page_size?: number; search?: string;
   movement_type?: Csv<MovementType>; reference_kind?: Csv<string>; reference_id?: string; item_id?: string;
-  location_role?: Csv<LocationRole>; from?: string; to?: string;
+  location_role?: Csv<LocationRole>; from?: string; to?: string; sort?: ListSort;
 };
-export type ItemsParams = { page?: number; page_size?: number; search?: string; status?: Csv<MasterStatus>; record_type?: Csv<RecordType>; stock_flag?: Csv<string> };
-export type AssembliesParams = { page?: number; page_size?: number; search?: string; status?: Csv<MasterStatus> };
+export type ItemsParams = { page?: number; page_size?: number; search?: string; status?: Csv<MasterStatus>; record_type?: Csv<RecordType>; stock_flag?: Csv<string>; sort?: ListSort };
+export type AssembliesParams = { page?: number; page_size?: number; search?: string; status?: Csv<MasterStatus>; sort?: ListSort };
 
 /** Drops empty params; arrays → comma-separated. */
 function qs(p: Record<string, unknown>): Record<string, string | number> {

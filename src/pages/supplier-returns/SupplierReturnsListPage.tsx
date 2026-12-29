@@ -6,6 +6,7 @@ import { IconPlus, IconTruckReturn } from '@tabler/icons-react';
 import type { Role } from '../../api/types';
 import { formatDayTime } from '../../lib/format';
 import { useDebouncedValue } from '../../lib/useDebouncedValue';
+import { useSortControl } from '../../ui/desktop/listSort';
 import {
   Button, EmptyState, ErrorState, FilterMenu, Ic, PageContent, PageHeader, Pagination, SearchField, SkeletonRows, StatusPill,
   TableCard, TD, TH, THead, ToolbarCard, ToolbarSpacer, TR, errorBody, type FilterOption,
@@ -28,9 +29,10 @@ export function SupplierReturnsListPage({ role }: { role: Role }) {
   const [status, setStatus] = useState<SCaseStatus | 'ALL'>('ALL');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
+  const sortC = useSortControl('returns.supplier-returns', { onChange: () => setPage(1) });
   const [register, setRegister] = useState(false);
   const term = useDebouncedValue(search.trim(), 300);
-  const q = useSupplierCases({ page, page_size: PAGE_SIZE, status: status === 'ALL' ? undefined : status, search: term || undefined });
+  const q = useSupplierCases({ page, page_size: PAGE_SIZE, status: status === 'ALL' ? undefined : status, search: term || undefined, sort: sortC.sort });
   const rows = q.data?.rows ?? [];
   const pages = q.data ? Math.max(1, Math.ceil(q.data.total / PAGE_SIZE)) : 1;
   const purchase = role === 'PURCHASE';
@@ -50,6 +52,7 @@ export function SupplierReturnsListPage({ role }: { role: Role }) {
           <SearchField value={search} onChange={(v) => { setSearch(v); setPage(1); }} placeholder="SRN, PO, GRN, supplier" />
           <ToolbarSpacer />
           <FilterMenu label="Status" value={status} options={OPTIONS} allValue="ALL" align="end" onChange={(v) => { setStatus(v); setPage(1); }} />
+          {sortC.control}
         </ToolbarCard>
         <TableCard fill>
           {q.isError ? (

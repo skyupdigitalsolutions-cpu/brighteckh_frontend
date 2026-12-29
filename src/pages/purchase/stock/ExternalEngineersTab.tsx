@@ -12,6 +12,7 @@ import {
   SkeletonRows, TD, TH, TR, TableCard, TextInput, ToolbarCard, ToolbarSpacer, errorBody, useRequired, useToast, type FilterOption,
 } from '../../../ui/desktop';
 import { subcontractorSource, useExternalEngineerSave, useExternalEngineers, type ExternalEngineer } from '../outsourcing/api';
+import { useSortControl } from '../../../ui/desktop/listSort';
 import { StockHeader, StockTabs } from './shared';
 
 const PAGE_SIZE = 25;
@@ -26,7 +27,9 @@ export function ExternalEngineersTab() {
   const search = useDebouncedValue(text.trim());
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<ExternalEngineer | 'new' | null>(null);
-  const q = useExternalEngineers({ page, page_size: PAGE_SIZE, ...(active === 'ALL' ? {} : { active: active === 'ACTIVE' }), ...(search ? { search } : {}) });
+  // list sort (server-side, remembered per user): no priority on these rows
+  const sortC = useSortControl('stock.external-engineers', { onChange: () => setPage(1) });
+  const q = useExternalEngineers({ page, page_size: PAGE_SIZE, sort: sortC.sort, ...(active === 'ALL' ? {} : { active: active === 'ACTIVE' }), ...(search ? { search } : {}) });
   const rows = q.data?.rows ?? [];
   const total = q.data?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -46,6 +49,7 @@ export function ExternalEngineersTab() {
           <ToolbarSpacer />
           <SearchField value={text} onChange={(v) => { setText(v); setPage(1); }} placeholder="Search name, code, mobile or vendor" />
           <FilterMenu label="Status" value={active} options={options} allValue="ALL" align="end" onChange={(v) => { setActive(v); setPage(1); }} />
+          {sortC.control}
         </ToolbarCard>
         <TableCard fill>
           <div role="row" className="flex w-full gap-[12px] px-[16px] py-[12px]">

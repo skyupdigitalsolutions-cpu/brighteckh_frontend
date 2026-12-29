@@ -1,7 +1,8 @@
 // E1 · My jobs (Figma 15:9 success · 15:97 loading · 15:131 empty · 15:165 error).
 // The list is GET /my-jobs (G1): every job whose CURRENT assignment is me, including ones awaiting my custody
-// acknowledgement, already sorted Critical -> Urgent -> Normal, newest first, with JIN / unit / equipment context (one
-// request, no per-job reads). Closed / cancelled jobs are dropped. The "Open a job" box still opens a pasted link or ID.
+// acknowledgement, with JIN / unit / equipment context (one request, no per-job reads). Order = the server's `sort` (Sort
+// control, default newest first; priority options because jobs have a priority), never re-sorted in the browser. Closed /
+// cancelled jobs are dropped. The "Open a job" box still opens a pasted link or ID.
 import { TaskInbox } from '../../ui/desktop/TaskInbox';
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -16,9 +17,9 @@ import { ReturnsEntryCard } from './returns/ReturnsEntryCard';
 import { useNavCounts } from '../../api/notifications';
 import { useSeenOnOpen } from '../../layout/DesktopShell';
 import { WarrantyEntryCard } from './warranty/WarrantyPages';
+import { useSortControl } from '../../ui/desktop/listSort';
 
 type MyJob = components['schemas']['MyJobRow'];
-const PRIORITY_RANK = { CRITICAL: 0, URGENT: 1, NORMAL: 2 } as const;
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 
 // Figma chips are All / Inspection / Repair / On hold. JobDetail.status has no repair value
@@ -36,14 +37,14 @@ export function MyJobsPage() {
   const [manual, setManual] = useState('');
   const [manualErr, setManualErr] = useState<string | null>(null);
 
-  const q = useQuery({ queryKey: qk.myJobs, queryFn: api.myJobs });
+  const sortC = useSortControl('engineer.my-jobs', { priority: true });
+  const q = useQuery({ queryKey: [...qk.myJobs, sortC.sort], queryFn: () => api.myJobs({ sort: sortC.sort }) });
   // P4: opening My jobs clears its "new jobs / parts to acknowledge" badge (engineer app has no top nav).
   useSeenOnOpen('/jobs', useNavCounts().data);
   const hardError = q.error;
   const loading = q.isPending;
-  const mine = (q.data ?? [])
-    .filter((j) => j.status !== 'CLOSED' && j.status !== 'CANCELLED')
-    .sort((a, b) => PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority] || b.created_at.localeCompare(a.created_at));
+  // Server order (sort param) kept as is: filtering only, no client re-sort.
+  const mine = (q.data ?? []).filter((j) => j.status !== 'CLOSED' && j.status !== 'CANCELLED');
   const shown = mine.filter(FILTERS.find((f) => f.key === filter)!.match);
 
   function openManual(e: FormEvent) {
@@ -88,7 +89,7 @@ export function MyJobsPage() {
                   );
                 })}
               </div>
-              <p className="text-sm leading-5 text-fg-2">Sorted: Critical → Urgent → Normal, then newest</p>
+              <div className="flex w-full items-center justify-end">{sortC.control}</div>
             </>
           )}
 

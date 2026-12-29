@@ -14,6 +14,7 @@ import { formatDayMonth } from '../../../lib/format';
 import {
   ButtonLink, EmptyState, ErrorState, Ic, PageContent, PageHeader, Pagination, SkeletonRows, TD, TH, THead, TR, errorBody,
 } from '../../../ui/desktop';
+import { useSortControl } from '../../../ui/desktop/listSort';
 import { useReceivablePos, type ReceivablePoRow } from '../api';
 import { PoBadge, PricesNote, StoresTableCard, SupplierRefsCell } from '../ui';
 
@@ -23,7 +24,8 @@ const PAGE_SIZE = 25;
 
 export function ReceivePage() {
   const [page, setPage] = useState(1);
-  const q = useReceivablePos({ page, page_size: PAGE_SIZE });
+  const sortC = useSortControl('stores.receivable-pos', { onChange: () => setPage(1) });
+  const q = useReceivablePos({ page, page_size: PAGE_SIZE, sort: sortC.sort });
   const rows = q.data?.rows ?? [];
   const pages = q.data ? Math.ceil(q.data.total / PAGE_SIZE) : 0;
 
@@ -31,6 +33,7 @@ export function ReceivePage() {
     <>
       <PageHeader title="Receive shipments" meta="Purchase orders shipped or arriving · create a GRN when goods reach the bay" />
       <PageContent>
+        <div className="flex w-full items-center justify-end">{sortC.control}</div>
         <StoresTableCard>
           {q.isError ? (
             <div className="flex flex-1 items-center justify-center">

@@ -7,7 +7,7 @@
 // Right: the quote pane — <SalesQuotePane> from ../quote (built by the quote agent; it owns the pane frame).
 // After a send (177:138183): success alert above the split, the sent quote leaves the rail and the next one is selected.
 //
-// Data: GET /sales/quotes?stage=TO_SEND (contract: sales-contract.md §A), oldest release first (server order).
+// Data: GET /sales/quotes?stage=TO_SEND (contract: sales-contract.md §A), in the rail's Sort order (server-side `sort`).
 // Deviations: rail amount = pre-tax (revised_pre_tax), not the Figma total incl. tax (total composition open, G-D-2);
 // badge = API sales_stage "TO SEND" (Figma "RELEASED TO SALES" is the BR-04 quote_status); "r1" shows the API
 // revision_no (0-based). Alert: "marked as sent" — POST /quotes/:id/send emails nothing and stores no recipient, so
@@ -20,6 +20,7 @@ import { formatINR } from '../../../lib/format';
 import { cx, EmptyState, ErrorState, InlineAlert, PageContent, PageHeader, StateCard, errorBody } from '../../../ui/desktop';
 import { quoteRef, SALES_QUOTES_KEY, useSalesQuotes, type SalesQuoteRow, type SalesQuotesParams } from '../api';
 import { Skel, StageBadge } from '../ui';
+import { useSortControl } from '../../../ui/desktop/listSort';
 import { SalesQuotePane } from '../quote';
 
 const RAIL: SalesQuotesParams = { stage: ['TO_SEND'], page_size: 100 };
@@ -28,14 +29,15 @@ export function ToSendPage() {
   const qc = useQueryClient();
   const [params, setParams] = useSearchParams();
   const selected = params.get('q');
-  const railQ = useSalesQuotes(RAIL);
+  const sortC = useSortControl('sales.to-send');
+  const railQ = useSalesQuotes({ ...RAIL, sort: sortC.sort });
   const rows = railQ.data?.rows ?? [];
   const [sent, setSent] = useState<SalesQuoteRow | null>(null);
 
   const select = (id: string | null, replace = false) =>
     setParams((p) => { const n = new URLSearchParams(p); if (id) n.set('q', id); else n.delete('q'); return n; }, { replace });
 
-  // No ?q= → open the oldest released quote (Figma always shows one selected).
+  // No ?q= → open the first quote of the rail (Figma always shows one selected).
   const firstId = rows[0]?.quote_id;
   useEffect(() => {
     if (!selected && firstId) select(firstId, true);
@@ -89,9 +91,12 @@ export function ToSendPage() {
         ) : (
           <div className="flex min-h-[656px] w-full flex-1 items-stretch gap-[20px]">
             <div className="glass-strong flex w-[380px] shrink-0 flex-col items-start gap-[10px] overflow-y-auto rounded-[24px] p-[24px]">
-              <p className="whitespace-nowrap text-[15px] font-semibold leading-[20px] text-fg">
-                Released to Sales{railQ.data ? ` · ${total}` : ''}
-              </p>
+              <div className="flex w-full items-center gap-[10px]">
+                <p className="min-w-px flex-1 whitespace-nowrap text-[15px] font-semibold leading-[20px] text-fg">
+                  Released to Sales{railQ.data ? ` · ${total}` : ''}
+                </p>
+                {sortC.control}
+              </div>
               {railQ.isPending ? (
                 Array.from({ length: 3 }, (_, i) => (
                   <div key={i} className="flex w-full flex-col gap-[8px] rounded-[16px] bg-subtle px-[14px] py-[12px]" aria-hidden>
@@ -104,7 +109,7 @@ export function ToSendPage() {
                 rows.map((r) => <RailCard key={r.quote_id} r={r} active={r.quote_id === selected} onSelect={() => { setSent(null); select(r.quote_id); }} />)
               )}
               {total > rows.length && (
-                <p className="text-[12px] leading-[16px] text-fg-muted">Showing the {rows.length} oldest of {total}.</p>
+                <p className="text-[12px] leading-[16px] text-fg-muted">Showing {rows.length} of {total}.</p>
               )}
             </div>
             <div className="flex min-w-px flex-1 flex-col self-stretch">

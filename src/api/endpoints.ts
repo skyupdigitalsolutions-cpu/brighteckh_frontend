@@ -2,6 +2,7 @@
 // responses are taken from brightech-openapi.json via the generated schema.
 import { http, tokens } from './http';
 import type { S } from './types';
+import type { ListSort } from '../ui/desktop/SortMenu';
 
 const get = <T>(url: string, params?: Record<string, unknown>) => http.get<T>(url, { params }).then((r) => r.data);
 const post = <T>(url: string, body?: unknown) => http.post<T>(url, body ?? {}).then((r) => r.data);
@@ -31,7 +32,7 @@ export const api = {
     return r;
   },
   /** SYSTEM_ADMIN: logins of the admin's own company (no password data). */
-  adminUsers: (p: { search?: string; page?: number; page_size?: number }) => get<S<'AdminUserPage'>>('/admin/users', p),
+  adminUsers: (p: { search?: string; page?: number; page_size?: number; sort?: ListSort }) => get<S<'AdminUserPage'>>('/admin/users', p),
   /** SYSTEM_ADMIN: temporary password returned ONCE; the user must change it at next sign-in; their sessions end. */
   adminResetPassword: (employeeId: string) => post<S<'AdminPasswordResetResponse'>>(`/admin/users/${employeeId}/reset-password`),
   /** Only used for the company code (entity_code = BLR / CHN) in the header. */
@@ -40,7 +41,7 @@ export const api = {
   // ---- BR-02 / masters (reads)
   job: (id: string) => get<S<'JobDetail'>>(`/jobs/${id}`),
   /** G1: jobs whose CURRENT assignment is the caller (incl. pending custody), with JIN / unit / equipment context. */
-  myJobs: () => get<S<'MyJobRow'>[]>('/my-jobs'),
+  myJobs: (p: { sort?: ListSort } = {}) => get<S<'MyJobRow'>[]>('/my-jobs', p),
   inwardReceipt: (id: string) => get<S<'InwardReceiptDetail'>>(`/inward-receipts/${id}`),
   assemblies: () => get<S<'FdnAssemblyMasterRow'>[]>('/masters/assemblies'),
   item: (id: string) => get<S<'FdnItemMasterRow'>>(`/masters/items/${id}`),

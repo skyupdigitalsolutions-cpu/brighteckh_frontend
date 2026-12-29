@@ -21,6 +21,7 @@
 // server's refusal text verbatim (FormErrors).
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { http } from '../../api/http';
+import type { ListSort } from '../../ui/desktop/SortMenu';
 import type { components } from '../../api/schema';
 
 type Sc = components['schemas'];
@@ -57,7 +58,7 @@ const post = <T>(url: string, body?: unknown, headers?: Record<string, string>) 
   http.post<T>(url, body ?? {}, headers ? { headers } : undefined).then((r) => r.data);
 const clean = (p: Record<string, unknown>) => Object.fromEntries(Object.entries(p).filter(([, v]) => v !== undefined && v !== '' && v !== null));
 
-export type ListParams = { page?: number; page_size?: number; status?: string; search?: string };
+export type ListParams = { page?: number; page_size?: number; status?: string; search?: string; sort?: ListSort };
 
 export const returnsApi = {
   list: (p: ListParams) => get<ReturnCasePage>('/return-cases', clean(p)),

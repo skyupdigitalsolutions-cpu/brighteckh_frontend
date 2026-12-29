@@ -28,6 +28,7 @@ import { FilterMenu } from '../../../ui/desktop/FilterMenu';
 import { MenuSurface, OptionItem } from '../../../ui/desktop/Menu';
 import { Popover, useAnchor } from '../../../ui/desktop/Popover';
 import { Pagination } from '../../../ui/desktop/Pagination';
+import { useSortControl } from '../../../ui/desktop/listSort';
 import { RowMenuTrigger, type RowMenuItem } from '../../../ui/desktop/RowMenu';
 import { StatusPill, PriorityChip } from '../../../ui/desktop/Badge';
 import { EmptyState, ErrorState, StateCard, errorBody } from '../../../ui/desktop/States';
@@ -62,6 +63,8 @@ export function JobsListPage() {
   const [page, setPage] = useState(1);
   const [assignFor, setAssignFor] = useState<JobListRow | null>(null);
   const q = useDebouncedValue(search.trim());
+  // list sort (server-side, remembered per user): jobs have a priority
+  const sortC = useSortControl('purchase.jobs', { priority: true, onChange: () => setPage(1) });
 
   // Status sent = tab group ∩ status menu. A status outside the tab's group can't match → no request, empty state.
   const tabStatuses = TABS.find((t) => t.key === tab)?.statuses ?? null;
@@ -70,6 +73,7 @@ export function JobsListPage() {
   const params: JobsListParams = {
     page,
     page_size: PAGE_SIZE,
+    sort: sortC.sort,
     ...(statusSet ? { status: statusSet } : {}),
     ...(priority !== 'ALL' ? { priority } : {}),
     ...(engineer !== 'ALL' ? { engineer_id: engineer } : {}),
@@ -108,6 +112,7 @@ export function JobsListPage() {
           <FilterMenu label="Status" value={status} options={STATUS_OPTIONS} onChange={resetPage(setStatus)} allValue="ALL" menuWidth={240} />
           <FilterMenu label="Priority" value={priority} options={PRIORITY_OPTIONS} onChange={resetPage(setPriority)} allValue="ALL" menuWidth={240} />
           {purchase && <EngineerMenu value={engineer} onChange={resetPage(setEngineer)} />}
+          {sortC.control}
         </ToolbarCard>
         {!purchase && (
           <GapNote code="G-MJ-1">No Engineer filter: the engineer lookup (GET /lookups/engineers) is Purchase-only.</GapNote>

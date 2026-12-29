@@ -8,6 +8,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { http } from '../../../api/http';
 import type { S } from '../../../api/types';
+import type { ListSort } from '../../../ui/desktop/SortMenu';
 
 const get = <T,>(url: string, params?: Record<string, unknown>) => http.get<T>(url, { params }).then((r) => r.data);
 
@@ -16,7 +17,7 @@ export type MgPoPage = S<'MgPoPage'>;
 export type MgPoDetail = S<'MgPoDetail'>;
 export type MgPoStatus = MgPoRow['po_status'];
 
-export type MgPoParams = { page?: number; page_size?: number; status?: MgPoStatus | MgPoStatus[]; search?: string };
+export type MgPoParams = { page?: number; page_size?: number; status?: MgPoStatus | MgPoStatus[]; search?: string; sort?: ListSort };
 
 /** Drops empty params; arrays → comma-separated. */
 const clean = (p: MgPoParams) => Object.fromEntries(

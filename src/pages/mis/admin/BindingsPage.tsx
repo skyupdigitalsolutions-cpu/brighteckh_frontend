@@ -18,11 +18,13 @@ import {
 } from '../api';
 import { StatusBadge } from '../ui';
 import { ConfirmInline } from './ConfirmInline';
+import { useSortControl } from '../../../ui/desktop/listSort';
 
 const GAP = 12;
 
 export function BindingsPage() {
-  const q = useBindings();
+  const sortC = useSortControl('admin.role-bindings');
+  const q = useBindings(sortC.sort);
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -33,6 +35,7 @@ export function BindingsPage() {
       />
       <PageContent>
         <TaskInbox />
+        <div className="flex w-full items-center justify-end">{sortC.control}</div>
         {q.isError ? <StateCard><ErrorState title="Couldn't load role bindings" body={errorBody(q.error)} onRetry={() => q.refetch()} retrying={q.isFetching} /></StateCard> : (
           <TableCard fill>
             <THead gap={GAP}>

@@ -21,11 +21,13 @@ import {
 import { PendingApprovals } from '../approvals/ApprovalsPage';
 import { StatusBadge } from '../ui';
 import { ConfirmInline } from './ConfirmInline';
+import { useSortControl } from '../../../ui/desktop/listSort';
 
 const GAP = 12;
 
 export function GrantsPage() {
-  const q = useGrants();
+  const sortC = useSortControl('admin.report-grants');
+  const q = useGrants(sortC.sort);
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -36,6 +38,7 @@ export function GrantsPage() {
       />
       <PageContent>
         <PendingApprovals compact />
+        <div className="flex w-full items-center justify-end">{sortC.control}</div>
         {q.isError ? <StateCard><ErrorState title="Couldn't load grants" body={errorBody(q.error)} onRetry={() => q.refetch()} retrying={q.isFetching} /></StateCard> : (
           <TableCard fill>
             <THead gap={GAP}>

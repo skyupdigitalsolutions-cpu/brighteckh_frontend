@@ -28,3 +28,5 @@ export { CustomerContextCard, useCustomerContext, type CustomerCtx } from './Cus
 export { NextStepCard, NextStepView } from './NextStepCard';
 export { stepHref, useStepFocus, type NextStepActions } from './stepFocus';
 export { TaskInbox } from './TaskInbox';
+export { SortMenu, type ListSort } from './SortMenu';
+export { useListSort, useSortControl, DEFAULT_SORT } from './listSort';

@@ -15,6 +15,7 @@ import {
   SkeletonRows, StateCard, TD, TH, THead, TR, TableCard, ToolbarCard, ToolbarSpacer, errorBody, useToast,
 } from '../../../ui/desktop';
 import { ConfirmInline } from './ConfirmInline';
+import { useSortControl } from '../../../ui/desktop/listSort';
 
 type UserRow = S<'AdminUserRow'>;
 type ResetResult = S<'AdminPasswordResetResponse'>;
@@ -26,10 +27,11 @@ export function UsersPage() {
   const [term, setTerm] = useState('');
   const [page, setPage] = useState(1);
   const [result, setResult] = useState<ResetResult | null>(null);
+  const sortC = useSortControl('admin.users', { onChange: () => setPage(1) });
   useEffect(() => { const t = setTimeout(() => { setTerm(search.trim()); setPage(1); }, 300); return () => clearTimeout(t); }, [search]);
   const q = useQuery({
-    queryKey: ['admin-users', term, page],
-    queryFn: () => api.adminUsers({ ...(term ? { search: term } : {}), page, page_size: PAGE_SIZE }),
+    queryKey: ['admin-users', term, page, sortC.sort],
+    queryFn: () => api.adminUsers({ ...(term ? { search: term } : {}), page, page_size: PAGE_SIZE, sort: sortC.sort }),
     placeholderData: keepPreviousData,
   });
   const pages = q.data ? Math.max(1, Math.ceil(q.data.total / PAGE_SIZE)) : 1;
@@ -44,6 +46,7 @@ export function UsersPage() {
           <SearchField value={search} onChange={setSearch} placeholder="Search name, code, login ID or role" />
           <ToolbarSpacer />
           {q.data && <span className="text-[14px] leading-[20px] text-fg-2">{q.data.total} user{q.data.total === 1 ? '' : 's'}</span>}
+          {sortC.control}
         </ToolbarCard>
         {q.isError ? <StateCard><ErrorState title="Couldn't load users" body={errorBody(q.error)} onRetry={() => q.refetch()} retrying={q.isFetching} /></StateCard> : (
           <TableCard fill>

@@ -17,6 +17,7 @@ import { IconPackage, IconPlus, IconSearch } from '@tabler/icons-react';
 import { useMe } from '../../../auth/AuthProvider';
 import { enumLabel, formatDayTime, formatPaise } from '../../../lib/format';
 import { useDebouncedValue } from '../../../lib/useDebouncedValue';
+import { useSortControl } from '../../../ui/desktop/listSort';
 import {
   Button, EmptyState, GapNote, Ic, PageContent, PageHeader, Pagination, SearchField, SkeletonRows, StatusPill, TD, TH, THead, TR,
   ToolbarSpacer, cx,
@@ -41,6 +42,7 @@ export function PurchaseQuotesPage() {
   const [text, setText] = useState('');
   const search = useDebouncedValue(text.trim());
   const [page, setPage] = useState(1);
+  const sortC = useSortControl('supply.purchase-quotes', { onChange: () => setPage(1) });
   const [starting, setStarting] = useState(false);
   const [startEnquiry, setStartEnquiry] = useState<string | null>(null);
   const navigate = useNavigate();
@@ -56,7 +58,7 @@ export function PurchaseQuotesPage() {
     navigate(quote ? `/p/supply/quotes/${quote.id}` : `/p/supply/enquiries/${linkedEnquiry}`, { replace: true });
   }, [linkedEnquiry, enq.data, navigate]);
 
-  const q = useQuotes({ ...(stage ? { stage: [stage] } : {}), page, page_size: PAGE_SIZE, ...(search ? { search } : {}) });
+  const q = useQuotes({ ...(stage ? { stage: [stage] } : {}), page, page_size: PAGE_SIZE, sort: sortC.sort, ...(search ? { search } : {}) });
   const data = q.data;
   const total = data?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -85,6 +87,7 @@ export function PurchaseQuotesPage() {
           {!q.isError && data && <p className="whitespace-nowrap text-[14px] leading-[20px] text-fg-2">{total}</p>}
           <ToolbarSpacer />
           <SearchField value={text} onChange={(v) => { setText(v); setPage(1); }} width={260} placeholder="Search quote / customer" label="Search quotes" />
+          {sortC.control}
         </ListToolbar>
 
         <SalesTableCard>

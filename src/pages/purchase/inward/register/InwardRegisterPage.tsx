@@ -24,6 +24,7 @@ import {
 } from '../../../../ui/desktop';
 import { useInwardReceiptsList, type ReceiptListRow, type ReceiptsListParams } from '../../api';
 import { CreateJinDrawer } from '../detail/CreateJinDrawer';
+import { useSortControl } from '../../../../ui/desktop/listSort';
 
 const PAGE_SIZE = 8; // rows per page in 177:102734
 
@@ -144,6 +145,8 @@ export function InwardRegisterPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const update = (patch: Partial<Filters>) => { setFilters((f) => ({ ...f, ...patch })); setPage(1); };
   const search = useDebouncedValue(filters.search.trim());
+  // list sort (server-side, remembered per user): receipts have a priority
+  const sortC = useSortControl('purchase.inward', { priority: true, onChange: () => setPage(1) });
 
   const statuses = effectiveStatuses(filters);
   const impossible = statuses !== null && statuses.length === 0;
@@ -151,6 +154,7 @@ export function InwardRegisterPage() {
   const params: ReceiptsListParams = {
     page,
     page_size: PAGE_SIZE,
+    sort: sortC.sort,
     ...(statuses ? { status: statuses } : {}),
     ...(filters.priority !== 'ALL' ? { priority: filters.priority } : {}),
     ...(month ? { month } : {}),
@@ -262,6 +266,7 @@ export function InwardRegisterPage() {
             allValue="m0"
             onChange={(v) => update({ date: v })}
           />
+          {sortC.control}
         </ToolbarCard>
         {body}
       </PageContent>

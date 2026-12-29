@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 import { IconReceiptRefund } from '@tabler/icons-react';
 import { formatDayTime, formatPaise } from '../../lib/format';
 import { useDebouncedValue } from '../../lib/useDebouncedValue';
+import { useSortControl } from '../../ui/desktop/listSort';
 import {
   Button, EmptyState, ErrorState, FilterMenu, InlineAlert, PageContent, PageHeader, Pagination, SearchField, SkeletonRows, StatusPill, TableCard,
   TD, TH, THead, ToolbarCard, ToolbarSpacer, TR, errorBody, useToast, type FilterOption,
@@ -25,9 +26,10 @@ export function CreditRequestsPage() {
   const [status, setStatus] = useState<CnRequestStatus | 'ALL'>('REQUESTED');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
+  const sortC = useSortControl('warranty.credit-note-requests', { onChange: () => setPage(1) });
   const [decline, setDecline] = useState<CnRequestRow | null>(null);
   const term = useDebouncedValue(search.trim(), 300);
-  const q = useCnRequests({ page, page_size: PAGE_SIZE, search: term || undefined, status: status === 'ALL' ? undefined : status });
+  const q = useCnRequests({ page, page_size: PAGE_SIZE, search: term || undefined, status: status === 'ALL' ? undefined : status, sort: sortC.sort });
   const rows = q.data?.rows ?? [];
   const pages = q.data ? Math.max(1, Math.ceil(q.data.total / PAGE_SIZE)) : 1;
   const counts = q.data?.counts_by_status;
@@ -45,6 +47,7 @@ export function CreditRequestsPage() {
           <SearchField value={search} onChange={(v) => { setSearch(v); setPage(1); }} placeholder="Case, customer, invoice, job" />
           <ToolbarSpacer />
           <FilterMenu label="Status" value={status} options={opts} allValue="ALL" align="end" onChange={(v) => { setStatus(v); setPage(1); }} />
+          {sortC.control}
         </ToolbarCard>
         <TableCard fill>
           {q.isError ? (

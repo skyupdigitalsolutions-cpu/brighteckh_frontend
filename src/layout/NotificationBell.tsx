@@ -17,6 +17,7 @@ import { formatDateTime } from '../lib/format';
 import { Button, IconButton } from '../ui/desktop/Button';
 import { Ic, cx } from '../ui/desktop/Icon';
 import { Popover, useAnchor } from '../ui/desktop/Popover';
+import type { ListSort } from '../ui/desktop/SortMenu';
 import { EmptyState, ErrorState, errorBody } from '../ui/desktop/States';
 import { FormErrors } from '../ui/desktop/Feedback';
 
@@ -100,10 +101,11 @@ export function NotificationBell({ variant = 'desktop' }: { variant?: 'desktop' 
   );
 }
 
-/** The alert list. Popover body on desktop / in the app bar; `asPage` = the engineer's full-screen Alerts tab (/jobs/alerts). */
-export function NotificationPanel({ unread, onClose, asPage }: { unread: number; onClose: () => void; asPage?: boolean }) {
+/** The alert list. Popover body on desktop / in the app bar; `asPage` = the engineer's full-screen Alerts tab (/jobs/alerts).
+ *  `sort` = the page's Sort control choice (sent to the server; the popover omits it = newest first). */
+export function NotificationPanel({ unread, onClose, asPage, sort }: { unread: number; onClose: () => void; asPage?: boolean; sort?: ListSort }) {
   const navigate = useNavigate();
-  const list = useNotificationList(PANEL_SIZE, true);
+  const list = useNotificationList(PANEL_SIZE, true, sort);
   const markRead = useMarkRead();
   const markAll = useMarkAllRead();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -173,7 +175,7 @@ export function NotificationPanel({ unread, onClose, asPage }: { unread: number;
       </div>
       {list.data && list.data.total > list.data.rows.length && (
         <p className="px-[12px] pb-[4px] pt-[6px] text-[12px] leading-[16px] text-fg-muted">
-          Showing the newest {list.data.rows.length} of {list.data.total}.
+          Showing the {sort === 'updated_asc' ? 'oldest' : 'newest'} {list.data.rows.length} of {list.data.total}.
         </p>
       )}
     </div>

@@ -4,7 +4,8 @@
 //   another role = BLOCKED strip, the button is hidden).
 // - Supplier invoices (/f/supplier-ap/invoices): GET /supplier-invoices — every original supplier invoice with credited /
 //   refunded totals. Registration happens on a supplier return case (the PO comes from the case: Finance has no PO list).
-// Both are plain (unpaged) arrays from the API; client-side paging as the kit Pagination note says.
+// Both are plain (unpaged) arrays from the API, ordered by the server's `sort` (Sort control); client-side paging as the kit
+// Pagination note says (never re-sorted here).
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { IconCash, IconFileInvoice } from '@tabler/icons-react';
@@ -17,6 +18,7 @@ import {
 import { Blocked, FinanceApTabs } from '../returns/ui';
 import { useApRequests, useCompanyConfig, useSupplierInvoices, type ApInboxRow } from './api';
 import { ApPostDrawer } from './SupplierDrawers';
+import { useSortControl } from '../../ui/desktop/listSort';
 import { SupplierRefsCell } from '../../ui/references';
 
 const GAP = 12;
@@ -27,7 +29,8 @@ export function ApRequestsPage() {
   const [status, setStatus] = useState<'REQUESTED' | 'POSTED' | 'ALL'>('REQUESTED');
   const [page, setPage] = useState(1);
   const [post, setPost] = useState<ApInboxRow | null>(null);
-  const q = useApRequests({ status: status === 'ALL' ? undefined : status });
+  const sortC = useSortControl('finance.supplier-ap-requests', { onChange: () => setPage(1) });
+  const q = useApRequests({ status: status === 'ALL' ? undefined : status, sort: sortC.sort });
   const cfg = useCompanyConfig();
   const apRole = cfg.data?.policy?.supplier_refund_authority_role ?? null;
   const canPost = !!apRole && apRole === me.role;
@@ -54,6 +57,7 @@ export function ApRequestsPage() {
         <ToolbarCard>
           <FilterMenu label="Status" value={status} options={opts} allValue="ALL" onChange={(v) => { setStatus(v); setPage(1); }} />
           <ToolbarSpacer />
+          {sortC.control}
         </ToolbarCard>
         <TableCard fill>
           {q.isError ? (
@@ -100,7 +104,8 @@ export function ApRequestsPage() {
 
 export function SupplierInvoicesPage() {
   const [page, setPage] = useState(1);
-  const q = useSupplierInvoices(undefined);
+  const sortC = useSortControl('finance.supplier-invoices', { onChange: () => setPage(1) });
+  const q = useSupplierInvoices(undefined, true, sortC.sort);
   const pg = paginate(q.data ?? [], page, PAGE);
   const W = { no: 150, date: 110, po: 140, supplier: 210, total: 120, paid: 120, credited: 120, refunded: 120 };
   return (
@@ -108,6 +113,7 @@ export function SupplierInvoicesPage() {
       <PageHeader title="Supplier AP" meta="Original supplier invoices (Finance-entered) · caps for vendor credits and supplier refunds" />
       <PageContent>
         <FinanceApTabs />
+        <div className="flex w-full items-center justify-end">{sortC.control}</div>
         <TableCard fill>
           {q.isError ? (
             <div className="flex flex-1 items-center justify-center"><ErrorState title="Couldn't load supplier invoices" body={errorBody(q.error)} onRetry={() => q.refetch()} retrying={q.isFetching} /></div>

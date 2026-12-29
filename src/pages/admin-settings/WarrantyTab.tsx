@@ -5,7 +5,7 @@
 //   - BR-09 after-sales case: warranty end / IN_WARRANTY from the same term when the original job is matched.
 // No term set = the default 3 months. GLOBAL (assemblies are shared by both companies), so there is no company switcher.
 //
-// DATA: GET /admin/settings/warranty-terms?search=&only_set=&page= (assemblies with a term first) ·
+// DATA: GET /admin/settings/warranty-terms?search=&only_set=&page=&sort= (Sort control, default newest first) ·
 //       PUT /admin/settings/warranty-terms/:assemblyId { warranty_months: 1-120 | null } (audited).
 // Four states: loading skeleton, error + retry, empty (no assembly matches), list. Row editor: months box + Save, and
 // "Use default" to clear a set term.
@@ -17,6 +17,7 @@ import {
 } from '../../ui/desktop';
 import { settingsApi, useWarrantyTerms, type WarrantyTermRow } from './api';
 import { CardsSkeleton, Note, NumBox, SCard, SChip } from './local';
+import { useSortControl } from '../../ui/desktop/listSort';
 
 const PAGE_SIZE = 25;
 
@@ -24,7 +25,8 @@ export function WarrantyTab() {
   const [search, setSearch] = useState('');
   const [onlySet, setOnlySet] = useState(false);
   const [page, setPage] = useState(1);
-  const q = useWarrantyTerms({ search: search.trim() || undefined, only_set: onlySet, page, page_size: PAGE_SIZE });
+  const sortC = useSortControl('admin.warranty-terms', { onChange: () => setPage(1) });
+  const q = useWarrantyTerms({ search: search.trim() || undefined, only_set: onlySet, page, page_size: PAGE_SIZE, sort: sortC.sort });
   const pages = q.data ? Math.max(1, Math.ceil(q.data.total / PAGE_SIZE)) : 1;
 
   return (
@@ -34,6 +36,7 @@ export function WarrantyTab() {
         <SChip label="ALL" on={!onlySet} onClick={() => { setOnlySet(false); setPage(1); }} />
         <SChip label="WITH OWN TERM" on={onlySet} onClick={() => { setOnlySet(true); setPage(1); }} />
         <p className="min-w-px flex-1 text-right text-[12px] leading-[16px] text-fg-2">Applies to every company · repair warranty from proof of delivery</p>
+        {sortC.control}
       </div>
       {q.isPending ? <CardsSkeleton titles={['Warranty terms']} /> : q.isError ? (
         <StateCard>

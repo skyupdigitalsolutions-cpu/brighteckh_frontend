@@ -12,6 +12,7 @@ import {
 } from '../../../ui/desktop';
 import { DATA_CLASS_LABEL, useApproveGrant, usePendingMyApproval, type ApprovalKind, type PendingApproval } from '../api';
 import { MisCard } from '../ui';
+import { useSortControl } from '../../../ui/desktop/listSort';
 
 export function ApprovalsPage() {
   return (
@@ -24,7 +25,8 @@ export function ApprovalsPage() {
 
 /** The queue itself (also embedded on the admin Grants page). */
 export function PendingApprovals({ compact }: { compact?: boolean }) {
-  const q = usePendingMyApproval();
+  const sortC = useSortControl('mis.pending-approvals');
+  const q = usePendingMyApproval(sortC.sort);
   if (q.isPending) return <MisCard title="Waiting for your approval"><SkeletonRows rows={3} widths={[260, 120, 160]} /></MisCard>;
   if (q.isError) return <StateCard><ErrorState title="Couldn't load approvals" body={errorBody(q.error)} onRetry={() => q.refetch()} retrying={q.isFetching} /></StateCard>;
   if (q.data.length === 0) {
@@ -36,7 +38,10 @@ export function PendingApprovals({ compact }: { compact?: boolean }) {
     );
   }
   return (
-    <MisCard title="Waiting for your approval" right={<span className="text-[14px] leading-[20px] text-fg-2">{q.data.length}</span>}>
+    <MisCard
+      title="Waiting for your approval"
+      right={<div className="flex items-center gap-[10px]"><span className="text-[14px] leading-[20px] text-fg-2">{q.data.length}</span>{sortC.control}</div>}
+    >
       {q.data.map((g) => <ApprovalRow key={g.id} g={g} />)}
     </MisCard>
   );

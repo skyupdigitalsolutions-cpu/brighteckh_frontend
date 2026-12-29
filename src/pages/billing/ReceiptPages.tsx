@@ -12,7 +12,7 @@ import { formatDate, formatDateTime, formatPaise, paiseOr0, paiseToRupeesInput, 
 import { useDebouncedValue } from '../../lib/useDebouncedValue';
 import {
   Button, DateField, Drawer, EmptyState, ErrorState, FormErrors, Ic, LookupPicker, PageContent, PageHeader, Pagination, SearchField,
-  SelectField, SkeletonRows, StatusPill, TableCard, TD, TH, THead, TextInput, ToolbarCard, TR, errorBody, useRequired, useToast,
+  SelectField, SkeletonRows, StatusPill, TableCard, TD, TH, THead, TextInput, ToolbarCard, ToolbarSpacer, TR, errorBody, useRequired, useToast,
 } from '../../ui/desktop';
 import { Card, H2, MiniHead, MiniRow, Muted, Td, Th, TId, TNum, TText } from '../supply/order/ui';
 import { Facts } from '../returns/ui';
@@ -21,6 +21,7 @@ import { billingApi, useBillingMutation, useInvoiceRegister, useReceipt, useRece
 import { invoiceHref } from './api';
 import { customerPickSource } from './sources';
 import { DetailFrame, Two } from './ui';
+import { useSortControl } from '../../ui/desktop/listSort';
 
 const PAGE_SIZE = 25;
 const GAP = 12;
@@ -31,7 +32,9 @@ export function ReceiptsListPage() {
   const [page, setPage] = useState(1);
   const [rec, setRec] = useState(false);
   const term = useDebouncedValue(search.trim(), 300);
-  const q = useReceipts({ page, page_size: PAGE_SIZE, search: term || undefined });
+  // list sort (server-side, remembered per user): no priority on these rows
+  const sortC = useSortControl('billing.receipts', { onChange: () => setPage(1) });
+  const q = useReceipts({ page, page_size: PAGE_SIZE, sort: sortC.sort, search: term || undefined });
   const rows = q.data?.rows ?? [];
   const pages = q.data ? Math.max(1, Math.ceil(q.data.total / PAGE_SIZE)) : 1;
   return (
@@ -41,6 +44,8 @@ export function ReceiptsListPage() {
       <PageContent>
         <ToolbarCard>
           <SearchField value={search} onChange={(v) => { setSearch(v); setPage(1); }} placeholder="Customer, reference" />
+          <ToolbarSpacer />
+          {sortC.control}
         </ToolbarCard>
         <TableCard fill>
           {q.isError ? (

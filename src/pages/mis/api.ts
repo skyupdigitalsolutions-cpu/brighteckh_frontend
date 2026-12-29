@@ -9,11 +9,13 @@
 //   GET /mis/reports/:code[/export]           entitled per call (ACTIVE binding + matrix + ACTIVE VIEW / EXPORT grant);
 //                                             runs in a read-only transaction; masks customer name/GSTIN unless PII grant
 // SYSTEM_ADMIN: GET /mis/role-bindings, GET /mis/employees, GET /mis/report-grants, POST bindings / grants / approve / revoke.
+// The three governance lists (role-bindings, report-grants, pending-my-approval) take the Sort control's `sort` (server order).
 // The DB enforces separation of duties (no self-binding / self-grant / self-approval; independent approvals;
 // SYSTEM_ADMIN never approves FINANCIAL). The UI only mirrors those rules to hide or explain actions.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { http } from '../../api/http';
 import type { components } from '../../api/schema';
+import type { ListSort } from '../../ui/desktop/SortMenu';
 
 type Schemas = components['schemas'];
 export type Catalogue = Schemas['Br10Catalogue'];
@@ -50,6 +52,7 @@ export const DATA_CLASS_LABEL: Record<DataClass, string> = {
 export const FINANCIAL_CLASSES: DataClass[] = ['MARGIN_PROFIT', 'RECEIVABLES', 'AUDIT'];
 
 const get = <T>(url: string, params?: object) => http.get<T>(url, { params }).then((r) => r.data);
+const sortQs = (sort?: ListSort) => (sort ? { sort } : undefined);
 const post = <T>(url: string, body?: unknown) => http.post<T>(url, body ?? {}).then((r) => r.data);
 
 function reportQs(p: ReportParams) {
@@ -65,7 +68,7 @@ export const misApi = {
   myAccess: () => get<MyAccess>('/mis/my-access'),
   authorities: () => get<Authority[]>('/mis/authorities'),
   companies: () => get<Company[]>('/mis/companies'),
-  pendingMyApproval: () => get<PendingApproval[]>('/mis/report-grants/pending-my-approval'),
+  pendingMyApproval: (sort?: ListSort) => get<PendingApproval[]>('/mis/report-grants/pending-my-approval', sortQs(sort)),
   report: (code: string, p: ReportParams) => get<ReportResponse>(`/mis/reports/${code}`, reportQs(p)),
   /** Binary download (auth header via the shared axios instance). Returns the blob + server filename. */
   exportReport: async (code: string, p: ReportParams, format: ExportFormat) => {
@@ -76,9 +79,9 @@ export const misApi = {
   },
   approveGrant: (id: string, approval_kind: ApprovalKind) => post<Schemas['GrantWithApprovals']>(`/mis/report-grants/${id}/approve`, { approval_kind }),
   // SYSTEM_ADMIN
-  bindings: () => get<BindingListRow[]>('/mis/role-bindings'),
+  bindings: (sort?: ListSort) => get<BindingListRow[]>('/mis/role-bindings', sortQs(sort)),
   employees: () => get<Employee[]>('/mis/employees'),
-  grants: () => get<GrantListRow[]>('/mis/report-grants'),
+  grants: (sort?: ListSort) => get<GrantListRow[]>('/mis/report-grants', sortQs(sort)),
   createBinding: (b: CreateBindingBody) => post<Binding>('/mis/role-bindings', b),
   activateBinding: (id: string) => post<Binding>(`/mis/role-bindings/${id}/activate`),
   revokeBinding: (id: string) => post<Binding>(`/mis/role-bindings/${id}/revoke`),
@@ -92,11 +95,11 @@ export const mk = {
   myAccess: ['mis', 'my-access'] as const,
   authorities: ['mis', 'authorities'] as const,
   companies: ['mis', 'companies'] as const,
-  pending: ['mis', 'pending'] as const,
+  pending: (sort?: ListSort) => ['mis', 'pending', sort ?? null] as const,
   report: (code: string, p: ReportParams) => ['mis', 'report', code, reportQs(p)] as const,
-  bindings: ['mis', 'bindings'] as const,
+  bindings: (sort?: ListSort) => ['mis', 'bindings', sort ?? null] as const,
   employees: ['mis', 'employees'] as const,
-  grants: ['mis', 'grants'] as const,
+  grants: (sort?: ListSort) => ['mis', 'grants', sort ?? null] as const,
 };
 
 // Catalogue / companies / authorities change rarely; everything else refetches normally.
@@ -104,13 +107,15 @@ export const useCatalogue = () => useQuery({ queryKey: mk.catalogue, queryFn: mi
 export const useMyAccess = () => useQuery({ queryKey: mk.myAccess, queryFn: misApi.myAccess });
 export const useAuthorities = () => useQuery({ queryKey: mk.authorities, queryFn: misApi.authorities, staleTime: 60_000 });
 export const useCompanies = () => useQuery({ queryKey: mk.companies, queryFn: misApi.companies, staleTime: Infinity });
-export const usePendingMyApproval = () => useQuery({ queryKey: mk.pending, queryFn: misApi.pendingMyApproval });
+/** `sort` omitted = the server default order (callers that only count rows, e.g. badges). */
+export const usePendingMyApproval = (sort?: ListSort) =>
+  useQuery({ queryKey: mk.pending(sort), queryFn: () => misApi.pendingMyApproval(sort) });
 export const useReport = (code: string, p: ReportParams, enabled = true) =>
   // A report is a live read: never serve a cached run as "current".
   useQuery({ queryKey: mk.report(code, p), queryFn: () => misApi.report(code, p), enabled, staleTime: 0, refetchOnWindowFocus: false });
-export const useBindings = () => useQuery({ queryKey: mk.bindings, queryFn: misApi.bindings });
+export const useBindings = (sort?: ListSort) => useQuery({ queryKey: mk.bindings(sort), queryFn: () => misApi.bindings(sort) });
 export const useEmployees = () => useQuery({ queryKey: mk.employees, queryFn: misApi.employees, staleTime: 60_000 });
-export const useGrants = () => useQuery({ queryKey: mk.grants, queryFn: misApi.grants });
+export const useGrants = (sort?: ListSort) => useQuery({ queryKey: mk.grants(sort), queryFn: () => misApi.grants(sort) });
 
 /** Governance writes change grants, bindings, my-access, pending lists and report entitlement: refresh all MIS reads. */
 function useMisMutation<A, R>(fn: (a: A) => Promise<R>) {

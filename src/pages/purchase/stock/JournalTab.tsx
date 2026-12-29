@@ -21,6 +21,7 @@ import {
 import { enumLabel, formatDayTime, formatQty } from '../../../lib/format';
 import { useDebouncedValue } from '../../../lib/useDebouncedValue';
 import { LOCATION_ROLES, useJournal, type JournalRow, type LocationRole, type MovementType } from './api';
+import { useSortControl } from '../../../ui/desktop/listSort';
 import { StockHeader, StockTabs } from './shared';
 import { useStockNav } from './stockNav';
 
@@ -36,9 +37,11 @@ export function JournalTab() {
   const [text, setText] = useState('');
   const search = useDebouncedValue(text.trim());
   const [page, setPage] = useState(1);
+  // list sort (server-side, remembered per user): no priority on these rows
+  const sortC = useSortControl('stock.journal', { onChange: () => setPage(1) });
 
   const q = useJournal({
-    page, page_size: PAGE_SIZE,
+    page, page_size: PAGE_SIZE, sort: sortC.sort,
     ...(movement === 'ALL' ? {} : { movement_type: movement }),
     ...(location === 'ALL' ? {} : { location_role: location }),
     ...(search ? { search } : {}),
@@ -73,6 +76,7 @@ export function JournalTab() {
             onChange={(v) => { setLocation(v); setPage(1); }} />
           <FilterMenu label="Movement" value={movement} options={movementOptions} allValue="ALL" align="end"
             onChange={(v) => { setMovement(v); setPage(1); }} />
+          {sortC.control}
         </ToolbarCard>
 
         {movement === 'ADJUST' && (

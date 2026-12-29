@@ -7,6 +7,7 @@
 // Supplier quotes are recorded with the repair RFQ drawers (POST /rfqs/:id/offers, /offer-lines/:id/mark-validity).
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { http } from '../../../api/http';
+import type { ListSort } from '../../../ui/desktop/SortMenu';
 import type { components } from '../../../api/schema';
 
 type Schemas = components['schemas'];
@@ -30,7 +31,7 @@ export const STAGE_LABEL: Record<SourcingStage, string> = {
   PRICING: 'Pricing', QUOTED: 'Quoted', CANCELLED: 'Cancelled',
 };
 
-export type SourcingListParams = { stage?: string[]; search?: string; page?: number; page_size?: number };
+export type SourcingListParams = { stage?: string[]; search?: string; page?: number; page_size?: number; sort?: ListSort };
 
 const clean = (p: object) => Object.fromEntries(Object.entries(p).filter(([, v]) => v !== undefined && v !== '' && !(Array.isArray(v) && !v.length))
   .map(([k, v]) => [k, Array.isArray(v) ? v.join(',') : v]));

@@ -26,6 +26,7 @@ import {
 import { enumLabel, formatDate } from '../../../lib/format';
 import { useDebouncedValue } from '../../../lib/useDebouncedValue';
 import { useStockItem, useStockItems, type ItemRow, type MasterStatus, type RecordType } from './api';
+import { useSortControl } from '../../../ui/desktop/listSort';
 import { StockHeader, StockTabs } from './shared';
 import { useStockNav } from './stockNav';
 import { num, qtyText } from './stockUtils';
@@ -46,9 +47,11 @@ export function ItemsTab() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const canWrite = useMe().role === 'PURCHASE';
+  // list sort (server-side, remembered per user): no priority on these rows
+  const sortC = useSortControl('stock.items', { onChange: () => setPage(1) });
 
   const q = useStockItems({
-    page, page_size: PAGE_SIZE,
+    page, page_size: PAGE_SIZE, sort: sortC.sort,
     ...(status === 'ALL' ? {} : { status }), ...(type === 'ALL' ? {} : { record_type: type }), ...(search ? { search } : {}),
   });
   const data = q.data;
@@ -82,6 +85,7 @@ export function ItemsTab() {
           <SearchField value={text} onChange={(v) => { setText(v); setPage(1); }} placeholder="Search code or name" />
           <FilterMenu label="Status" value={status} options={statusOptions} allValue="ALL" align="end" onChange={(v) => { setStatus(v); setPage(1); }} />
           <FilterMenu label="Type" value={type} options={typeOptions} allValue="ALL" align="end" onChange={(v) => { setType(v); setPage(1); }} />
+          {sortC.control}
         </ToolbarCard>
 
         <TableCard fill>

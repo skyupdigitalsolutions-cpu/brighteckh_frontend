@@ -10,6 +10,7 @@
 // Supplier price exists ONLY on the Purchase-only sourcing / PO reads: never render it in a Sales / Finance view.
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { http } from '../../api/http';
+import type { ListSort } from '../../ui/desktop/SortMenu';
 import type { components } from '../../api/schema';
 
 type Schemas = components['schemas'];
@@ -113,7 +114,7 @@ export const DELIVERY_STATUSES = ['DELIVERED', 'FAILED', 'DAMAGED'] as const sat
 export const INVOICE_TRIGGERS = ['ADVANCE', 'DISPATCH', 'DELIVERY', 'MILESTONE'] as const satisfies readonly NonNullable<InvoiceTrigger>[];
 
 // ------------------------------------------------------------------ fetch helpers
-export type ListParams = { status?: string[]; stage?: string[]; readiness?: string[]; search?: string; page?: number; page_size?: number; advance_pending?: boolean };
+export type ListParams = { status?: string[]; stage?: string[]; readiness?: string[]; search?: string; page?: number; page_size?: number; advance_pending?: boolean; sort?: ListSort };
 
 function qs(p: object = {}): Record<string, string | number | boolean> {
   const out: Record<string, string | number | boolean> = {};

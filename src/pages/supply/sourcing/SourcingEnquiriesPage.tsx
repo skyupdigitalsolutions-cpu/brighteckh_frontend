@@ -11,6 +11,7 @@ import { useSeenOnOpen } from '../../../layout/DesktopShell';
 import { formatDayTime } from '../../../lib/format';
 import { toneOf } from '../../../lib/tones';
 import { useDebouncedValue } from '../../../lib/useDebouncedValue';
+import { useSortControl } from '../../../ui/desktop/listSort';
 import {
   Badge, EmptyState, PageContent, PageHeader, Pagination, SearchField, SkeletonRows, TD, TH, THead, TR, ToolbarSpacer, cx,
 } from '../../../ui/desktop';
@@ -43,8 +44,9 @@ export function SourcingEnquiriesPage() {
   const [text, setText] = useState('');
   const search = useDebouncedValue(text.trim());
   const [page, setPage] = useState(1);
+  const sortC = useSortControl('supply.sourcing-enquiries', { onChange: () => setPage(1) });
   const q = useSourcingList({ ...(stage ? { stage: [stage] } : { stage: SOURCING_STAGES.filter((s) => s !== 'CANCELLED' && s !== 'QUOTED') }),
-    page, page_size: PAGE_SIZE, ...(search ? { search } : {}) });
+    page, page_size: PAGE_SIZE, sort: sortC.sort, ...(search ? { search } : {}) });
   const data = q.data;
   const total = data?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -70,6 +72,7 @@ export function SourcingEnquiriesPage() {
           </div>
           <ToolbarSpacer />
           <SearchField value={text} onChange={(v) => { setText(v); setPage(1); }} width={260} placeholder="Search enquiry / customer / quote" label="Search enquiries" />
+          {sortC.control}
         </ListToolbar>
 
         <SalesTableCard>

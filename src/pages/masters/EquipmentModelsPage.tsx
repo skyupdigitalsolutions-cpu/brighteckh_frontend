@@ -18,6 +18,7 @@ import { useDuplicateCheck } from './useDuplicateCheck';
 import { MastersHeader, MastersTabs } from './chrome';
 import { DecisionBox, Facts, StatusBadge, StatusStrip } from './parts';
 import { duplicateOf, mdApi, useEquipmentModels, useMdMutation, type EquipmentModel, type EquipmentStatus } from './api';
+import { useSortControl } from '../../ui/desktop/listSort';
 
 const PAGE_SIZE = 25;
 const GAP = 12;
@@ -34,7 +35,9 @@ export function EquipmentModelsPage() {
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState<EquipmentModel | null>(null);
   const [creating, setCreating] = useState(false);
-  const q = useEquipmentModels({ page, page_size: PAGE_SIZE, ...(status ? { status } : {}), ...(search ? { search } : {}) });
+  // list sort (server-side, remembered per user): no priority on these rows
+  const sortC = useSortControl('masters.equipment-models', { onChange: () => setPage(1) });
+  const q = useEquipmentModels({ page, page_size: PAGE_SIZE, sort: sortC.sort, ...(status ? { status } : {}), ...(search ? { search } : {}) });
   const pages = q.data ? Math.max(1, Math.ceil(q.data.total / PAGE_SIZE)) : 1;
 
   return (
@@ -49,6 +52,7 @@ export function EquipmentModelsPage() {
           <StatusStrip value={status} onChange={(v) => { setStatus(v); setPage(1); }} options={STATUSES} counts={q.data?.counts_by_status} />
           <ToolbarSpacer />
           <SearchField value={text} onChange={(v) => { setText(v); setPage(1); }} placeholder="Search model name or code" />
+          {sortC.control}
         </ToolbarCard>
         {q.isError ? (
           <StateCard><ErrorState title="Couldn't load equipment models" body={errorBody(q.error)} onRetry={() => q.refetch()} retrying={q.isFetching} /></StateCard>

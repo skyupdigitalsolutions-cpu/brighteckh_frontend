@@ -17,6 +17,7 @@
 // Quantities arrive as decimal strings; the post body takes numbers (PostGrnLineDto).
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { http } from '../../api/http';
+import type { ListSort } from '../../ui/desktop/SortMenu';
 import type { components } from '../../api/schema';
 
 type Schemas = components['schemas'];
@@ -43,7 +44,7 @@ export type StoresInventoryItem = Schemas['StoresInventoryItem'];
 export type StoresInventoryItemPage = Schemas['StoresInventoryItemPage'];
 export type StoresItemAvailability = Schemas['StoresItemAvailability'];
 
-export type ListParams = { status?: string[]; search?: string; page?: number; page_size?: number };
+export type ListParams = { status?: string[]; search?: string; page?: number; page_size?: number; sort?: ListSort };
 
 /** Drops empty params; arrays -> comma-separated (the API's multi-value format). */
 function qs(p: ListParams = {}): Record<string, string | number> {

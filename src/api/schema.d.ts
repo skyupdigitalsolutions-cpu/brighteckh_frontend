@@ -19695,6 +19695,8 @@ export interface operations {
                 search?: string;
                 page?: number;
                 page_size?: number;
+                /** @description Order before paging: last activity newest / oldest first, then id. This list has no priority: priority_desc / priority_asc = 400. */
+                sort?: "updated_desc" | "updated_asc" | "priority_desc" | "priority_asc";
             };
             header?: never;
             path?: never;
@@ -20042,6 +20044,8 @@ export interface operations {
                 needed_for_sales?: boolean;
                 /** @description Item Master status (one value); omitted = all */
                 status?: "DRAFT" | "UNDER_REVIEW" | "APPROVED" | "ACTIVE" | "ON_HOLD" | "INACTIVE" | "SUPERSEDED";
+                /** @description Order before paging: last activity newest / oldest first, then id. This list has no priority: priority_desc / priority_asc = 400. */
+                sort?: "updated_desc" | "updated_asc" | "priority_desc" | "priority_asc";
             };
             header?: never;
             path?: never;
@@ -20549,6 +20553,8 @@ export interface operations {
                 search?: string;
                 /** @description One or more of PENDING_APPROVAL, APPROVED, REJECTED, INACTIVE (comma-separated) */
                 status?: "PENDING_APPROVAL" | "APPROVED" | "REJECTED" | "INACTIVE";
+                /** @description Order before paging: last activity newest / oldest first, then id. This list has no priority: priority_desc / priority_asc = 400. */
+                sort?: "updated_desc" | "updated_asc" | "priority_desc" | "priority_asc";
             };
             header?: never;
             path?: never;
@@ -20969,6 +20975,8 @@ export interface operations {
                 status?: "DRAFT" | "PENDING" | "ACTIVE" | "SUSPENDED";
                 /** @description true = only service subcontractors (external repair vendors), false = only the others */
                 service_subcontractor?: boolean;
+                /** @description Order before paging: last activity newest / oldest first, then id. This list has no priority: priority_desc / priority_asc = 400. */
+                sort?: "updated_desc" | "updated_asc" | "priority_desc" | "priority_asc";
             };
             header?: never;
             path?: never;
@@ -21265,6 +21273,8 @@ export interface operations {
                 search?: string;
                 /** @description One or more of PENDING_APPROVAL, APPROVED, REJECTED, INACTIVE */
                 status?: "PENDING_APPROVAL" | "APPROVED" | "REJECTED" | "INACTIVE";
+                /** @description Order before paging: last activity newest / oldest first, then id. This list has no priority: priority_desc / priority_asc = 400. */
+                sort?: "updated_desc" | "updated_asc" | "priority_desc" | "priority_asc";
             };
             header?: never;
             path?: never;
@@ -22058,6 +22068,8 @@ export interface operations {
                 priority?: "NORMAL" | "URGENT" | "CRITICAL";
                 /** @description Calendar month of receipt_at (YYYY-MM) in the company timezone */
                 month?: string;
+                /** @description Order before paging: last activity newest / oldest first, or priority (CRITICAL > URGENT > NORMAL) high / low first, then newest, then id. */
+                sort?: "updated_desc" | "updated_asc" | "priority_desc" | "priority_asc";
             };
             header?: never;
             path?: never;
@@ -22511,6 +22523,8 @@ export interface operations {
             query?: {
                 /** @description Only jobs in this service_jobs.status (default: all) */
                 status?: "JOB_CREATED" | "AWAITING_ASSIGNMENT" | "ASSIGNED" | "ACCEPTED" | "INSPECTION" | "ON_HOLD" | "CANCELLED" | "CLOSED" | "OUTSOURCED";
+                /** @description Order before paging: last activity newest / oldest first, or priority (CRITICAL > URGENT > NORMAL) high / low first, then newest, then id. */
+                sort?: "updated_desc" | "updated_asc" | "priority_desc" | "priority_asc";
             };
             header?: never;
             path?: never;
@@ -23098,6 +23112,8 @@ export interface operations {
                 /** @description true = active only, false = inactive only; omitted = both */
                 active?: boolean;
                 vendor_id?: string;
+                /** @description Order before paging: last activity newest / oldest first, then id. This list has no priority: priority_desc / priority_asc = 400. */
+                sort?: "updated_desc" | "updated_asc" | "priority_desc" | "priority_asc";
             };
             header?: never;
             path?: never;
@@ -23398,6 +23414,8 @@ export interface operations {
                 overdue?: boolean;
                 vendor_id?: string;
                 job_id?: string;
+                /** @description Order before paging: last activity newest / oldest first, then id. This list has no priority: priority_desc / priority_asc = 400. */
+                sort?: "updated_desc" | "updated_asc" | "priority_desc" | "priority_asc";
             };
             header?: never;
             path?: never;
@@ -23822,6 +23840,8 @@ export interface operations {
                 search?: string;
                 /** @description Comma-separated: NEW_PARTS, TO_SEND, AWAITING_QUOTES, READY_TO_PRICE, PRICING, QUOTED, CANCELLED */
                 stage?: ("NEW_PARTS" | "TO_SEND" | "AWAITING_QUOTES" | "READY_TO_PRICE" | "PRICING" | "QUOTED" | "CANCELLED")[];
+                /** @description Order before paging: last activity newest / oldest first, then id. This list has no priority: priority_desc / priority_asc = 400. */
+                sort?: "updated_desc" | "updated_asc" | "priority_desc" | "priority_asc";
             };
             header?: never;
             path?: never;
@@ -24334,6 +24354,8 @@ export interface operations {
                 page_size?: number;
                 /** @description true = unread only */
                 unread?: boolean;
+                /** @description Order before paging: last activity newest / oldest first, then id. This list has no priority: priority_desc / priority_asc = 400. */
+                sort?: "updated_desc" | "updated_asc" | "priority_desc" | "priority_asc";
             };
             header?: never;
             path?: never;
@@ -24638,6 +24660,8 @@ export interface operations {
                 page?: number;
                 page_size?: number;
                 status?: "SUPPRESSED" | "QUEUED" | "SENT" | "FAILED" | "SKIPPED";
+                /** @description Order before paging: last activity newest / oldest first, then id. This list has no priority: priority_desc / priority_asc = 400. */
+                sort?: "updated_desc" | "updated_asc" | "priority_desc" | "priority_asc";
             };
             header?: never;
             path?: never;
@@ -25075,7 +25099,10 @@ export interface operations {
     };
     Br10Controller_listBindings: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Order before paging: last activity newest / oldest first, then id. This list has no priority: priority_desc / priority_asc = 400. */
+                sort?: "updated_desc" | "updated_asc" | "priority_desc" | "priority_asc";
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -25303,7 +25330,10 @@ export interface operations {
     };
     Br10Controller_listGrants: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Order before paging: last activity newest / oldest first, then id. This list has no priority: priority_desc / priority_asc = 400. */
+                sort?: "updated_desc" | "updated_asc" | "priority_desc" | "priority_asc";
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -25417,7 +25447,10 @@ export interface operations {
     };
     Br10Controller_pendingMyApproval: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Order before paging: last activity newest / oldest first, then id. This list has no priority: priority_desc / priority_asc = 400. */
+                sort?: "updated_desc" | "updated_asc" | "priority_desc" | "priority_asc";
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -25928,6 +25961,8 @@ export interface operations {
                 priority?: "NORMAL" | "URGENT" | "CRITICAL";
                 /** @description Current engineer (employees.id), or the literal `unassigned` for jobs with no current assignment */
                 engineer_id?: string;
+                /** @description Order before paging: last activity newest / oldest first, or priority (CRITICAL > URGENT > NORMAL) high / low first, then newest, then id. */
+                sort?: "updated_desc" | "updated_asc" | "priority_desc" | "priority_asc";
             };
             header?: never;
             path?: never;
@@ -26110,6 +26145,8 @@ export interface operations {
                 status?: "DRAFT" | "SENT" | "OFFERS_RECEIVED" | "COMPARED" | "CANCELLED" | "EXPIRED";
                 /** @description Only RFQs raised from this job */
                 job_id?: string;
+                /** @description Order before paging: last activity newest / oldest first, then id. This list has no priority: priority_desc / priority_asc = 400. */
+                sort?: "updated_desc" | "updated_asc" | "priority_desc" | "priority_asc";
             };
             header?: never;
             path?: never;
@@ -26174,6 +26211,8 @@ export interface operations {
                 status?: "DRAFT" | "RELEASED_TO_SALES" | "SENT" | "ACCEPTED" | "REJECTED" | "EXPIRED" | "SUPERSEDED";
                 /** @description Only quotes of this job */
                 job_id?: string;
+                /** @description Order before paging: last activity newest / oldest first, then id. This list has no priority: priority_desc / priority_asc = 400. */
+                sort?: "updated_desc" | "updated_asc" | "priority_desc" | "priority_asc";
             };
             header?: never;
             path?: never;
@@ -26653,6 +26692,8 @@ export interface operations {
                 stage?: "TO_SEND" | "AWAITING" | "IN_DISCUSSION" | "ACCEPTED" | "REJECTED" | "EXPIRED";
                 /** @description Only quotes whose latest revision valid_until is strictly before this date (YYYY-MM-DD). Quotes with no valid_until are excluded when this is set. */
                 valid_until_before?: string;
+                /** @description Order before paging: last activity newest / oldest first, then id. This list has no priority: priority_desc / priority_asc = 400. */
+                sort?: "updated_desc" | "updated_asc" | "priority_desc" | "priority_asc";
             };
             header?: never;
             path?: never;
@@ -26715,6 +26756,8 @@ export interface operations {
                 search?: string;
                 /** @description PO status (comma-separated; one or more of RELEASED, ACKNOWLEDGED, SHIPPED). Omitted = all three. */
                 status?: string;
+                /** @description Order before paging: last activity newest / oldest first, then id. This list has no priority: priority_desc / priority_asc = 400. */
+                sort?: "updated_desc" | "updated_asc" | "priority_desc" | "priority_asc";
             };
             header?: never;
             path?: never;
@@ -26834,6 +26877,8 @@ export interface operations {
                 search?: string;
                 /** @description Derived GRN status (comma-separated; one or more of OPEN, PARTIAL, POSTED). Omitted = all. */
                 status?: string;
+                /** @description Order before paging: last activity newest / oldest first, then id. This list has no priority: priority_desc / priority_asc = 400. */
+                sort?: "updated_desc" | "updated_asc" | "priority_desc" | "priority_asc";
             };
             header?: never;
             path?: never;
@@ -26953,6 +26998,8 @@ export interface operations {
                 search?: string;
                 /** @description Enquiry status (comma-separated; one or more of RECEIVED, QUOTED, CANCELLED). Omitted = all. */
                 status?: string;
+                /** @description Order before paging: last activity newest / oldest first, then id. This list has no priority: priority_desc / priority_asc = 400. */
+                sort?: "updated_desc" | "updated_asc" | "priority_desc" | "priority_asc";
             };
             header?: never;
             path?: never;
@@ -27015,6 +27062,8 @@ export interface operations {
                 search?: string;
                 /** @description Derived stage (comma-separated; TO_PRICE, ISSUED, WITH_CUSTOMER, ACCEPTED, PART_ACCEPTED, REJECTED, CANCELLED). TO_PRICE = latest revision DRAFT (Purchase prices / issues it). CANCELLED = latest revision CANCELLED. For an ISSUED latest revision, from its newest customer response: ACCEPTED / PART_ACCEPTED / REJECTED = that response; ENQUIRY / NEGOTIATING / NO_RESPONSE = WITH_CUSTOMER; no response yet = WITH_CUSTOMER if the revision was sent (a dispatch event exists), else ISSUED. */
                 stage?: string;
+                /** @description Order before paging: last activity newest / oldest first, then id. This list has no priority: priority_desc / priority_asc = 400. */
+                sort?: "updated_desc" | "updated_asc" | "priority_desc" | "priority_asc";
             };
             header?: never;
             path?: never;
@@ -27079,6 +27128,8 @@ export interface operations {
                 status?: string;
                 /** @description true = only orders whose recorded terms require an advance that Finance has not confirmed yet (the Finance advances queue); false = only orders without such a pending advance. Omitted = all. */
                 advance_pending?: boolean;
+                /** @description Order before paging: last activity newest / oldest first, then id. This list has no priority: priority_desc / priority_asc = 400. */
+                sort?: "updated_desc" | "updated_asc" | "priority_desc" | "priority_asc";
             };
             header?: never;
             path?: never;
@@ -27141,6 +27192,8 @@ export interface operations {
                 search?: string;
                 /** @description Readiness (comma-separated; READY, WAITING, BLOCKED). READY = at least one line has invoiceable quantity left under the configured trigger (br11_line_invoiceable_qty - br11_line_invoiced_qty > 0). WAITING = nothing invoiceable yet (e.g. not dispatched / delivered). BLOCKED = the server would refuse an invoice now: trigger unset or MILESTONE, no active PRODUCT_SALE GST rate, company invoicing profile incomplete or customer not APPROVED (blocked_reason says which). A customer without GSTIN is not blocked: bill_kind = CASH_BILL (028). */
                 readiness?: string;
+                /** @description Order before paging: last activity newest / oldest first, then id. This list has no priority: priority_desc / priority_asc = 400. */
+                sort?: "updated_desc" | "updated_asc" | "priority_desc" | "priority_asc";
             };
             header?: never;
             path?: never;
@@ -27203,6 +27256,8 @@ export interface operations {
                 search?: string;
                 /** @description Outward status (comma-separated; one or more of DRAFT, DISPATCHED, CANCELLED). Omitted = all. */
                 status?: string;
+                /** @description Order before paging: last activity newest / oldest first, then id. This list has no priority: priority_desc / priority_asc = 400. */
+                sort?: "updated_desc" | "updated_asc" | "priority_desc" | "priority_asc";
             };
             header?: never;
             path?: never;
@@ -27271,6 +27326,8 @@ export interface operations {
                 job_id?: string;
                 /** @description Only requests whose responsible_engineer_id is this employee */
                 engineer_id?: string;
+                /** @description Order before paging: last activity newest / oldest first, or priority (CRITICAL > URGENT > NORMAL) high / low first, then newest, then id. */
+                sort?: "updated_desc" | "updated_asc" | "priority_desc" | "priority_asc";
             };
             header?: never;
             path?: never;
@@ -27341,6 +27398,8 @@ export interface operations {
                 sales_order_id?: string;
                 /** @description Only POs with this supplier_id (fdn_suppliers.id) */
                 supplier_id?: string;
+                /** @description Order before paging: last activity newest / oldest first, then id. This list has no priority: priority_desc / priority_asc = 400. */
+                sort?: "updated_desc" | "updated_asc" | "priority_desc" | "priority_asc";
             };
             header?: never;
             path?: never;
@@ -27415,6 +27474,8 @@ export interface operations {
                 from?: string;
                 /** @description posted_at on or before this date (YYYY-MM-DD, company timezone, inclusive) */
                 to?: string;
+                /** @description Order before paging: last activity newest / oldest first, then id. This list has no priority: priority_desc / priority_asc = 400. */
+                sort?: "updated_desc" | "updated_asc" | "priority_desc" | "priority_asc";
             };
             header?: never;
             path?: never;
@@ -27481,6 +27542,8 @@ export interface operations {
                 record_type?: string;
                 /** @description stock_flag (comma-separated; STOCK, NON_STOCK, CONSUMABLE). Omitted = all. */
                 stock_flag?: string;
+                /** @description Order before paging: last activity newest / oldest first, then id. This list has no priority: priority_desc / priority_asc = 400. */
+                sort?: "updated_desc" | "updated_asc" | "priority_desc" | "priority_asc";
             };
             header?: never;
             path?: never;
@@ -27600,6 +27663,8 @@ export interface operations {
                 search?: string;
                 /** @description status (comma-separated; DRAFT, UNDER_REVIEW, APPROVED, ACTIVE, ON_HOLD, INACTIVE, SUPERSEDED). Omitted = all. */
                 status?: string;
+                /** @description Order before paging: last activity newest / oldest first, then id. This list has no priority: priority_desc / priority_asc = 400. */
+                sort?: "updated_desc" | "updated_asc" | "priority_desc" | "priority_asc";
             };
             header?: never;
             path?: never;
@@ -27730,6 +27795,8 @@ export interface operations {
                 sales_order_id?: string;
                 /** @description Only POs with this supplier_id (fdn_suppliers.id) */
                 supplier_id?: string;
+                /** @description Order before paging: last activity newest / oldest first, then id. This list has no priority: priority_desc / priority_asc = 400. */
+                sort?: "updated_desc" | "updated_asc" | "priority_desc" | "priority_asc";
             };
             header?: never;
             path?: never;
@@ -27851,6 +27918,8 @@ export interface operations {
                 status?: string;
                 /** @description Hold type (comma-separated; HELD, REJECTED). Omitted = both. */
                 hold_type?: string;
+                /** @description Order before paging: last activity newest / oldest first, then id. This list has no priority: priority_desc / priority_asc = 400. */
+                sort?: "updated_desc" | "updated_asc" | "priority_desc" | "priority_asc";
             };
             header?: never;
             path?: never;
@@ -28032,6 +28101,8 @@ export interface operations {
                 search?: string;
                 /** @description Kind (comma-separated; BR12_INSPECTION, BR13_OPINION). Omitted = both. */
                 kind?: string;
+                /** @description Order before paging: last activity newest / oldest first, then id. This list has no priority: priority_desc / priority_asc = 400. */
+                sort?: "updated_desc" | "updated_asc" | "priority_desc" | "priority_asc";
             };
             header?: never;
             path?: never;
@@ -29140,6 +29211,8 @@ export interface operations {
                 status?: "REGISTERED" | "ON_HOLD" | "AUTHORISED" | "REJECTED" | "CANCELLED" | "CLOSED";
                 /** @description RMA no., sales order no., customer name / code */
                 search?: string;
+                /** @description Order before paging: last activity newest / oldest first, then id. This list has no priority: priority_desc / priority_asc = 400. */
+                sort?: "updated_desc" | "updated_asc" | "priority_desc" | "priority_asc";
             };
             header?: never;
             path?: never;
@@ -30706,6 +30779,8 @@ export interface operations {
                 po_id?: string;
                 /** @description Case no., PO no., GRN no., supplier name */
                 search?: string;
+                /** @description Order before paging: last activity newest / oldest first, then id. This list has no priority: priority_desc / priority_asc = 400. */
+                sort?: "updated_desc" | "updated_asc" | "priority_desc" | "priority_asc";
             };
             header?: never;
             path?: never;
@@ -32031,6 +32106,8 @@ export interface operations {
         parameters: {
             query?: {
                 po_id?: string;
+                /** @description Order before paging: last activity newest / oldest first, then id. This list has no priority: priority_desc / priority_asc = 400. */
+                sort?: "updated_desc" | "updated_asc" | "priority_desc" | "priority_asc";
             };
             header?: never;
             path?: never;
@@ -32148,6 +32225,8 @@ export interface operations {
             query?: {
                 status?: "REQUESTED" | "POSTED";
                 case_id?: string;
+                /** @description Order before paging: last activity newest / oldest first, then id. This list has no priority: priority_desc / priority_asc = 400. */
+                sort?: "updated_desc" | "updated_asc" | "priority_desc" | "priority_asc";
             };
             header?: never;
             path?: never;
@@ -33670,6 +33749,8 @@ export interface operations {
                 warranty_status?: string;
                 /** @description true = no original job matched yet (Purchase matching queue) */
                 unmatched?: "true" | "false";
+                /** @description Order before paging: last activity newest / oldest first, or priority (CRITICAL > URGENT > NORMAL) high / low first, then newest, then id. */
+                sort?: "updated_desc" | "updated_asc" | "priority_desc" | "priority_asc";
             };
             header?: never;
             path?: never;
@@ -33734,6 +33815,8 @@ export interface operations {
                 customer_id?: string;
                 /** @description Use this case's customer */
                 case_id?: string;
+                /** @description Order before paging: last activity newest / oldest first, then id. This list has no priority: priority_desc / priority_asc = 400. */
+                sort?: "updated_desc" | "updated_asc" | "priority_desc" | "priority_asc";
             };
             header?: never;
             path?: never;
@@ -33795,6 +33878,8 @@ export interface operations {
                 /** @description Case-insensitive substring match (see each endpoint for the fields searched) */
                 search?: string;
                 case_id: string;
+                /** @description Order before paging: last activity newest / oldest first, then id. This list has no priority: priority_desc / priority_asc = 400. */
+                sort?: "updated_desc" | "updated_asc" | "priority_desc" | "priority_asc";
             };
             header?: never;
             path?: never;
@@ -33857,6 +33942,8 @@ export interface operations {
                 search?: string;
                 /** @description Status (comma-separated; REQUESTED, FULFILLED, DECLINED) */
                 status?: string;
+                /** @description Order before paging: last activity newest / oldest first, then id. This list has no priority: priority_desc / priority_asc = 400. */
+                sort?: "updated_desc" | "updated_asc" | "priority_desc" | "priority_asc";
             };
             header?: never;
             path?: never;
@@ -33919,6 +34006,8 @@ export interface operations {
                 search?: string;
                 /** @description true = only repeat jobs with no assessment yet */
                 pending?: "true" | "false";
+                /** @description Order before paging: last activity newest / oldest first, or priority (CRITICAL > URGENT > NORMAL) high / low first, then newest, then id. */
+                sort?: "updated_desc" | "updated_asc" | "priority_desc" | "priority_asc";
             };
             header?: never;
             path?: never;
@@ -38537,6 +38626,8 @@ export interface operations {
                 customer_id?: string;
                 /** @description Only the batch holding this job */
                 job_id?: string;
+                /** @description Order before paging: last activity newest / oldest first, then id. This list has no priority: priority_desc / priority_asc = 400. */
+                sort?: "updated_desc" | "updated_asc" | "priority_desc" | "priority_asc";
             };
             header?: never;
             path?: never;
@@ -38949,6 +39040,8 @@ export interface operations {
             query?: {
                 status?: "ISSUED" | "PARTIALLY_PAID" | "PAID" | "CANCELLED";
                 customer_id?: string;
+                /** @description Order before paging: last activity newest / oldest first, then id. This list has no priority: priority_desc / priority_asc = 400. */
+                sort?: "updated_desc" | "updated_asc" | "priority_desc" | "priority_asc";
             };
             header?: never;
             path?: never;
@@ -39423,6 +39516,8 @@ export interface operations {
                 page_size?: number;
                 /** @description payment_reference, customer name / code, payment mode */
                 search?: string;
+                /** @description Order before paging: last activity newest / oldest first, then id. This list has no priority: priority_desc / priority_asc = 400. */
+                sort?: "updated_desc" | "updated_asc" | "priority_desc" | "priority_asc";
             };
             header?: never;
             path?: never;
@@ -39782,6 +39877,8 @@ export interface operations {
                 customer_id?: string;
                 /** @description Only this job (e.g. a link from the job workspace) */
                 job_id?: string;
+                /** @description Order before paging: last activity newest / oldest first, or priority (CRITICAL > URGENT > NORMAL) high / low first, then newest, then id. */
+                sort?: "updated_desc" | "updated_asc" | "priority_desc" | "priority_asc";
             };
             header?: never;
             path?: never;
@@ -39842,6 +39939,8 @@ export interface operations {
                 page_size?: number;
                 /** @description Case-insensitive substring match (see each endpoint for the fields searched) */
                 search?: string;
+                /** @description Order before paging: last activity newest / oldest first, then id. This list has no priority: priority_desc / priority_asc = 400. */
+                sort?: "updated_desc" | "updated_asc" | "priority_desc" | "priority_asc";
             };
             header?: never;
             path?: never;
@@ -39911,6 +40010,8 @@ export interface operations {
                 customer_id?: string;
                 /** @description true = a balance is still due (ISSUED / PARTIALLY_PAID); false = PAID / CANCELLED */
                 open?: "true" | "false";
+                /** @description Order before paging: last activity newest / oldest first, then id. This list has no priority: priority_desc / priority_asc = 400. */
+                sort?: "updated_desc" | "updated_asc" | "priority_desc" | "priority_asc";
             };
             header?: never;
             path?: never;
@@ -43298,6 +43399,8 @@ export interface operations {
                 search?: string;
                 /** @description true = only assemblies with their own term */
                 only_set?: "true" | "false";
+                /** @description Order before paging: last activity newest / oldest first, then id. This list has no priority: priority_desc / priority_asc = 400. */
+                sort?: "updated_desc" | "updated_asc" | "priority_desc" | "priority_asc";
             };
             header?: never;
             path?: never;

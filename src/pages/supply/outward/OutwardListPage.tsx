@@ -10,6 +10,7 @@ import { enumLabel, formatDateTime } from '../../../lib/format';
 import {
   Button, EmptyState, ErrorState, Ic, PageContent, PageHeader, Pagination, SearchField, SkeletonRows, StatusPill, errorBody,
 } from '../../../ui/desktop';
+import { useSortControl } from '../../../ui/desktop/listSort';
 import { useOutwards, type OutwardRow } from '../api';
 import { SupplyTabs } from '../ui';
 import { CreateOutwardDrawer } from './CreateOutwardDrawer';
@@ -26,7 +27,8 @@ export function OutwardListPage() {
   const [drawer, setDrawer] = useState(false);
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
-  const q = useOutwards({ search: search.trim() || undefined, page, page_size: PAGE_SIZE });
+  const sortC = useSortControl('supply.outwards', { onChange: () => setPage(1) });
+  const q = useOutwards({ search: search.trim() || undefined, page, page_size: PAGE_SIZE, sort: sortC.sort });
 
   const open = drawer || createFor !== null;
   const close = () => {
@@ -46,6 +48,7 @@ export function OutwardListPage() {
           {q.data && <p className="whitespace-nowrap text-[14px] leading-[20px] text-fg-2">{total} {total === 1 ? 'outward' : 'outwards'}</p>}
           <div className="h-px min-w-px flex-1" aria-hidden />
           <SearchField value={search} onChange={(v) => { setSearch(v); setPage(1); }} placeholder="Search outward / customer" label="Search outwards" />
+          {sortC.control}
         </ListToolbar>
 
         <ListCard center={q.isError}>

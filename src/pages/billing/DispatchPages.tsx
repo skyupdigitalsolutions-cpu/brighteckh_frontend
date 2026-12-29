@@ -15,6 +15,7 @@ import {
 } from '../../ui/desktop';
 import { BATCH_STAGES, billingApi, billingText, nice, useBatches, useBillingMutation, useReadyJobs, type BatchStage, type ReadyJob } from './api';
 import { Check, DispatchTabs, Two } from './ui';
+import { useSortControl } from '../../ui/desktop/listSort';
 
 const PAGE_SIZE = 25;
 const GAP = 12;
@@ -26,7 +27,9 @@ export function DispatchReadyPage() {
   const [picked, setPicked] = useState<Record<string, ReadyJob>>({});
   const [create, setCreate] = useState(false);
   const term = useDebouncedValue(search.trim(), 300);
-  const q = useReadyJobs({ page, page_size: PAGE_SIZE, search: term || undefined });
+  // list sort (server-side, remembered per user): jobs have a priority
+  const sortC = useSortControl('billing.dispatch-ready', { priority: true, onChange: () => setPage(1) });
+  const q = useReadyJobs({ page, page_size: PAGE_SIZE, sort: sortC.sort, search: term || undefined });
   const rows = q.data?.rows ?? [];
   const pages = q.data ? Math.max(1, Math.ceil(q.data.total / PAGE_SIZE)) : 1;
   const sel = Object.values(picked);
@@ -53,6 +56,7 @@ export function DispatchReadyPage() {
           <ToolbarSpacer />
           {sel.length > 0 && <p className="whitespace-nowrap text-[14px] leading-[20px] text-fg-2">Selected for {sel[0].customer_name}</p>}
           {sel.length > 0 && <Button kind="ghost" onClick={() => setPicked({})}>Clear</Button>}
+          {sortC.control}
         </ToolbarCard>
         <TableCard fill>
           {q.isError ? (
@@ -160,7 +164,9 @@ export function DispatchBatchesPage() {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const term = useDebouncedValue(search.trim(), 300);
-  const q = useBatches({ page, page_size: PAGE_SIZE, stage: stage === 'ALL' ? undefined : stage, search: term || undefined });
+  // list sort (server-side, remembered per user): no priority on these rows
+  const sortC = useSortControl('billing.dispatch-batches', { onChange: () => setPage(1) });
+  const q = useBatches({ page, page_size: PAGE_SIZE, sort: sortC.sort, stage: stage === 'ALL' ? undefined : stage, search: term || undefined });
   const rows = q.data?.rows ?? [];
   const pages = q.data ? Math.max(1, Math.ceil(q.data.total / PAGE_SIZE)) : 1;
   const counts = q.data?.counts_by_stage;
@@ -174,6 +180,7 @@ export function DispatchBatchesPage() {
           <SearchField value={search} onChange={(v) => { setSearch(v); setPage(1); }} placeholder="Challan, job, customer, carrier ref" />
           <ToolbarSpacer />
           <FilterMenu label="Stage" value={stage} options={opts} allValue="ALL" align="end" onChange={(v) => { setStage(v); setPage(1); }} />
+          {sortC.control}
         </ToolbarCard>
         <TableCard fill>
           {q.isError ? (

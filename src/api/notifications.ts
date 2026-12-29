@@ -1,17 +1,18 @@
 // In-app notifications (backend migration 042, src/modules/notifications). Every role reads ONLY its own alerts;
 // settings / outbox / run are SYSTEM_ADMIN. The generated schema.d.ts doesn't carry these routes yet, so the types are local.
 //
-//   GET  /notifications?page=&page_size=(<=100)&unread=true   newest first
+//   GET  /notifications?page=&page_size=(<=100)&unread=true&sort=   newest first by default (sort = Sort control)
 //   GET  /notifications/unread-count                         { unread }
 //   GET  /notifications/nav-counts                           { unread, tabs } (bell + tab badges, 047)
 //   POST /notifications/nav-seen { nav_key }                 the caller opened that tab
 //   POST /notifications/:id/read                             the row (404 if it isn't the caller's)
 //   POST /notifications/read-all                             { marked }
 //   GET  /notifications/settings  · PUT /notifications/settings   (SYSTEM_ADMIN)
-//   GET  /notifications/outbox?status=&page=&page_size=           (SYSTEM_ADMIN)
+//   GET  /notifications/outbox?status=&page=&page_size=&sort=     (SYSTEM_ADMIN)
 //   POST /notifications/run                                       (SYSTEM_ADMIN) { added, dispatched }
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { http } from './http';
+import type { ListSort } from '../ui/desktop/SortMenu';
 
 export type NotificationRow = {
   id: string;
@@ -60,7 +61,7 @@ export type OutboxRow = {
   processed_at: string | null;
 };
 export type OutboxPage = { rows: OutboxRow[]; total: number; page: number; page_size: number };
-export type OutboxQuery = { status?: OutboxStatus; page?: number; page_size?: number };
+export type OutboxQuery = { status?: OutboxStatus; page?: number; page_size?: number; sort?: ListSort };
 
 // Nav badges (backend 047 + 051): GET /notifications/nav-counts = { unread, tabs, groups }.
 //   tabs   = one count per SUB-TAB route (leaf), with the top-nav pill it sits under (`parent`);
@@ -73,13 +74,14 @@ export type NavCounts = { unread: number; tabs: NavTabCount[]; groups: NavGroupC
 const k = {
   all: ['notifications'] as const,
   unread: ['notifications', 'nav-counts'] as const,
-  list: (pageSize: number) => ['notifications', 'list', pageSize] as const,
+  list: (pageSize: number, sort?: ListSort) => ['notifications', 'list', pageSize, sort ?? null] as const,
   settings: ['notifications-admin', 'settings'] as const,
   outbox: (q: OutboxQuery) => ['notifications-admin', 'outbox', q] as const,
 };
 
 export const notificationsApi = {
-  list: (pageSize: number) => http.get<NotificationPage>('/notifications', { params: { page: 1, page_size: pageSize } }).then((r) => r.data),
+  list: (pageSize: number, sort?: ListSort) =>
+    http.get<NotificationPage>('/notifications', { params: { page: 1, page_size: pageSize, ...(sort ? { sort } : {}) } }).then((r) => r.data),
   unreadCount: () => http.get<{ unread: number }>('/notifications/unread-count').then((r) => r.data),
   navCounts: () => http.get<NavCounts>('/notifications/nav-counts').then((r) => r.data),
   navSeen: (navKey: string) => http.post<{ nav_key: string; seen_at: string }>('/notifications/nav-seen', { nav_key: navKey }).then((r) => r.data),
@@ -88,7 +90,7 @@ export const notificationsApi = {
   settings: () => http.get<NotificationSettings>('/notifications/settings').then((r) => r.data),
   saveSettings: (b: NotificationSettingsBody) => http.put<NotificationSettings>('/notifications/settings', b).then((r) => r.data),
   outbox: (q: OutboxQuery) => http.get<OutboxPage>('/notifications/outbox', {
-    params: { ...(q.status ? { status: q.status } : {}), page: q.page ?? 1, page_size: q.page_size ?? 25 },
+    params: { ...(q.status ? { status: q.status } : {}), page: q.page ?? 1, page_size: q.page_size ?? 25, ...(q.sort ? { sort: q.sort } : {}) },
   }).then((r) => r.data),
   run: () => http.post<{ added: number; dispatched: number }>('/notifications/run', {}).then((r) => r.data),
 };
@@ -138,10 +140,10 @@ export function useMarkNavSeen() {
 
 export const NAV_COUNTS_KEY = k.unread;
 
-/** The newest `pageSize` alerts (the bell panel); only fetched while the panel is open. */
-export const useNotificationList = (pageSize: number, enabled: boolean) => useQuery({
-  queryKey: k.list(pageSize),
-  queryFn: () => notificationsApi.list(pageSize),
+/** The first `pageSize` alerts (the bell panel; newest first unless `sort` says otherwise); only fetched while the panel is open. */
+export const useNotificationList = (pageSize: number, enabled: boolean, sort?: ListSort) => useQuery({
+  queryKey: k.list(pageSize, sort),
+  queryFn: () => notificationsApi.list(pageSize, sort),
   enabled,
   refetchOnWindowFocus: true,
 });

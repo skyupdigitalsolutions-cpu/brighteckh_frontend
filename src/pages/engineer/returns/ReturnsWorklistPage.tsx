@@ -1,7 +1,7 @@
 // E-R1 · Returns waiting for the engineer (mobile, kit-built — no Figma frames; same treatment as E1 My jobs).
 // GET /engineer/returns (ENGINEER, company-wide — any active engineer may inspect / give an opinion): BR-12 receipt lines in
-// quarantine waiting for inspection + BR-13 warranty-defect lines waiting for an opinion, oldest first. Chips All / Inspection
-// / Opinion with server counts. Row → the action screen. Four states: loading list · error · empty · rows.
+// quarantine waiting for inspection + BR-13 warranty-defect lines waiting for an opinion, in the server's `sort` order (Sort
+// control, default newest first). Chips All / Inspection / Opinion with server counts. Row → the action screen. Four states: loading list · error · empty · rows.
 import { useNavCounts } from '../../../api/notifications';
 import { useSeenOnOpen } from '../../../layout/DesktopShell';
 import { useState } from 'react';
@@ -11,6 +11,7 @@ import { formatDayTime, formatQty } from '../../../lib/format';
 import { cx, EmptyState, ErrorState, LoadingList, StatusBadge } from '../../../ui/primitives';
 import { MobilePage } from '../../../ui/mobile';
 import { useEngineerReturns, type WorkKind, type WorkRow } from './api';
+import { useSortControl } from '../../../ui/desktop/listSort';
 
 const CHIPS: { key: WorkKind | 'ALL'; label: string }[] = [
   { key: 'ALL', label: 'All' }, { key: 'BR12_INSPECTION', label: 'Customer returns · inspect' }, { key: 'BR13_OPINION', label: 'Supplier returns · opinion' },
@@ -21,7 +22,8 @@ const workHref = (r: WorkRow) =>
 
 export function ReturnsWorklistPage() {
   const [kind, setKind] = useState<WorkKind | 'ALL'>('ALL');
-  const q = useEngineerReturns({ kind: kind === 'ALL' ? undefined : kind });
+  const sortC = useSortControl('engineer.returns');
+  const q = useEngineerReturns({ kind: kind === 'ALL' ? undefined : kind, sort: sortC.sort });
   const counts = q.data?.counts_by_kind ?? {};
   const total = (counts.BR12_INSPECTION ?? 0) + (counts.BR13_OPINION ?? 0);
   useSeenOnOpen('/jobs/returns', useNavCounts().data);
@@ -49,7 +51,7 @@ export function ReturnsWorklistPage() {
               );
             })}
           </div>
-          <p className="text-sm leading-5 text-fg-2">Oldest first</p>
+          <div className="flex w-full items-center justify-end">{sortC.control}</div>
           {q.data.rows.length === 0 ? <p className="py-6 text-center text-base text-fg-2">Nothing in this filter.</p> : (
             <ul className={cx('flex flex-col gap-3', q.isPlaceholderData && 'opacity-60')}>
               {q.data.rows.map((r) => <li key={r.target_id}><WorkCard r={r} /></li>)}

@@ -21,6 +21,7 @@ import {
   TD, TH, THead, TR, errorBody,
 } from '../../../ui/desktop';
 import { qtyText, num } from '../../purchase/stock/stockUtils';
+import { useSortControl } from '../../../ui/desktop/listSort';
 import { useQuarantine, type QuarantineRow } from '../api';
 
 const GAP = 12;
@@ -35,7 +36,8 @@ const NEXT: Record<QuarantineRow['next_step'], string> = {
 
 export function QuarantinePage() {
   const [page, setPage] = useState(1);
-  const q = useQuarantine({ page, page_size: PAGE_SIZE });
+  const sortC = useSortControl('stores.quarantine', { onChange: () => setPage(1) });
+  const q = useQuarantine({ page, page_size: PAGE_SIZE, sort: sortC.sort });
   const rows = q.data?.rows ?? [];
   const pages = q.data ? Math.ceil(q.data.total / PAGE_SIZE) : 0;
   const mismatches = q.data?.ledger_mismatches ?? [];
@@ -47,6 +49,7 @@ export function QuarantinePage() {
         <InlineAlert tone="neutral" title="Stores can't release quarantine stock">
           Purchase returns it to the supplier or decides to accept it. You&apos;ll see the result here.
         </InlineAlert>
+        <div className="flex w-full items-center justify-end">{sortC.control}</div>
         <GlassCard strong radius="rounded-[24px]" className="flex min-h-[720px] w-full min-w-0 flex-1 flex-col items-stretch overflow-x-auto p-[16px]">
           {q.isError ? (
             <div className="flex flex-1 items-center justify-center">

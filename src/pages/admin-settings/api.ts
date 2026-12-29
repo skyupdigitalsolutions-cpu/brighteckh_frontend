@@ -12,12 +12,13 @@
 //   POST /admin/settings/companies/:id/holidays[/:hid/remove]
 //   PUT  /admin/settings/gst-rates                          GLOBAL: rate (+ HSN/SAC) per quote line type
 //   PUT  /admin/settings/test-sla-targets                   GLOBAL: BR-07 test-start SLA per job priority
-//   GET  /admin/settings/warranty-terms                     GLOBAL (028): repair warranty months per assembly (null = 3)
+//   GET  /admin/settings/warranty-terms?sort=               GLOBAL (028): repair warranty months per assembly (null = 3)
 //   PUT  /admin/settings/warranty-terms/:assemblyId         { warranty_months: 1-120 | null }
 // Every per-company write returns the refreshed AdminCompanySettings.
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { http } from '../../api/http';
 import type { components } from '../../api/schema';
+import type { ListSort } from '../../ui/desktop/SortMenu';
 
 type S = components['schemas'];
 export type CompanySettings = S['AdminCompanySettings'];
@@ -38,7 +39,7 @@ export type DayRule = S['WorkingCalendarDayRulesRow'];
 export type SettingsTab = keyof S['SettingsLastSaved'];
 export type WarrantyTermRow = S['WarrantyTermRow'];
 export type WarrantyTermPage = S['WarrantyTermPage'];
-export type WarrantyQuery = { search?: string; only_set?: boolean; page?: number; page_size?: number };
+export type WarrantyQuery = { search?: string; only_set?: boolean; page?: number; page_size?: number; sort?: ListSort };
 
 /** Role codes an authority can be given (ROLES in the backend DTOs). */
 export const ROLE_CODES = ['PURCHASE', 'ENGINEER', 'SALES', 'STORES_QUALITY', 'EXTERNAL_COORD', 'FINANCE', 'MANAGEMENT', 'SYSTEM_ADMIN'] as const;
@@ -70,7 +71,10 @@ export const settingsApi = {
   gstRate: (b: GstRateBody) => put<GstRow[]>('/admin/settings/gst-rates', b),
   testSla: (b: TestSlaBody) => put<S['TestSlaTarget'][]>('/admin/settings/test-sla-targets', b),
   warrantyTerms: (q: WarrantyQuery) => http.get<WarrantyTermPage>('/admin/settings/warranty-terms', {
-    params: { ...(q.search ? { search: q.search } : {}), ...(q.only_set ? { only_set: 'true' } : {}), page: q.page ?? 1, page_size: q.page_size ?? 25 },
+    params: {
+      ...(q.search ? { search: q.search } : {}), ...(q.only_set ? { only_set: 'true' } : {}), page: q.page ?? 1, page_size: q.page_size ?? 25,
+      ...(q.sort ? { sort: q.sort } : {}),
+    },
   }).then((r) => r.data),
   setWarrantyTerm: (assemblyId: string, months: number | null) =>
     put<WarrantyTermRow>(`/admin/settings/warranty-terms/${assemblyId}`, { warranty_months: months }),

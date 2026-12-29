@@ -18,6 +18,7 @@ import {
 } from '../../../ui/desktop';
 import { useDebouncedValue } from '../../../lib/useDebouncedValue';
 import { useStockAssemblies, type AssemblyRow, type MasterStatus } from './api';
+import { useSortControl } from '../../../ui/desktop/listSort';
 import { StockHeader, StockTabs } from './shared';
 import { useStockNav } from './stockNav';
 
@@ -32,8 +33,10 @@ export function AssembliesTab() {
   const search = useDebouncedValue(text.trim());
   const [page, setPage] = useState(1);
   const [creating, setCreating] = useState(false);
+  // list sort (server-side, remembered per user): no priority on these rows
+  const sortC = useSortControl('stock.assemblies', { onChange: () => setPage(1) });
   const canWrite = useMe().role === 'PURCHASE';
-  const q = useStockAssemblies({ page, page_size: PAGE_SIZE, ...(status === 'ALL' ? {} : { status }), ...(search ? { search } : {}) });
+  const q = useStockAssemblies({ page, page_size: PAGE_SIZE, sort: sortC.sort, ...(status === 'ALL' ? {} : { status }), ...(search ? { search } : {}) });
   const data = q.data;
   const total = data?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -58,6 +61,7 @@ export function AssembliesTab() {
           <ToolbarSpacer />
           <SearchField value={text} onChange={(v) => { setText(v); setPage(1); }} placeholder="Search code, name or OEM" />
           <FilterMenu label="Status" value={status} options={statusOptions} allValue="ALL" align="end" onChange={(v) => { setStatus(v); setPage(1); }} />
+          {sortC.control}
         </ToolbarCard>
         <GapNote code="GAP-STK-4">The Assembly Master has no make or model columns: the Make / model column shows its OEM compatibility text.</GapNote>
 

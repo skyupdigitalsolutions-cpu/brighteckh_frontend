@@ -11,6 +11,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { http } from '../../../api/http';
 import type { S } from '../../../api/types';
 import { pk } from '../api';
+import type { ListSort } from '../../../ui/desktop/SortMenu';
 
 const get = <T,>(url: string, params?: Record<string, unknown>) => http.get<T>(url, { params }).then((r) => r.data);
 const post = <T,>(url: string, body?: unknown) => http.post<T>(url, body ?? {}).then((r) => r.data);
@@ -34,6 +35,8 @@ export type PurchaseMrListParams = {
   engineer_id?: string;
   /** Request number, job number, engineer name, customer name. */
   search?: string;
+  /** Server-side order (default updated_desc); requests have a priority. */
+  sort?: ListSort;
 };
 
 /** Drops empty params; arrays → comma-separated. */

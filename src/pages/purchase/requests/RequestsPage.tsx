@@ -31,6 +31,7 @@ import { cx } from '../../../ui/desktop/Icon';
 import { useDebouncedValue } from '../../../lib/useDebouncedValue';
 import { usePurchaseMrList, type MrStatus, type PurchaseMrListPage, type PurchaseMrListRow } from './api';
 import { RequestDetail, DetailSkeleton, type ResultBanner } from './RequestDetail';
+import { useSortControl } from '../../../ui/desktop/listSort';
 
 const PAGE_SIZE = 10;
 const COLS = { request: 110, job: 90, priority: 96, status: 150 } as const;
@@ -59,6 +60,8 @@ export function RequestsPage() {
   const [picked, setPicked] = useState<PurchaseMrListRow | null>(null);
   const [banner, setBanner] = useState<ResultBanner | null>(null);
   const q = useDebouncedValue(search.trim());
+  // list sort (server-side, remembered per user): requests have a priority
+  const sortC = useSortControl('purchase.requests', { priority: true, onChange: () => { setPage(1); setPicked(null); } });
   // Deep link from a "Material request to process" alert (051): ?mr=<id>&job=<job> lists that job's requests with the
   // linked one open. Changing tab / search / page drops the link.
   const [params, setParams] = useSearchParams();
@@ -67,7 +70,7 @@ export function RequestsPage() {
   const unlink = () => { if (linkedMr) setParams((p) => { const n = new URLSearchParams(p); n.delete('mr'); n.delete('job'); return n; }, { replace: true }); };
 
   const statuses = TABS.find((t) => t.key === tab)!.statuses;
-  const listQ = usePurchaseMrList({ page, page_size: PAGE_SIZE, status: statuses, ...(q ? { search: q } : {}), ...(linkedJob ? { job_id: linkedJob } : {}) });
+  const listQ = usePurchaseMrList({ page, page_size: PAGE_SIZE, sort: sortC.sort, status: statuses, ...(q ? { search: q } : {}), ...(linkedJob ? { job_id: linkedJob } : {}) });
   const data = listQ.data;
   const rows = data?.rows ?? [];
   const pages = Math.max(1, Math.ceil((data?.total ?? 0) / PAGE_SIZE));
@@ -109,13 +112,16 @@ export function RequestsPage() {
           <div className="flex min-h-[586px] w-full flex-1 items-stretch gap-[16px]">
             {/* List (177:118003) */}
             <section aria-label="Material requests" className={cx(card, 'min-w-px flex-1')}>
-              <SearchField
-                value={search}
-                onChange={changeSearch}
-                placeholder="Search MR, job, engineer"
-                width="full"
-                className="w-full !rounded-[20px] !border-transparent !bg-subtle"
-              />
+              <div className="flex w-full items-center gap-[10px]">
+                <SearchField
+                  value={search}
+                  onChange={changeSearch}
+                  placeholder="Search MR, job, engineer"
+                  width="full"
+                  className="min-w-0 flex-1 !rounded-[20px] !border-transparent !bg-subtle"
+                />
+                {sortC.control}
+              </div>
               <div className="h-[14px] w-px shrink-0" aria-hidden />
               {!data ? (
                 <>

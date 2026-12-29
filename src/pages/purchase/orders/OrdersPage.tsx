@@ -27,6 +27,7 @@ import { formatINR } from '../../../lib/format';
 import { useDebouncedValue } from '../../../lib/useDebouncedValue';
 import { jobSource } from '../sourcing/jobSource';
 import { usePoList, type PoListRow, type PoStatus } from './api';
+import { useSortControl } from '../../../ui/desktop/listSort';
 import { expectedText } from './poText';
 import { SupplierRefsCell } from '../../../ui/references';
 
@@ -50,8 +51,10 @@ export function OrdersPage() {
   const search = useDebouncedValue(text.trim());
   const [page, setPage] = useState(1);
   const [newOpen, setNewOpen] = useState(false);
+  // list sort (server-side, remembered per user): POs have no priority
+  const sortC = useSortControl('purchase.orders', { onChange: () => setPage(1) });
 
-  const listQ = usePoList({ page, page_size: PAGE_SIZE, ...(tab === 'ALL' ? {} : { status: tab }), ...(search ? { search } : {}) });
+  const listQ = usePoList({ page, page_size: PAGE_SIZE, sort: sortC.sort, ...(tab === 'ALL' ? {} : { status: tab }), ...(search ? { search } : {}) });
   const data = listQ.data;
   const counts = data?.counts_by_status;
   const countOf = (t: TabValue) => (!counts ? null : t === 'ALL' ? Object.values(counts).reduce((a, b) => a + b, 0) : counts[t]);
@@ -75,6 +78,7 @@ export function OrdersPage() {
           <p className="whitespace-nowrap text-[14px] leading-[20px] text-fg-2">{countLabel}</p>
           <ToolbarSpacer />
           <SearchField value={text} onChange={(v) => { setText(v); setPage(1); }} placeholder="Search PO, supplier, job" />
+          {sortC.control}
         </ToolbarCard>
 
         {tab === 'CLOSED' && (

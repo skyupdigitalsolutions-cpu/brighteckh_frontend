@@ -14,13 +14,16 @@ import {
 import { expectedText } from '../../purchase/orders/poText';
 import { useMgPoList, type MgPoRow } from './api';
 import { SupplierRefsCell } from '../../../ui/references';
+import { useSortControl } from '../../../ui/desktop/listSort';
 
 const PAGE_SIZE = 25;
 const COLS = { po: 130, job: 110, lines: 60, expected: 130, status: 150 } as const;
 
 export function MgOrdersPage() {
   const [page, setPage] = useState(1);
-  const q = useMgPoList({ page, page_size: PAGE_SIZE });
+  // list sort (server-side, remembered per user): POs have no priority
+  const sortC = useSortControl('management.orders', { onChange: () => setPage(1) });
+  const q = useMgPoList({ page, page_size: PAGE_SIZE, sort: sortC.sort });
   const total = q.data?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const rows = q.data?.rows ?? [];
@@ -29,6 +32,7 @@ export function MgOrdersPage() {
     <>
       <PageHeader title="Purchase orders" meta="Supplier POs raised from chosen offers · release → acknowledge → ship → receive · view only" />
       <PageContent className="flex-1">
+        <div className="flex w-full items-center justify-end">{sortC.control}</div>
         <TableCard fill>
           <div role="row" className="flex w-full shrink-0 items-start gap-[12px] overflow-clip rounded-t-popover bg-subtle px-[16px] py-[12px]">
             <TH w={COLS.po}>PO</TH>

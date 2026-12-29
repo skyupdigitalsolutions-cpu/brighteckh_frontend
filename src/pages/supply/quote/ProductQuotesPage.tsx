@@ -12,6 +12,7 @@ import { useSearchParams } from 'react-router-dom';
 import { IconPackage, IconSearch } from '@tabler/icons-react';
 import { enumLabel, formatDayMonth, formatPaise } from '../../../lib/format';
 import { useDebouncedValue } from '../../../lib/useDebouncedValue';
+import { useSortControl } from '../../../ui/desktop/listSort';
 import {
   EmptyState, PageContent, PageHeader, Pagination, SearchField, SkeletonRows, StatusPill, TD, TH, THead, TR, Tab, ToolbarSpacer,
 } from '../../../ui/desktop';
@@ -33,8 +34,9 @@ export function ProductQuotesPage() {
   const [text, setText] = useState('');
   const search = useDebouncedValue(text.trim());
   const [page, setPage] = useState(1);
+  const sortC = useSortControl('sales.product-quotes', { onChange: () => setPage(1) });
 
-  const q = useQuotes({ stage: tab === 'ALL' ? [...SALES_STAGES] : [tab], page, page_size: PAGE_SIZE, ...(search ? { search } : {}) });
+  const q = useQuotes({ stage: tab === 'ALL' ? [...SALES_STAGES] : [tab], page, page_size: PAGE_SIZE, sort: sortC.sort, ...(search ? { search } : {}) });
   const data = q.data;
   const counts = data?.counts_by_stage;
   const all = counts ? SALES_STAGES.reduce((s, st) => s + (counts[st] ?? 0), 0) : null;
@@ -64,6 +66,7 @@ export function ProductQuotesPage() {
           {!q.isError && rows.length > 0 && <p className="whitespace-nowrap text-[14px] leading-[20px] text-fg-2">{countLabel}</p>}
           <ToolbarSpacer />
           <SearchField value={text} onChange={(v) => { setText(v); setPage(1); }} width={300} placeholder="Search quote / customer" label="Search product quotes" />
+          {sortC.control}
         </ListToolbar>
 
         <SalesTableCard>

@@ -28,6 +28,7 @@ import { LookupPicker } from '../../../ui/desktop/LookupPicker';
 import { useRequired } from '../../../ui/forms/required';
 import { useDebouncedValue } from '../../../lib/useDebouncedValue';
 import { useRfqsList, type RfqListRow } from '../api';
+import { useSortControl } from '../../../ui/desktop/listSort';
 import { RfqListHead, RfqListRowView } from './RfqTable';
 import { jobSource } from './jobSource';
 
@@ -54,11 +55,14 @@ export function RfqListPage() {
   const search = useDebouncedValue(q.trim());
   const [newOpen, setNewOpen] = useState(false);
   const [jobId, setJobId] = useState<string | null>(null);
+  // list sort (server-side, remembered per user): no priority on these rows
+  const sortC = useSortControl('purchase.rfqs', { onChange: () => setPage(1) });
   const req = useRequired({ job: { label: 'Job', value: jobId, message: 'Choose the job.' } });
 
   const listQ = useRfqsList({
     page,
     page_size: PAGE_SIZE,
+    sort: sortC.sort, // no priority option on this list
     ...(tab !== 'ALL' ? { status: tab } : {}),
     ...(search ? { search } : {}),
   });
@@ -90,6 +94,7 @@ export function RfqListPage() {
           </span>
           <div className="h-px min-w-px flex-1" />
           <SearchField value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder="Search RFQ, job, customer, supplier" width={300} />
+          {sortC.control}
         </div>
 
         {tabNote}

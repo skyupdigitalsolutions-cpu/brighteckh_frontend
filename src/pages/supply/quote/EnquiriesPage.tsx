@@ -12,6 +12,7 @@ import { IconPackage, IconPlus, IconSearch } from '@tabler/icons-react';
 import { useMe } from '../../../auth/AuthProvider';
 import { enumLabel, formatDateTime } from '../../../lib/format';
 import { useDebouncedValue } from '../../../lib/useDebouncedValue';
+import { useSortControl } from '../../../ui/desktop/listSort';
 import {
   Button, EmptyState, Ic, PageContent, PageHeader, Pagination, SearchField, SkeletonRows, StatusPill, TD, TH, THead, TR, Tab, ToolbarSpacer,
 } from '../../../ui/desktop';
@@ -34,9 +35,10 @@ export function EnquiriesPage() {
   const [text, setText] = useState('');
   const search = useDebouncedValue(text.trim());
   const [page, setPage] = useState(1);
+  const sortC = useSortControl('supply.enquiries', { onChange: () => setPage(1) });
   const [creating, setCreating] = useState(false);
 
-  const q = useEnquiries({ ...(tab === 'ALL' ? {} : { status: [tab] }), page, page_size: PAGE_SIZE, ...(search ? { search } : {}) });
+  const q = useEnquiries({ ...(tab === 'ALL' ? {} : { status: [tab] }), page, page_size: PAGE_SIZE, sort: sortC.sort, ...(search ? { search } : {}) });
   const data = q.data;
   const counts = data?.counts_by_status;
   const all = counts ? ENQUIRY_STATUSES.reduce((s, st) => s + (counts[st] ?? 0), 0) : null;
@@ -68,6 +70,7 @@ export function EnquiriesPage() {
           {!q.isError && <p className="whitespace-nowrap text-[14px] leading-[20px] text-fg-2">{countLabel}</p>}
           <ToolbarSpacer />
           <SearchField value={text} onChange={(v) => { setText(v); setPage(1); }} width={320} placeholder="Search number or customer" label="Search enquiries" />
+          {sortC.control}
         </ListToolbar>
 
         <SalesTableCard>

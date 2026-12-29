@@ -23,6 +23,7 @@ import { useSearchParams } from 'react-router-dom';
 import { IconSearch, IconSend } from '@tabler/icons-react';
 import { formatDayTime, formatINR } from '../../../lib/format';
 import { useDebouncedValue } from '../../../lib/useDebouncedValue';
+import { useSortControl } from '../../../ui/desktop/listSort';
 import {
   EmptyState, ErrorState, PageContent, PageHeader, Pagination, SearchField, SkeletonRows, TD, TH, THead, TR, Tab,
   ToolbarSpacer, errorBody,
@@ -49,8 +50,9 @@ export function SentQuotesPage() {
   const [text, setText] = useState('');
   const search = useDebouncedValue(text.trim());
   const [page, setPage] = useState(1);
+  const sortC = useSortControl('sales.sent-quotes', { onChange: () => setPage(1) });
 
-  const q = useSalesQuotes({ stage: tab.stages, page, page_size: PAGE_SIZE, ...(search ? { search } : {}) });
+  const q = useSalesQuotes({ stage: tab.stages, page, page_size: PAGE_SIZE, sort: sortC.sort, ...(search ? { search } : {}) });
   const data = q.data;
   const counts = data?.counts_by_stage;
   const countOf = (t: (typeof TABS)[number]) => (counts ? t.stages.reduce((s, st) => s + (counts[st] ?? 0), 0) : null);
@@ -78,6 +80,7 @@ export function SentQuotesPage() {
           <p className="whitespace-nowrap text-[14px] leading-[20px] text-fg-2">{countLabel}</p>
           <ToolbarSpacer />
           <SearchField value={text} onChange={(v) => { setText(v); setPage(1); }} placeholder="Search quote or customer" label="Search sent quotes" />
+          {sortC.control}
         </SalesToolbar>
 
         <SalesTableCard>

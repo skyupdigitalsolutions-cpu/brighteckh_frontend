@@ -4,7 +4,8 @@
 // Channel 120 (14/20 secondary, API enum text) · Contact 240 (14/20 secondary) · Recorded 150 (14/20 secondary).
 //
 // Data: there is NO responses-feed endpoint (G-S3 out of scope). Built from GET /sales/quotes (sent stages, paged 100 at
-// a time, up to FEED_MAX_PAGES): rows with a `latest_response`, newest response first, paginated client-side.
+// a time, up to FEED_MAX_PAGES): rows with a `latest_response`, in the server's order (Sort control, `sort` param), paginated
+// client-side (never re-sorted here).
 // Deviations: one row per quote = the LATEST response on its LATEST revision only — not every response event, and not
 // responses to superseded revisions (GapNote G-S3). Meta "Every reply you recorded" → the row may have been recorded by
 // another Sales colleague on your quote (any SALES user can record; the recorder's name is in the row tooltip).
@@ -12,6 +13,7 @@
 import { useState } from 'react';
 import { IconMessageCircle } from '@tabler/icons-react';
 import { enumLabel, formatDayTime } from '../../../lib/format';
+import { useSortControl } from '../../../ui/desktop/listSort';
 import {
   EmptyState, ErrorState, GapNote, PageContent, PageHeader, Pagination, SkeletonRows, TD, TH, THead, TR, errorBody, paginate,
 } from '../../../ui/desktop';
@@ -23,14 +25,15 @@ const COLS = { quote: 140, response: 200, channel: 120, contact: 240, recorded: 
 const GAP = 12;
 
 export function ResponsesPage() {
-  const q = useSalesResponseFeed('');
   const [page, setPage] = useState(1);
+  const sortC = useSortControl('sales.responses', { onChange: () => setPage(1) });
+  const q = useSalesResponseFeed('', sortC.sort);
   const feed = q.data;
   const pg = paginate(feed?.rows ?? [], page, PAGE_SIZE);
 
   return (
     <>
-      <PageHeader title="Customer responses" meta="Latest reply on each of your quotes · newest first" />
+      <PageHeader title="Customer responses" meta="Latest reply on each of your quotes" />
       <PageContent>
         <GapNote code="G-S3">
           One row per quote: the latest response recorded on its current revision. Earlier responses, and responses to
@@ -42,6 +45,7 @@ export function ResponsesPage() {
             from the quote list, {FEED_MAX_PAGES * 100} quotes at most.
           </GapNote>
         )}
+        <div className="flex w-full items-center justify-end">{sortC.control}</div>
         <SalesTableCard>
           <THead gap={GAP}>
             <TH w={COLS.quote}>Quote</TH>

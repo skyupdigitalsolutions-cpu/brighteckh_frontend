@@ -2,7 +2,7 @@
 // Settings card style (SCard / SField / InlineNumber / Note).
 //
 // DATA: GET / PUT /notifications/settings (the admin's company, from the token — no company switcher), GET /notifications/outbox
-// (?status=&page=&page_size=), POST /notifications/run.
+// (?status=&page=&page_size=&sort=, Sort control default newest first), POST /notifications/run.
 // - "Send external notifications" OFF = every external message is only logged to the outbox (status SUPPRESSED).
 // - Reminder days: whole numbers 1-90 (server rule). Sender identities: optional; empty = cleared (null).
 // - Provider credentials are server environment keys: shown read-only as configured / not configured per channel.
@@ -18,6 +18,7 @@ import {
 } from '../../api/notifications';
 import type { Tone } from '../../lib/tones';
 import { enumLabel, formatDateTime } from '../../lib/format';
+import { useSortControl } from '../../ui/desktop/listSort';
 import { CardsSkeleton, FixAlert, InlineNumber, Note, Pair, SCard, SField, SavedAlert } from './local';
 
 type Form = {
@@ -179,7 +180,8 @@ function OutboxCard() {
   const [status, setStatus] = useState<OutboxStatus | ''>('');
   const [page, setPage] = useState(1);
   const [openSel, setOpenSel] = useState(false);
-  const q = useOutbox({ status: status || undefined, page, page_size: OUTBOX_PAGE });
+  const sortC = useSortControl('admin.notification-outbox', { onChange: () => setPage(1) });
+  const q = useOutbox({ status: status || undefined, page, page_size: OUTBOX_PAGE, sort: sortC.sort });
   const run = useRunReminders();
   const pages = q.data ? Math.max(1, Math.ceil(q.data.total / OUTBOX_PAGE)) : 1;
 
@@ -200,6 +202,7 @@ function OutboxCard() {
             />
           </div>
           <Button kind="secondary" icon={<Ic icon={IconPlayerPlay} size={18} />} busy={run.isPending} onClick={() => run.mutate()}>Run reminders now</Button>
+          {sortC.control}
         </div>
       )}
     >

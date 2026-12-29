@@ -7,6 +7,7 @@ import type { Role } from '../../api/types';
 import { formatDate, formatDayTime } from '../../lib/format';
 import { humanizeServerText } from '../../lib/serverText';
 import { useDebouncedValue } from '../../lib/useDebouncedValue';
+import { useSortControl } from '../../ui/desktop/listSort';
 import {
   Button, ChoiceChips, Drawer, EmptyState, ErrorState, FilterMenu, FormErrors, Ic, LookupPicker, PageContent, PageHeader, Pagination,
   PriorityChip, SearchField, SelectField, SkeletonRows, StatusPill, TableCard, TD, TH, THead, TabLink, TextAreaField, TextInput, ToolbarCard,
@@ -40,9 +41,10 @@ export function SupportListPage({ role }: { role: Role }) {
   const [view, setView] = useState<View>('ALL');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
+  const sortC = useSortControl('warranty.support-cases', { priority: true, onChange: () => setPage(1) });
   const [register, setRegister] = useState(false);
   const term = useDebouncedValue(search.trim(), 300);
-  const q = useSupportCases({ page, page_size: PAGE_SIZE, search: term || undefined, status: status === 'ALL' ? undefined : status, unmatched: view === 'UNMATCHED' ? 'true' : undefined });
+  const q = useSupportCases({ page, page_size: PAGE_SIZE, search: term || undefined, status: status === 'ALL' ? undefined : status, unmatched: view === 'UNMATCHED' ? 'true' : undefined, sort: sortC.sort });
   const rows = q.data?.rows ?? [];
   const pages = q.data ? Math.max(1, Math.ceil(q.data.total / PAGE_SIZE)) : 1;
   const counts = q.data?.counts_by_status;
@@ -64,6 +66,7 @@ export function SupportListPage({ role }: { role: Role }) {
           <ToolbarSpacer />
           <FilterMenu label="Show" value={view} allValue="ALL" options={[{ value: 'ALL', label: 'All' }, { value: 'UNMATCHED', label: 'Original job not found' }]} onChange={(v) => { setView(v); setPage(1); }} />
           <FilterMenu label="Status" value={status} options={opts} allValue="ALL" align="end" onChange={(v) => { setStatus(v); setPage(1); }} />
+          {sortC.control}
         </ToolbarCard>
         <TableCard fill>
           {q.isError ? (

@@ -12,6 +12,7 @@ import {
 } from '../../ui/desktop';
 import { INVOICE_STATUSES, invoiceHref, nice, useInvoiceQueue, useInvoiceRegister, type InvoiceStatus } from './api';
 import { RepairInvoiceTabs, Two } from './ui';
+import { useSortControl } from '../../ui/desktop/listSort';
 
 const PAGE_SIZE = 25;
 const GAP = 12;
@@ -20,7 +21,9 @@ export function RepairInvoiceQueuePage() {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const term = useDebouncedValue(search.trim(), 300);
-  const q = useInvoiceQueue({ page, page_size: PAGE_SIZE, search: term || undefined });
+  // list sort (server-side, remembered per user): no priority on these rows
+  const sortC = useSortControl('billing.repair-invoice-queue', { onChange: () => setPage(1) });
+  const q = useInvoiceQueue({ page, page_size: PAGE_SIZE, sort: sortC.sort, search: term || undefined });
   const rows = q.data?.rows ?? [];
   const pages = q.data ? Math.max(1, Math.ceil(q.data.total / PAGE_SIZE)) : 1;
   return (
@@ -30,6 +33,8 @@ export function RepairInvoiceQueuePage() {
         <RepairInvoiceTabs />
         <ToolbarCard>
           <SearchField value={search} onChange={(v) => { setSearch(v); setPage(1); }} placeholder="Challan, job, customer" />
+          <ToolbarSpacer />
+          {sortC.control}
         </ToolbarCard>
         <TableCard fill>
           {q.isError ? (
@@ -84,8 +89,10 @@ export function InvoiceRegisterPage() {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const term = useDebouncedValue(search.trim(), 300);
+  // list sort (server-side, remembered per user): no priority on these rows
+  const sortC = useSortControl('billing.invoice-register', { onChange: () => setPage(1) });
   const q = useInvoiceRegister({
-    page, page_size: PAGE_SIZE, search: term || undefined, status: status === 'ALL' ? undefined : status,
+    page, page_size: PAGE_SIZE, sort: sortC.sort, search: term || undefined, status: status === 'ALL' ? undefined : status,
     invoice_type: kind === 'ALL' ? undefined : kind, open: open === 'ALL' ? undefined : open === 'OPEN' ? 'true' : 'false',
   });
   const rows = q.data?.rows ?? [];
@@ -106,6 +113,7 @@ export function InvoiceRegisterPage() {
           <FilterMenu label="Type" value={kind} options={KIND_OPTIONS} allValue="ALL" onChange={(v) => { setKind(v); setPage(1); }} />
           <FilterMenu label="Balance" value={open} options={OPEN_OPTIONS} allValue="ALL" onChange={(v) => { setOpen(v); setPage(1); }} />
           <FilterMenu label="Status" value={status} options={statusOpts} allValue="ALL" align="end" onChange={(v) => { setStatus(v); setPage(1); }} />
+          {sortC.control}
         </ToolbarCard>
         <TableCard fill>
           {q.isError ? (

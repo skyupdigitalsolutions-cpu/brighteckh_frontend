@@ -15,6 +15,7 @@ import { useSearchParams } from 'react-router-dom';
 import { IconPackage, IconRefresh, IconSearch } from '@tabler/icons-react';
 import { formatPaise, fmtIso } from '../../../lib/format';
 import { useDebouncedValue } from '../../../lib/useDebouncedValue';
+import { useSortControl } from '../../../ui/desktop/listSort';
 import {
   Badge, Button, EmptyState, Ic, InlineAlert, PageHeader, Pagination, SearchField, TD, TH, ToolbarSpacer, errorBody,
 } from '../../../ui/desktop';
@@ -34,9 +35,10 @@ export function AdvancesPage() {
   const [text, setText] = useState('');
   const search = useDebouncedValue(text.trim());
   const [page, setPage] = useState(1);
+  const sortC = useSortControl('finance.advances', { onChange: () => setPage(1) });
   const [open, setOpen] = useState<OrderRow | null>(null);
 
-  const q = useOrders({ advance_pending: true, page, page_size: PAGE_SIZE, ...(search ? { search } : {}) });
+  const q = useOrders({ advance_pending: true, page, page_size: PAGE_SIZE, sort: sortC.sort, ...(search ? { search } : {}) });
   const data = q.data;
   const rows = data?.rows ?? [];
   // Deep link from the "Advance to confirm" alert (051): ?order=<id> opens that order's confirmation drawer once it is listed
@@ -63,6 +65,7 @@ export function AdvancesPage() {
           {showCount && <p className="whitespace-nowrap text-[14px] leading-[20px] text-fg-2">{countLabel}</p>}
           <ToolbarSpacer />
           <SearchField value={text} onChange={(v) => { setText(v); setPage(1); }} placeholder="Search order / customer" label="Search advances" />
+          {sortC.control}
         </FinToolbar>
 
         <FinTableCard>

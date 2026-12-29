@@ -15,6 +15,7 @@ import { useMe } from '../../../auth/AuthProvider';
 import { formatDate, formatPaise } from '../../../lib/format';
 import { useDebouncedValue } from '../../../lib/useDebouncedValue';
 import { OUTSOURCE_LABEL, useOutsourcings, type Outsourcing, type OutsourceStatus } from './api';
+import { useSortControl } from '../../../ui/desktop/listSort';
 import { OutsourceBadge, OutsourcingDetailDrawer, StepDrawer, nextStep, type Step } from './JobOutsourcing';
 
 type View = 'OPEN' | OutsourceStatus | 'OVERDUE' | 'ALL';
@@ -48,9 +49,11 @@ export function OutsourcedJobsPage() {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [quick, setQuick] = useState<{ row: Outsourcing; step: Step } | null>(null);
+  // list sort (server-side, remembered per user): no priority on these rows
+  const sortC = useSortControl('purchase.outsourced', { onChange: () => setPage(1) });
   const q = useDebouncedValue(search.trim());
   const status = view === 'OPEN' ? 'PLANNED,SENT,IN_PROGRESS' : view === 'ALL' || view === 'OVERDUE' ? undefined : view;
-  const list = useOutsourcings({ page, page_size: PAGE_SIZE, ...(status ? { status } : {}), ...(view === 'OVERDUE' ? { overdue: true } : {}), ...(q ? { search: q } : {}) });
+  const list = useOutsourcings({ page, page_size: PAGE_SIZE, sort: sortC.sort, ...(status ? { status } : {}), ...(view === 'OVERDUE' ? { overdue: true } : {}), ...(q ? { search: q } : {}) });
   const d = list.data;
   const counts = d?.counts_by_status;
   const countOf = (k: View) => !counts ? null : k === 'OPEN' ? counts.PLANNED + counts.SENT + counts.IN_PROGRESS
@@ -73,6 +76,7 @@ export function OutsourcedJobsPage() {
           <p className="shrink-0 whitespace-nowrap text-[14px] leading-[20px] text-fg-2">{d ? `${d.total} send-out${d.total === 1 ? '' : 's'}` : 'Loading…'}</p>
           <div className="flex-1" />
           <SearchField placeholder="Job, vendor, customer, challan, serial" value={search} onChange={(v) => { setSearch(v); setPage(1); }} width={320} />
+          {sortC.control}
         </ToolbarCard>
         <TableCard fill>
           {list.isError ? (

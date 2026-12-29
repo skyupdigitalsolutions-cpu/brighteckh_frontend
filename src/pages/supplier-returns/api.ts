@@ -18,6 +18,7 @@
 // Supplier money: PO unit price is shown to PURCHASE only; Finance sees the AP amounts it must post.
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { http } from '../../api/http';
+import type { ListSort } from '../../ui/desktop/SortMenu';
 import type { components } from '../../api/schema';
 
 type Sc = components['schemas'];
@@ -43,13 +44,13 @@ const post = <T>(url: string, body?: unknown, headers?: Record<string, string>) 
   http.post<T>(url, body ?? {}, headers ? { headers } : undefined).then((r) => r.data);
 const clean = (p: Record<string, unknown>) => Object.fromEntries(Object.entries(p).filter(([, v]) => v !== undefined && v !== '' && v !== null));
 
-export type SListParams = { page?: number; page_size?: number; status?: string; search?: string; po_id?: string };
+export type SListParams = { page?: number; page_size?: number; status?: string; search?: string; po_id?: string; sort?: ListSort };
 
 export const srApi = {
   list: (p: SListParams) => get<SupplierCasePage>('/supplier-returns', clean(p)),
   get: (id: string) => get<SupplierCase>(`/supplier-returns/${id}`),
-  invoices: (poId?: string) => get<SupplierInvoice[]>('/supplier-invoices', clean({ po_id: poId })),
-  apRequests: (p: { status?: string; case_id?: string }) => get<ApInboxRow[]>('/supplier-ap-requests', clean(p)),
+  invoices: (poId?: string, sort?: ListSort) => get<SupplierInvoice[]>('/supplier-invoices', clean({ po_id: poId, sort })),
+  apRequests: (p: { status?: string; case_id?: string; sort?: ListSort }) => get<ApInboxRow[]>('/supplier-ap-requests', clean(p)),
   pos: (search: string) => get<PoPage>('/purchase-orders', clean({ search, page_size: 25 })),
   po: (id: string) => get<PoDetail>(`/purchase-orders/${id}`),
   grn: (id: string) => get<GrnDetail>(`/grns/${id}`),
@@ -83,7 +84,7 @@ export const sk = {
   all: ['supplier-returns'] as const,
   list: (p: SListParams) => ['supplier-returns', 'list', clean(p)] as const,
   case: (id: string) => ['supplier-returns', 'case', id] as const,
-  invoices: (poId?: string) => ['supplier-returns', 'invoices', poId ?? 'all'] as const,
+  invoices: (poId?: string, sort?: ListSort) => ['supplier-returns', 'invoices', poId ?? 'all', sort ?? 'default'] as const,
   ap: (p: object) => ['supplier-returns', 'ap', p] as const,
   pos: (s: string) => ['supplier-returns', 'pos', s] as const,
   po: (id: string) => ['supplier-returns', 'po', id] as const,
@@ -94,9 +95,9 @@ export const sk = {
 export const useSupplierCases = (p: SListParams) =>
   useQuery({ queryKey: sk.list(p), queryFn: () => srApi.list(p), placeholderData: keepPreviousData });
 export const useSupplierCase = (id: string) => useQuery({ queryKey: sk.case(id), queryFn: () => srApi.get(id) });
-export const useSupplierInvoices = (poId?: string, enabled = true) =>
-  useQuery({ queryKey: sk.invoices(poId), queryFn: () => srApi.invoices(poId), enabled });
-export const useApRequests = (p: { status?: string; case_id?: string }) =>
+export const useSupplierInvoices = (poId?: string, enabled = true, sort?: ListSort) =>
+  useQuery({ queryKey: sk.invoices(poId, sort), queryFn: () => srApi.invoices(poId, sort), enabled });
+export const useApRequests = (p: { status?: string; case_id?: string; sort?: ListSort }) =>
   useQuery({ queryKey: sk.ap(p), queryFn: () => srApi.apRequests(p) });
 export const usePoSearch = (search: string, enabled: boolean) =>
   useQuery({ queryKey: sk.pos(search), queryFn: () => srApi.pos(search), enabled, placeholderData: keepPreviousData });

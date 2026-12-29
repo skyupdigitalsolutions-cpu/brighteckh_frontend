@@ -15,6 +15,7 @@ import { MastersHeader, MastersTabs } from './chrome';
 import { DuplicateReview } from './DuplicateReview';
 import { useDuplicateCheck } from './useDuplicateCheck';
 import { Facts, StatusBadge, StatusStrip } from './parts';
+import { useSortControl } from '../../ui/desktop/listSort';
 import {
   EMAIL_RE, GSTIN_RE, GST_STATES, PAN_RE, isIndianMobile, MOBILE_ERROR, MOBILE_MAX_LENGTH, mdApi, useMasterConfig, useMdMutation, useSupplier, useSuppliers,
   type SupplierBody, type SupplierStatus,
@@ -33,8 +34,10 @@ export function SuppliersPage() {
   const [page, setPage] = useState(1);
   const [openId, setOpenId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  // list sort (server-side, remembered per user): no priority on these rows
+  const sortC = useSortControl('masters.suppliers', { onChange: () => setPage(1) });
   const toast = useToast();
-  const q = useSuppliers({ page, page_size: PAGE_SIZE, ...(status ? { status } : {}), ...(search ? { search } : {}) });
+  const q = useSuppliers({ page, page_size: PAGE_SIZE, sort: sortC.sort, ...(status ? { status } : {}), ...(search ? { search } : {}) });
   const pages = q.data ? Math.max(1, Math.ceil(q.data.total / PAGE_SIZE)) : 1;
   return (
     <>
@@ -50,6 +53,7 @@ export function SuppliersPage() {
           <StatusStrip value={status} onChange={(v) => { setStatus(v); setPage(1); }} options={STATUSES} counts={q.data?.counts_by_status} />
           <ToolbarSpacer />
           <SearchField value={text} onChange={(v) => { setText(v); setPage(1); }} placeholder="Search name, code, GSTIN, phone or scope" />
+          {sortC.control}
         </ToolbarCard>
         {q.isError ? (
           <StateCard><ErrorState title="Couldn't load suppliers" body={errorBody(q.error)} onRetry={() => q.refetch()} retrying={q.isFetching} /></StateCard>

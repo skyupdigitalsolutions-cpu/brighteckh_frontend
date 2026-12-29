@@ -1,6 +1,7 @@
 // E-W1 · Warranty assessments (BR-09, ENGINEER, mobile; kit build — same treatment as E-R1 Returns).
 //   /jobs/warranty                  GET /engineer/support-assessments: returned units of open warranty cases where I am the
-//                                   current accepted engineer of the repeat job. Not yet assessed first.
+//                                   current accepted engineer of the repeat job. Server `sort` order (Sort control, default
+//                                   newest first; priority options: the repeat job has a priority).
 //   /jobs/warranty/:caseId/:jobId   GET /support-cases/:id + POST /support-cases/:id/technical-assessments
 //                                   { repeat_job_id, outcome, findings, root_cause_category?, root_cause? }.
 // The assessment drives the claim decision (dates alone never approve a claim). States: loading · error · empty · rows / form.
@@ -13,6 +14,7 @@ import { ActionBar, Button, Card, cx, EmptyState, ErrorState, FormError, InlineA
 import { MobilePage } from '../../../ui/mobile';
 import { MissingFields, RequiredLabel, useRequired } from '../../../ui/forms/required';
 import { OUTCOMES, supportApi, useEngineerAssessments, useSupportCase, useSupportMutation, type AssessmentRow } from '../../support/api';
+import { useSortControl } from '../../../ui/desktop/listSort';
 
 const nice = (v: string) => v.replace(/_/g, ' ').toLowerCase().replace(/^./, (c) => c.toUpperCase());
 const BACK = '/jobs/warranty';
@@ -35,7 +37,8 @@ export function WarrantyEntryCard() {
 }
 
 export function WarrantyWorklistPage() {
-  const q = useEngineerAssessments({ page_size: 100 });
+  const sortC = useSortControl('engineer.warranty', { priority: true });
+  const q = useEngineerAssessments({ page_size: 100, sort: sortC.sort });
   return (
     <MobilePage title="Warranty">
       {q.isPending ? <LoadingList /> : q.isError ? (
@@ -45,9 +48,12 @@ export function WarrantyWorklistPage() {
           A returned unit appears here when Purchase links it to a warranty case and you have accepted custody of its job.
         </EmptyState>
       ) : (
-        <ul className={cx('flex flex-col gap-3', q.isPlaceholderData && 'opacity-60')}>
-          {q.data.rows.map((r) => <li key={`${r.case_id}-${r.repeat_job_id}`}><WorkCard r={r} /></li>)}
-        </ul>
+        <>
+          <div className="flex w-full items-center justify-end">{sortC.control}</div>
+          <ul className={cx('flex flex-col gap-3', q.isPlaceholderData && 'opacity-60')}>
+            {q.data.rows.map((r) => <li key={`${r.case_id}-${r.repeat_job_id}`}><WorkCard r={r} /></li>)}
+          </ul>
+        </>
       )}
     </MobilePage>
   );

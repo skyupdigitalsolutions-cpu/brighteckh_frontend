@@ -31,6 +31,7 @@ import { enumLabel, formatINR, fmtIso } from '../../../lib/format';
 import { useDebouncedValue } from '../../../lib/useDebouncedValue';
 import { jobSource } from '../sourcing/jobSource';
 import type { QuoteStatus } from './api';
+import { useSortControl } from '../../../ui/desktop/listSort';
 
 type TabValue = QuoteStatus | 'ALL';
 const TABS: { value: TabValue; label: string }[] = [
@@ -65,8 +66,10 @@ export function QuotesList() {
   const search = useDebouncedValue(text.trim());
   const [page, setPage] = useState(1);
   const [newOpen, setNewOpen] = useState(false);
+  // list sort (server-side, remembered per user): no priority on these rows
+  const sortC = useSortControl('purchase.quotes', { onChange: () => setPage(1) });
 
-  const listQ = useQuotesList({ page, page_size: PAGE_SIZE, ...statusParam(tab), ...(search ? { search } : {}) });
+  const listQ = useQuotesList({ page, page_size: PAGE_SIZE, sort: sortC.sort, ...statusParam(tab), ...(search ? { search } : {}) });
   const counts: Record<TabValue, number | null> = {
     ALL: useTabCount('ALL', search),
     DRAFT: useTabCount('DRAFT', search),
@@ -99,6 +102,7 @@ export function QuotesList() {
           <p className="whitespace-nowrap text-[14px] leading-[20px] text-fg-2">{countLabel}</p>
           <ToolbarSpacer />
           <SearchField value={text} onChange={(v) => { setText(v); setPage(1); }} placeholder="Search quote, job, customer" />
+          {sortC.control}
         </ToolbarCard>
 
         <TableCard fill>

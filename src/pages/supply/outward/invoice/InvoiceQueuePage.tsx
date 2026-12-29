@@ -16,6 +16,7 @@ import {
   Badge, EmptyState, ErrorState, InlineAlert, PageContent, PageHeader, Pagination, SearchField, SkeletonRows, StatusPill, errorBody,
 } from '../../../../ui/desktop';
 import { useAuth } from '../../../../auth/AuthProvider';
+import { useSortControl } from '../../../../ui/desktop/listSort';
 import { useInvoiceQueue, useSalesConfig, type InvoiceQueuePage, type InvoiceQueueRow } from '../../api';
 import { T } from '../text';
 import { HeadRow, ListCard, ListRow, ListToolbar, PanelHead, SplitCard, Td, Th } from '../ui';
@@ -28,7 +29,8 @@ const META = 'PRODUCT_SALES tax invoices · same INV series as repair invoices, 
 export function InvoiceQueuePage() {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
-  const q = useInvoiceQueue({ search: search.trim() || undefined, page, page_size: PAGE_SIZE });
+  const sortC = useSortControl('finance.product-invoice-queue', { onChange: () => setPage(1) });
+  const q = useInvoiceQueue({ search: search.trim() || undefined, page, page_size: PAGE_SIZE, sort: sortC.sort });
   const cfg = q.data?.config;
   const sales = useSalesConfig();
   const rate = sales.data?.product_gst_rate?.igst_rate;
@@ -54,6 +56,7 @@ export function InvoiceQueuePage() {
               )}
               <div className="h-px min-w-px flex-1" aria-hidden />
               <SearchField value={search} onChange={(v) => { setSearch(v); setPage(1); }} placeholder="Search order / customer" label="Search invoice queue" />
+              {sortC.control}
             </ListToolbar>
             <ListCard center={q.isError}>
               {q.isError ? (

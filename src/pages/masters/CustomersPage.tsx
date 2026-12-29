@@ -14,6 +14,7 @@ import { CustomerDrawer } from './CustomerDrawer';
 import { MastersHeader, MastersTabs } from './chrome';
 import { ApproverNotice, DecisionBox, Facts, StatusBadge, StatusStrip } from './parts';
 import { mdApi, useCustomer, useCustomers, useMasterConfig, useMdMutation, type CustomerStatus } from './api';
+import { useSortControl } from '../../ui/desktop/listSort';
 
 const PAGE_SIZE = 25;
 const GAP = 12;
@@ -29,8 +30,10 @@ export function CustomersPage() {
   const [page, setPage] = useState(1);
   const [openId, setOpenId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  // list sort (server-side, remembered per user): no priority on these rows
+  const sortC = useSortControl('masters.customers', { onChange: () => setPage(1) });
   const toast = useToast();
-  const q = useCustomers({ page, page_size: PAGE_SIZE, ...(status ? { status } : {}), ...(search ? { search } : {}) });
+  const q = useCustomers({ page, page_size: PAGE_SIZE, sort: sortC.sort, ...(status ? { status } : {}), ...(search ? { search } : {}) });
   const pages = q.data ? Math.max(1, Math.ceil(q.data.total / PAGE_SIZE)) : 1;
 
   return (
@@ -48,6 +51,7 @@ export function CustomersPage() {
           <StatusStrip value={status} onChange={(v) => { setStatus(v); setPage(1); }} options={STATUSES} counts={q.data?.counts_by_status} />
           <ToolbarSpacer />
           <SearchField value={text} onChange={(v) => { setText(v); setPage(1); }} placeholder="Search name, code, GSTIN, phone or email" />
+          {sortC.control}
         </ToolbarCard>
         {q.isError ? (
           <StateCard><ErrorState title="Couldn't load customers" body={errorBody(q.error)} onRetry={() => q.refetch()} retrying={q.isFetching} /></StateCard>
