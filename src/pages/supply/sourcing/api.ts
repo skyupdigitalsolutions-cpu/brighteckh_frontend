@@ -14,6 +14,7 @@ export type SourcingRow = Schemas['SourcingEnquiryRow'];
 export type SourcingPage = Schemas['SourcingEnquiryPage'];
 export type SourcingStage = SourcingRow['stage'];
 export type SourcingDetail = Schemas['SourcingDetail'];
+export type SourcingSendResult = Schemas['SourcingSendResult'];
 export type SourcingLine = Schemas['SourcingLine'];
 export type SupplierOffer = Schemas['SupplierOfferLine'];
 export type SourcingInvite = Schemas['SourcingInvite'];
@@ -25,7 +26,7 @@ export type SourcingPlanLine = Schemas['SourcingPlanLine'];
 export const SOURCING_STAGES = ['NEW_PARTS', 'TO_SEND', 'AWAITING_QUOTES', 'READY_TO_PRICE', 'PRICING', 'QUOTED', 'CANCELLED'] as const satisfies readonly SourcingStage[];
 /** Plain-language stage names for chips and pills. */
 export const STAGE_LABEL: Record<SourcingStage, string> = {
-  NEW_PARTS: 'New parts to link', TO_SEND: 'Send to suppliers', AWAITING_QUOTES: 'Awaiting supplier quotes', READY_TO_PRICE: 'Ready to price',
+  NEW_PARTS: 'New parts to link', TO_SEND: 'Send to supplier', AWAITING_QUOTES: 'Awaiting supplier quotes', READY_TO_PRICE: 'Ready to price',
   PRICING: 'Pricing', QUOTED: 'Quoted', CANCELLED: 'Cancelled',
 };
 
@@ -40,8 +41,8 @@ export const sourcingApi = {
   list: (p: SourcingListParams) => get<SourcingPage>('/sales-sourcing/enquiries', p),
   detail: (id: string) => get<SourcingDetail>(`/sales-sourcing/enquiries/${id}`),
   formalise: (lineId: string, itemId: string) => post<SourcingDetail>(`/enquiry-lines/${lineId}/formalise`, { item_id: itemId }),
-  sendRfq: (enquiryId: string, supplierIds: string[], notes?: string) =>
-    post<SourcingDetail>(`/sales-enquiries/${enquiryId}/supplier-rfq`, { supplier_ids: supplierIds, ...(notes ? { notes } : {}) }),
+  sendRfq: (enquiryId: string, supplierIds: string[], notes?: string, channel: 'EMAIL' | 'WHATSAPP' = 'EMAIL') =>
+    post<SourcingSendResult>(`/sales-enquiries/${enquiryId}/supplier-rfq`, { supplier_ids: supplierIds, channel, ...(notes ? { notes } : {}) }),
   costedLines: (revisionId: string, lines: CostedLineBody[]) => post<CostedLinesResult>(`/sales-quote-revisions/${revisionId}/costed-lines`, { lines }),
   plan: (orderId: string) => get<SourcingPlan>(`/sales-orders/${orderId}/sourcing-plan`),
 };

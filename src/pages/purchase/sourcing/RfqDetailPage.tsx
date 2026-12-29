@@ -1,5 +1,5 @@
 // RFQ detail — /p/rfqs/:rfqId (?tab=lines|suppliers|offers|history&action=invite|record).
-// Figma: S1 Lines tab 177:121855 · Suppliers tab 177:121899 · History tab 177:122104 · Invite supplier (drawer)
+// Figma: S1 Lines tab 177:121855 · Suppliers tab 177:121899 · History tab 177:122104 · Send to supplier (drawer, 058: Supplier Master pick, was Invite supplier)
 // 177:121956 · Supplier invited 177:122035 · Record offer (drawer) 177:122122 · Offer recorded 177:122318 · Offer
 // marked valid 177:122472 · Mark invalid (drawer) 177:122603 · Offer marked invalid 177:122762; Offers tab =
 // "D·P6 · RFQ · invites · offer comparison" 177:103669.
@@ -21,7 +21,7 @@
 // - The RFQ status is never moved to COMPARED by the API (C2-5); it is shown as returned. Cancel RFQ: no endpoint (C2-4).
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { IconCheck, IconFilePlus, IconFileUnknown, IconPlus, IconReceipt, IconUsers, IconX } from '@tabler/icons-react';
+import { IconCheck, IconFilePlus, IconFileUnknown, IconReceipt, IconSend, IconUsers, IconX } from '@tabler/icons-react';
 import { useAuth } from '../../../auth/AuthProvider';
 import { can } from '../../../auth/access';
 import { apiStatus } from '../../../api/http';
@@ -43,7 +43,8 @@ import {
 } from '../api';
 import { shortId } from './data';
 import { CardHead, Cell, GridHead, GridRow, HCell, ItemTwo, MetaField, Muted, Num, SectionCard, TimelineItem, formatDayMonth, type TimelineTone } from './ui';
-import { InviteSupplierDrawer, MarkInvalidDrawer, RecordOfferDrawer } from './RfqDrawers';
+import { MarkInvalidDrawer, RecordOfferDrawer, SendToSupplierDrawer } from './RfqDrawers';
+import { QuoteRequestLine, sentSummary } from '../../../ui/supplierSend';
 import { rfqLabel } from './RfqTable';
 
 type TabKey = 'lines' | 'suppliers' | 'offers' | 'history';
@@ -97,7 +98,7 @@ export function RfqDetailPage() {
     if (a === 'invite') setInviteOpen(true);
     if (a === 'record') setRecordOpen(true);
     const created = sp.get('created');
-    if (created) setResult({ tone: 'success', title: 'RFQ created', body: `${created} is a DRAFT. Invite suppliers to send it.` });
+    if (created) setResult({ tone: 'success', title: 'RFQ created', body: `${created} is a DRAFT. Send it to suppliers from the Supplier Master.` });
     if (a || created) setSp((p) => { const n = new URLSearchParams(p); n.delete('action'); n.delete('created'); return n; }, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rfqQ.data, canAct]);
@@ -241,17 +242,17 @@ export function RfqDetailPage() {
   const suppliersTab = (
     <SectionCard pad={24} fill>
       <CardHead
-        title="Invited suppliers"
-        right={canAct ? <Button kind="primary" icon={<Ic icon={IconPlus} size={18} />} onClick={() => setInviteOpen(true)}>Invite supplier</Button> : undefined}
+        title="Suppliers asked"
+        right={canAct ? <Button kind="primary" icon={<Ic icon={IconSend} size={18} />} onClick={() => setInviteOpen(true)} data-testid="send-to-supplier">Send to supplier</Button> : undefined}
       />
       {rfq.invites.length === 0 ? (
         <div className="flex w-full justify-center">
-          <EmptyState icon={IconUsers} title="No suppliers invited" body="Invite suppliers to quote. The first invite moves the RFQ from DRAFT to SENT." />
+          <EmptyState icon={IconUsers} title="No suppliers asked yet" body="Send the RFQ to suppliers from the Supplier Master. The first send moves the RFQ from DRAFT to SENT." />
         </div>
       ) : (
         <div role="table" className="flex w-full flex-col gap-[16px]">
           <div role="row" className="flex w-full items-start gap-[12px] overflow-clip rounded-[20px] bg-subtle px-[16px] py-[12px]">
-            <HCell grow>Supplier</HCell><HCell w={320}>Contact</HCell><HCell w={140}>Invited</HCell><HCell w={150}>Status</HCell><HCell w={90}>Offers</HCell>
+            <HCell grow>Supplier</HCell><HCell w={320}>Contact</HCell><HCell w={140}>Asked</HCell><HCell w={150}>Status</HCell><HCell w={90}>Offers</HCell>
           </div>
           {/* Rows are card children in Figma (177:121923…): 16 apart, like header → first row. */}
           <div className="flex w-full flex-col gap-[16px]">
@@ -259,8 +260,15 @@ export function RfqDetailPage() {
               const n = rfq.offers.filter((o) => o.supplier_invite_id === i.id).length;
               return (
                 <div key={i.id} role="row" className="flex w-full items-center gap-[12px] overflow-clip border-b border-line px-[16px] py-[14px]">
-                  <Cell grow><span className="truncate whitespace-nowrap text-[14px] font-medium leading-[20px] text-fg">{i.supplier_name_snapshot}</span></Cell>
-                  <Cell w={320}><span className="truncate whitespace-nowrap text-[12px] leading-[16px] text-fg-2">{i.supplier_contact_snapshot ?? '—'}</span></Cell>
+                  <Cell grow>
+                    <span className="flex min-w-0 flex-col">
+                      <span className="truncate whitespace-nowrap text-[14px] font-medium leading-[20px] text-fg">{i.supplier_name_snapshot}</span>
+                      <QuoteRequestLine supplier={i.supplier_name_snapshot} request={i.quote_request} className="truncate whitespace-nowrap" />
+                    </span>
+                  </Cell>
+                  <Cell w={320}><span className="truncate whitespace-nowrap text-[12px] leading-[16px] text-fg-2">
+                    {[i.supplier_code, i.supplier_email || i.supplier_whatsapp || i.supplier_contact_snapshot].filter(Boolean).join(' · ') || '—'}
+                  </span></Cell>
                   <Cell w={140}><Muted>{formatDayTime(i.created_at)}</Muted></Cell>
                   <Cell w={150}><StatusPill domain="invite" value={i.invitation_status} /></Cell>
                   <Cell w={90}><span className="whitespace-nowrap text-[14px] leading-[20px] text-fg">{n === 0 ? '—' : n === 1 ? '1 offer' : `${n} offers`}</span></Cell>
@@ -297,7 +305,7 @@ export function RfqDetailPage() {
         <SectionCard className="w-[380px] shrink-0">
           <CardHead
             title="Suppliers"
-            right={canAct ? <Button kind="ghost" icon={<Ic icon={IconPlus} size={18} />} onClick={() => setInviteOpen(true)}>Invite</Button> : undefined}
+            right={canAct ? <Button kind="ghost" icon={<Ic icon={IconSend} size={18} />} onClick={() => setInviteOpen(true)}>Send to supplier</Button> : undefined}
           />
           {rfq.invites.length === 0 && <Muted>No suppliers invited yet.</Muted>}
           {rfq.invites.map((i) => (
@@ -335,7 +343,7 @@ export function RfqDetailPage() {
             <EmptyState
               icon={IconFilePlus}
               title="No offers yet"
-              body={rfq.invites.length ? 'Record each supplier quote as it arrives.' : 'Invite suppliers first, then record their quotes here.'}
+              body={rfq.invites.length ? 'Record each supplier quote as it arrives.' : 'Send the RFQ to suppliers first, then record their quotes here.'}
             />
           </div>
         ) : (
@@ -447,16 +455,17 @@ export function RfqDetailPage() {
 
       {canAct && (
         <>
-          <InviteSupplierDrawer
+          <SendToSupplierDrawer
             open={inviteOpen}
             onClose={() => setInviteOpen(false)}
             rfq={rfq}
             subtitle={subtitle}
             jobId={jobId}
-            onDone={(inv) => {
+            onDone={(r, channel) => {
               setInviteOpen(false);
-              setResult({ tone: 'success', title: 'Invite sent', body: `${inv.supplier_name_snapshot} has ${label}. You'll see their offer here.` });
-              toast({ tone: 'success', title: 'Invite sent' });
+              const msg = sentSummary(r.requests, channel);
+              setResult({ tone: 'success', ...msg });
+              toast({ tone: 'success', title: msg.title });
             }}
           />
           <RecordOfferDrawer

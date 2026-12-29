@@ -1,7 +1,7 @@
 // RFQ tables — Figma "S0 · RFQ list" table card 177:120040 + row menus 177:120567 … 177:121671.
 // Header row 177:120041: bg-subtle, radius 20, px-16 py-12, gap 12; TH 12/16 SemiBold secondary.
 // Row 177:120058: px-16 py-12, gap 12, 1px bottom border; hover = surface; menu open = surface tint (RowMenuTrigger
-// onOpenChange). Row menu (177:120567): Open RFQ · Invite supplier · Record offer · Cancel RFQ. "Cancel RFQ" is NOT
+// onOpenChange). Row menu (177:120567): Open RFQ · Send to supplier · Record offer · Cancel RFQ. "Cancel RFQ" is NOT
 // rendered: the API has no cancel endpoint (C2-4) — hidden, not disabled.
 //
 // Two row views:
@@ -15,7 +15,7 @@
 //   can.seeSupplierCost(role)); Needed by = earliest `desired_delivery_by`.
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { IconEye, IconFilePlus, IconUser } from '@tabler/icons-react';
+import { IconEye, IconFilePlus, IconSend } from '@tabler/icons-react';
 import { StatusPill } from '../../../ui/desktop/Badge';
 import { RowMenuTrigger, type RowMenuItem } from '../../../ui/desktop/RowMenu';
 import { cx } from '../../../ui/desktop/Icon';
@@ -65,7 +65,7 @@ const Body2 = ({ children }: { children: ReactNode }) => <span className="whites
 function menuItems(id: string, canAct: boolean, nav: (to: string) => void): RowMenuItem[] {
   const items: RowMenuItem[] = [{ label: 'Open RFQ', icon: IconEye, onSelect: () => nav(rfqHref(id)) }];
   if (canAct) {
-    items.push({ label: 'Invite supplier', icon: IconUser, onSelect: () => nav(rfqHref(id, { tab: 'suppliers', action: 'invite' })) });
+    items.push({ label: 'Send to supplier', icon: IconSend, onSelect: () => nav(rfqHref(id, { tab: 'suppliers', action: 'invite' })) });
     items.push({ label: 'Record offer', icon: IconFilePlus, onSelect: () => nav(rfqHref(id, { tab: 'offers', action: 'record' })) });
   }
   return items;

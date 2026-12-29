@@ -21,6 +21,7 @@ import { CardHead, DetailCard } from '../quote/local';
 import { srk, useSourcingDetail, type SourcingDetail, type SourcingLine, type SupplierOffer } from './api';
 import { BuildQuoteDrawer, LinkItemDrawer, SendToSuppliersDrawer } from './SourcingDrawers';
 import { OverdueBadge, SourcingStagePill } from './SourcingEnquiriesPage';
+import { QuoteRequestLine } from '../../../ui/supplierSend';
 
 export function SourcingEnquiryPage() {
   const { id = '' } = useParams();
@@ -119,7 +120,7 @@ function Loaded({ d }: { d: SourcingDetail }) {
           {!cancelled && (
             <Button kind={d.rfq ? 'secondary' : 'primary'} icon={<Ic icon={d.rfq ? IconPlus : IconSend} size={18} />} onClick={() => setSending(true)}
               disabled={d.new_parts === d.lines_count}>
-              {d.rfq ? 'Add suppliers' : 'Send to suppliers'}
+              Send to supplier
             </Button>
           )}
         </CardHead>
@@ -139,6 +140,7 @@ function Loaded({ d }: { d: SourcingDetail }) {
                   <div className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate text-[14px] font-medium leading-[20px] text-fg">{i.supplier_name}</span>
                     <span className="truncate text-[12px] leading-[16px] text-fg-2">{[i.supplier_code, i.contact].filter(Boolean).join(' · ')}</span>
+                    <QuoteRequestLine supplier={i.supplier_name} request={i.quote_request} className="truncate" />
                   </div>
                   <span className="w-[220px] shrink-0 text-[13px] leading-[18px] text-fg-2">
                     {i.offer_header_id

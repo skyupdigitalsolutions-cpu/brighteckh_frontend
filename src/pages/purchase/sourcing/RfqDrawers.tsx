@@ -1,8 +1,8 @@
 // RFQ detail drawers (kit Drawer = Figma 177:108447 layout: 520 wide, header/body/footer, Cancel + primary).
-// - InviteSupplierDrawer — "S1 · RFQ · Invite supplier (drawer)" 177:121956: Supplier name * (helper "Saved on the
-//   RFQ as a snapshot") · Contact (email / phone) · neutral InlineAlert "What they receive". The API takes a free-text
-//   supplier snapshot (SupplierInviteDto.supplier_name_snapshot / supplier_contact_snapshot) — no supplier id needed.
-//   POST /rfqs/{id}/supplier-invites. (The first invite moves a DRAFT RFQ to SENT, server-side.)
+// - SendToSupplierDrawer — "Send to supplier" (058, was "Invite supplier" with a typed name + contact): tick Supplier Master
+//   suppliers + Email / WhatsApp -> POST /rfqs/{id}/supplier-invites {supplier_ids, channel}. Each request is logged to the
+//   notification outbox (nothing goes out while automatic sending is off); the first send moves a DRAFT RFQ to SENT. Same kit and
+//   wording as the sales buy-to-order "Send to supplier" (src/ui/supplierSend.tsx).
 // - RecordOfferDrawer — "S1 · RFQ · Record offer (drawer)" 177:122122: Supplier * (select of this RFQ's invites) ·
 //   Make / Part number · Condition * chips · Unit price (₹) * / Discount · Freight / packing (₹) / Non-recoverable
 //   tax (₹) · Delivery (days) / Valid until · "Comparable landed cost" box (brand-subtle, radius 14, px-16 py-12).
@@ -19,7 +19,7 @@
 // Mandatory fields use src/ui/forms/required.tsx: submit stays disabled until they are filled. Supplier name, offer
 // supplier + unit price per line are required by the API too; the invalid-offer reason is required by this design only
 // (the API accepts it empty — flagged in MANDATORY_FIELDS.md).
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { IconCheck, IconSend, IconX } from '@tabler/icons-react';
 import { Drawer } from '../../../ui/desktop/Drawer';
 import { Button } from '../../../ui/desktop/Button';
@@ -30,62 +30,52 @@ import { useRequired, type RequiredSpec } from '../../../ui/forms/required';
 import { formatINR, formatQty } from '../../../lib/format';
 import {
   useAddSupplierInvite, useMarkOfferValidity, useRecordOffer,
-  type OfferLine, type OfferLineBody, type OfferRecorded, type Rfq, type SupplierInvite,
+  type OfferLine, type OfferLineBody, type OfferRecorded, type Rfq, type SupplierInvitesSent,
 } from '../api';
 import { shortId } from './data';
-import { contactError } from '../../masters/api';
 import { partSourceLabel } from '../../../ui/references';
+import { SendChannel, SendHowItWorks, SupplierMasterPicker, usePickedSuppliers, type SendChannelValue } from '../../../ui/supplierSend';
 
-// ---------------------------------------------------------------- invite
-export function InviteSupplierDrawer({ open, onClose, rfq, subtitle, jobId, onDone }: {
-  open: boolean; onClose: () => void; rfq: Rfq; subtitle: string; jobId?: string; onDone: (inv: SupplierInvite) => void;
+// ---------------------------------------------------------------- send to supplier (058)
+export function SendToSupplierDrawer({ open, onClose, rfq, subtitle, jobId, onDone }: {
+  open: boolean; onClose: () => void; rfq: Rfq; subtitle: string; jobId?: string; onDone: (r: SupplierInvitesSent, channel: SendChannelValue) => void;
 }) {
   const m = useAddSupplierInvite(rfq.id, jobId);
-  const [name, setName] = useState('');
-  const [contact, setContact] = useState('');
-  const contactErr = contactError(contact);
-  const req = useRequired({ name: { label: 'Supplier name', value: name, message: 'Enter the supplier name.' } });
-  useEffect(() => { if (open) { setName(''); setContact(''); req.reset(); m.reset(); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [open]);
+  const sel = usePickedSuppliers();
+  const [channel, setChannel] = useState<SendChannelValue>('EMAIL');
+  const asked = useMemo(() => new Set(rfq.invites.map((i) => i.supplier_master_id).filter(Boolean) as string[]), [rfq.invites]);
+  useEffect(() => { if (open) { sel.clear(); setChannel('EMAIL'); m.reset(); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [open]);
 
   const first = rfq.lines[0];
+  const n = sel.ids.length;
   return (
     <Drawer
       open={open}
       onClose={onClose}
       busy={m.isPending}
       bodyGap={16}
-      title="Invite supplier"
+      title="Send to supplier"
       subtitle={subtitle}
-      missing={req.missing}
-      onSubmit={() => {
-        if (!req.ok || contactErr) { req.showAll(); return; }
-        m.mutate(
-          { supplier_name_snapshot: name.trim(), ...(contact.trim() ? { supplier_contact_snapshot: contact.trim() } : {}) },
-          { onSuccess: onDone },
-        );
-      }}
+      missing={n ? [] : ['Supplier']}
+      onSubmit={() => { if (n) m.mutate({ supplier_ids: sel.ids, channel }, { onSuccess: (r) => onDone(r, channel) }); }}
       footer={(
         <>
           <Button kind="secondary" onClick={onClose} disabled={m.isPending}>Cancel</Button>
-          <Button kind="primary" type="submit" busy={m.isPending} disabled={!req.ok || !!contactErr || m.isPending} icon={<Ic icon={IconSend} size={18} />}>Send invite</Button>
+          <Button kind="primary" type="submit" busy={m.isPending} disabled={!n || m.isPending} icon={<Ic icon={IconSend} size={18} />}>
+            {n ? `Send to ${n} supplier${n === 1 ? '' : 's'}` : 'Choose suppliers'}
+          </Button>
         </>
       )}
     >
-      <TextInput
-        label="Supplier name"
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        helper="Saved on the RFQ as a snapshot"
-        {...req.bind('name')}
-        autoFocus
-      />
-      <TextInput label="Contact (email / phone)" value={contact} onChange={(e) => setContact(e.target.value)} error={contactErr} helper="An email address or a 10-digit mobile number" />
-      <InlineAlert tone="neutral" title="What they receive">
+      <SendHowItWorks />
+      <SupplierMasterPicker open={open} asked={asked} picked={sel.picked} onToggle={sel.toggle} disabled={m.isPending} />
+      <SendChannel value={channel} onChange={setChannel} />
+      <InlineAlert tone="neutral" title="What they're asked for">
         {first
           ? `${rfq.lines.length === 1 ? 'Line 1' : `${rfq.lines.length} lines`} · ${formatQty(first.quantity, first.uom)} · spec and needed-by date. No customer details and no other suppliers' prices.`
           : "The RFQ lines · spec and needed-by date. No customer details and no other suppliers' prices."}
       </InlineAlert>
-      <FormErrors error={m.error} />
+      <FormErrors error={m.error} title="The quotation request wasn't saved" />
     </Drawer>
   );
 }
@@ -139,7 +129,7 @@ export function RecordOfferDrawer({ open, onClose, rfq, jobId, preselectInvite, 
   const spec: RequiredSpec = {
     invite: {
       label: 'Supplier', value: invite,
-      message: rfq.invites.length ? 'Choose the supplier who quoted.' : 'Invite the supplier on the Suppliers tab first.',
+      message: rfq.invites.length ? 'Choose the supplier who quoted.' : 'Send the RFQ to the supplier on the Suppliers tab first.',
     },
   };
   // The server takes an offer for any of the RFQ's lines (RecordOfferDto: at least one line). A supplier often quotes only some
@@ -210,7 +200,7 @@ export function RecordOfferDrawer({ open, onClose, rfq, jobId, preselectInvite, 
     >
       <SelectField
         label="Supplier"
-        placeholder={rfq.invites.length ? 'Choose an invited supplier' : 'Invite a supplier first'}
+        placeholder={rfq.invites.length ? 'Choose the supplier who quoted' : 'Send to a supplier first'}
         value={invite}
         onChange={(e) => setInvite(e.target.value)}
         {...req.bind('invite')}

@@ -1,7 +1,9 @@
 // Drawers for the Purchase enquiry sourcing page (053, client-demo feedback 23 Dec 2026). Kit drawers, no Figma frame.
 // - LinkItemDrawer      A1: link a Sales-typed new part to an Item Master item (existing, or a NEW one Purchase creates here with the
 //                       normal New item drawer). POST /enquiry-lines/:id/formalise. Once linked it cannot be changed.
-// - SendToSuppliersDrawer B1: pick any number of Supplier Master suppliers (no cap) -> POST /sales-enquiries/:id/supplier-rfq.
+// - SendToSuppliersDrawer B1: "Send to supplier" - pick any number of Supplier Master suppliers (no cap) + Email / WhatsApp ->
+//   POST /sales-enquiries/:id/supplier-rfq. Same kit + wording as the repair RFQ (src/ui/supplierSend.tsx); the request is logged
+//   to the notification outbox (058), nothing goes out while automatic sending is off.
 //                       Already-asked suppliers are shown ticked and locked. The system does not email them (B-132).
 // - BuildQuoteDrawer    B3: per line, choose the supplier quote (lowest pre-selected), margin % or ₹ per unit, see the customer price.
 //                       Creates the quotation first when there is none (validity + terms), then POST /sales-quote-revisions/:id/costed-lines.
@@ -11,18 +13,17 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { IconCheck, IconPlus, IconSend } from '@tabler/icons-react';
 import { http } from '../../../api/http';
 import { formatINR, formatPaise, formatQty, rupeesToPaise } from '../../../lib/format';
-import { useDebouncedValue } from '../../../lib/useDebouncedValue';
 import {
-  Button, ChoiceChips, DateField, Drawer, FieldRow, FormErrors, Ic, InlineAlert, LookupPicker, NumberInput, SearchField, SelectField, TextInput,
+  Button, ChoiceChips, DateField, Drawer, FieldRow, FormErrors, Ic, InlineAlert, LookupPicker, NumberInput, SelectField, TextInput,
   cx, useRequired, useToast, type LookupSource,
 } from '../../../ui/desktop';
 import type { S } from '../../../api/types';
 import { NewMasterDrawer } from '../../masters/NewMasterDrawer';
-import type { Page, Supplier } from '../../masters/api';
 import { supplyApi } from '../api';
 import { useItems } from '../quote/data';
 import { costedPrice, sourcingApi, useSourcingMutation, type CostedLineBody, type SourcingDetail, type SourcingLine, type SupplierOffer } from './api';
 import { todayIst } from '../../returns/helpers';
+import { SendChannel, SendHowItWorks, SupplierMasterPicker, sentSummary, usePickedSuppliers, type SendChannelValue } from '../../../ui/supplierSend';
 
 // ------------------------------------------------------------------ link a new part to the Item Master
 type ItemRow = S<'FdnItemMasterRow'>;
@@ -117,44 +118,34 @@ export function LinkItemDrawer({ line, onClose }: { line: SourcingLine | null; o
 export function SendToSuppliersDrawer({ open, detail, onClose }: { open: boolean; detail: SourcingDetail; onClose: () => void }) {
   const toast = useToast();
   const asked = useMemo(() => new Set((detail.rfq?.invites ?? []).map((i) => i.supplier_id).filter(Boolean) as string[]), [detail.rfq]);
-  const [picked, setPicked] = useState<Record<string, string>>({});
+  const sel = usePickedSuppliers();
+  const [channel, setChannel] = useState<SendChannelValue>('EMAIL');
   const [notes, setNotes] = useState('');
-  const [text, setText] = useState('');
-  const search = useDebouncedValue(text.trim(), 250);
-  const q = useQuery({
-    queryKey: ['md', 'suppliers', 'rfq-pick', search],
-    queryFn: () => http.get<Page<Supplier>>('/suppliers', { params: { page_size: 50, status: 'ACTIVE', ...(search ? { search } : {}) } }).then((r) => r.data),
-    enabled: open, placeholderData: keepPreviousData,
-  });
-  const m = useSourcingMutation((v: { ids: string[]; notes: string }) => sourcingApi.sendRfq(detail.id, v.ids, v.notes.trim() || undefined));
+  const m = useSourcingMutation((v: { ids: string[]; notes: string; channel: SendChannelValue }) =>
+    sourcingApi.sendRfq(detail.id, v.ids, v.notes.trim() || undefined, v.channel));
   useEffect(() => {
-    if (open) { setPicked({}); setNotes(''); setText(''); m.reset(); }
+    if (open) { sel.clear(); setNotes(''); setChannel('EMAIL'); m.reset(); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
-  const ids = Object.keys(picked);
+  const ids = sel.ids;
   const linked = detail.lines.filter((l) => !l.provisional).length;
-  const toggle = (s: Supplier) => setPicked((p) => {
-    const n = { ...p };
-    if (n[s.id]) delete n[s.id]; else n[s.id] = s.display_name || s.legal_name;
-    return n;
-  });
   const submit = () => {
     if (!ids.length) return;
-    m.mutate({ ids, notes }, {
+    m.mutate({ ids, notes, channel }, {
       onSuccess: (d) => {
-        toast({ tone: 'success', title: `Supplier enquiry ${d.rfq?.rfq_number ?? ''} saved`, body: `${ids.length} supplier${ids.length === 1 ? '' : 's'} added. Send it to them and record each quote here.` });
+        const msg = sentSummary(d.requests ?? [], channel);
+        toast({ tone: 'success', title: msg.title, body: `${d.rfq?.rfq_number ?? ''} · ${msg.body}` });
         onClose();
       },
     });
   };
-  const rows = q.data?.rows ?? [];
   return (
     <Drawer
       open={open}
       onClose={onClose}
       busy={m.isPending}
       bodyGap={16}
-      title={detail.rfq ? 'Add suppliers' : 'Send to suppliers'}
+      title="Send to supplier"
       subtitle={`${detail.enquiry_number} · ${linked} line${linked === 1 ? '' : 's'} linked to the Item Master`}
       onSubmit={submit}
       missing={ids.length ? [] : ['Supplier']}
@@ -162,7 +153,7 @@ export function SendToSuppliersDrawer({ open, detail, onClose }: { open: boolean
         <>
           <Button kind="secondary" onClick={onClose} disabled={m.isPending}>Cancel</Button>
           <Button kind="primary" type="submit" busy={m.isPending} disabled={!ids.length || linked === 0} icon={<Ic icon={IconSend} size={18} />}>
-            {ids.length ? `Ask ${ids.length} supplier${ids.length === 1 ? '' : 's'}` : 'Choose suppliers'}
+            {ids.length ? `Send to ${ids.length} supplier${ids.length === 1 ? '' : 's'}` : 'Choose suppliers'}
           </Button>
         </>
       )}
@@ -170,33 +161,11 @@ export function SendToSuppliersDrawer({ open, detail, onClose }: { open: boolean
       {linked === 0 && (
         <InlineAlert tone="blocked" title="Link the new parts first">Every line must be linked to an Item Master item before suppliers are asked.</InlineAlert>
       )}
-      <InlineAlert tone="neutral" title="How this works">
-        Brightech usually asks 4 to 5 suppliers. The system records who was asked; send the enquiry to them by email or phone, then record
-        each supplier's quote on this page.
-      </InlineAlert>
-      <SearchField value={text} onChange={setText} width={472} placeholder="Search Supplier Master" label="Search suppliers" />
-      <div role="group" aria-label="Suppliers" className="flex max-h-[380px] w-full flex-col gap-[6px] overflow-y-auto">
-        {q.isPending ? <p className="text-[14px] text-fg-2">Loading suppliers…</p>
-          : rows.length === 0 ? <p className="text-[14px] text-fg-2">No active supplier matches. Add suppliers in Stock › Suppliers.</p>
-            : rows.map((s) => {
-              const already = asked.has(s.id);
-              const on = already || !!picked[s.id];
-              return (
-                <label key={s.id} className={cx('flex w-full cursor-pointer items-center gap-[12px] rounded-[14px] border px-[14px] py-[10px]',
-                  on ? 'border-brand-border bg-brand-subtle' : 'border-line bg-surface hover:bg-subtle', already && 'cursor-default opacity-70')}>
-                  <input type="checkbox" checked={on} disabled={already || m.isPending} onChange={() => toggle(s)} className="h-[16px] w-[16px] accent-brand" />
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="truncate text-[14px] font-medium leading-[20px] text-fg">{s.display_name || s.legal_name}</span>
-                    <span className="truncate text-[12px] leading-[16px] text-fg-2">
-                      {[s.supplier_code, s.contact_person, s.email || s.mobile].filter(Boolean).join(' · ')}{already ? ' · already asked' : ''}
-                    </span>
-                  </span>
-                </label>
-              );
-            })}
-      </div>
+      <SendHowItWorks />
+      <SupplierMasterPicker open={open} asked={asked} picked={sel.picked} onToggle={sel.toggle} disabled={m.isPending} />
+      <SendChannel value={channel} onChange={setChannel} />
       <TextInput label="Note for the enquiry (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Delivery needed by month end" />
-      <FormErrors error={m.error} title="The supplier enquiry wasn't saved" />
+      <FormErrors error={m.error} title="The quotation request wasn't saved" />
     </Drawer>
   );
 }
