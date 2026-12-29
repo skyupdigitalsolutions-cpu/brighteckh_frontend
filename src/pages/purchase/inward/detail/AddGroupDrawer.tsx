@@ -4,15 +4,26 @@
 // SemiBold) + helper · Customer DC line (mono). Footer: Cancel + "Add group".
 // POST /inward-receipts/{id}/equipment-groups (CreateEquipmentGroupDto: assembly_id, quantity_received, customer_dc_line?).
 // Equipment = kit LookupPicker over GET /lookups/assemblies (assemblySource — the shared `assemblies` table that
-// equipment groups reference, not /masters/assemblies). Status acceptance stays the DB's call.
+// equipment groups reference, not /masters/assemblies). Status acceptance stays the DB's call (br02_group_assembly_guard:
+// PENDING_APPROVAL or APPROVED).
+// "+ New equipment model" (29 Dec 2026): opens the Equipment models create drawer (POST /equipment-models, PURCHASE) over this
+// form; the new model is PENDING_APPROVAL, which the group accepts, so it is selected at once (the unit can be received now;
+// invoicing its jobs still needs the model APPROVED, BR-08 D6).
 import { useState } from 'react';
-import { Button, Drawer, Field, FormErrors, LookupPicker, TextInput, useRequired } from '../../../../ui/desktop';
+import { IconPlus } from '@tabler/icons-react';
+import { Button, Drawer, Field, FormErrors, Ic, InlineAlert, LookupPicker, TextInput, useRequired } from '../../../../ui/desktop';
+import { useMe } from '../../../../auth/AuthProvider';
+import { NewEquipmentDrawer } from '../../../masters/EquipmentModelsPage';
+import type { EquipmentModel } from '../../../masters/api';
 import { assemblySource, useAddEquipmentGroup, type InwardReceipt } from '../../api';
 
 export function AddGroupDrawer({ open, onClose, receipt }: { open: boolean; onClose: () => void; receipt: InwardReceipt }) {
   const [assembly, setAssembly] = useState('');
   const [qty, setQty] = useState('1');
   const [dcLine, setDcLine] = useState('');
+  const [newModel, setNewModel] = useState(false);
+  const [created, setCreated] = useState<EquipmentModel | null>(null);
+  const canCreateModel = useMe().role === 'PURCHASE';
   const add = useAddEquipmentGroup(receipt.id);
 
   const n = /^\d+$/.test(qty.trim()) ? Number(qty.trim()) : NaN;
@@ -21,7 +32,7 @@ export function AddGroupDrawer({ open, onClose, receipt }: { open: boolean; onCl
     assembly: { label: 'Equipment (assembly)', value: assembly, message: 'Choose the equipment (assembly)' },
     qty: { label: 'Quantity received', value: Number.isInteger(n) && n >= 1 ? n : null, message: 'Enter a whole number of units, 1 or more' },
   });
-  const reset = () => { setAssembly(''); setQty('1'); setDcLine(''); req.reset(); add.reset(); };
+  const reset = () => { setAssembly(''); setQty('1'); setDcLine(''); setCreated(null); setNewModel(false); req.reset(); add.reset(); };
   const close = () => { reset(); onClose(); };
 
   const submit = () => {
@@ -34,10 +45,12 @@ export function AddGroupDrawer({ open, onClose, receipt }: { open: boolean; onCl
   const step = (d: number) => setQty((q) => String(Math.max(1, (Number.isInteger(Number(q)) ? Number(q) : 1) + d)));
 
   return (
+    <>
     <Drawer
       open={open}
       onClose={close}
-      busy={add.isPending}
+      // Busy while the New equipment model drawer is on top, so Escape / scrim close only that one.
+      busy={add.isPending || newModel}
       title="Add equipment group"
       subtitle={receipt.jin_number}
       onSubmit={submit}
@@ -50,15 +63,25 @@ export function AddGroupDrawer({ open, onClose, receipt }: { open: boolean; onCl
       }
     >
       <LookupPicker
+        // no autoFocus: the list opens on focus and would cover "+ New equipment model" (same as New enquiry's customer picker)
         label="Equipment (assembly)"
-        autoFocus
         placeholder="Select equipment"
         value={assembly || null}
-        onChange={(id) => setAssembly(id ?? '')}
+        onChange={(id) => { setAssembly(id ?? ''); if (id !== created?.id) setCreated(null); }}
         source={assemblySource}
         {...req.bind('assembly')}
-        helper="Only APPROVED / ACTIVE assemblies"
+        helper="Approved models, or ones still waiting for approval"
       />
+      {canCreateModel && (
+        <div className="-mt-[8px] flex w-full items-start">
+          <Button kind="ghost" icon={<Ic icon={IconPlus} size={18} />} onClick={() => setNewModel(true)} disabled={add.isPending}>New equipment model</Button>
+        </div>
+      )}
+      {created && created.id === assembly && (
+        <InlineAlert tone="progress" title={`${created.assembly_code} ${created.assembly_name} was added and selected`}>
+          You can receive the unit now. The model waits for approval in Stock › Equipment models; its jobs can be invoiced once it is approved.
+        </InlineAlert>
+      )}
       <Field
         label="Quantity received"
         required
@@ -96,5 +119,9 @@ export function AddGroupDrawer({ open, onClose, receipt }: { open: boolean; onCl
       <TextInput label="Customer DC line" mono placeholder="Line 1" value={dcLine} onChange={(e) => setDcLine(e.target.value)} />
       <FormErrors error={add.error} />
     </Drawer>
+    {open && newModel && (
+      <NewEquipmentDrawer onClose={() => setNewModel(false)} onSaved={(m) => { setCreated(m); setAssembly(m.id); req.touch('assembly'); }} />
+    )}
+    </>
   );
 }

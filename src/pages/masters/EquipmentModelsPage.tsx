@@ -122,7 +122,8 @@ function EquipmentDetail({ model, canDecide, onClose }: { model: EquipmentModel 
   );
 }
 
-function NewEquipmentDrawer({ onClose, onSaved }: { onClose: () => void; onSaved: (m: EquipmentModel) => void }) {
+/** Also opened inline from the inward "Add equipment group" drawer (receive a unit whose model isn't in the master yet). */
+export function NewEquipmentDrawer({ onClose, onSaved }: { onClose: () => void; onSaved: (m: EquipmentModel) => void }) {
   const toast = useToast();
   const [name, setName] = useState('');
   const [repairable, setRepairable] = useState<'yes' | 'no' | null>('yes');
