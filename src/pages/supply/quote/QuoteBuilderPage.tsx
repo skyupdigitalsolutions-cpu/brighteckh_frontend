@@ -23,6 +23,7 @@ import { useParams } from 'react-router-dom';
 import { IconFilePlus, IconLock, IconPlus, IconSearch, IconX } from '@tabler/icons-react';
 import { useMe } from '../../../auth/AuthProvider';
 import { apiStatus } from '../../../api/http';
+import { useStepBlocker } from '../../../api/nextStep';
 import { enumLabel, formatDate, formatDateTime, formatPaise } from '../../../lib/format';
 import {
   Badge, Button, EmptyState, ErrorState, FormErrors, GapNote, GatedAction, Ic, InlineAlert, PageContent, PageHeader, ReadOnlyField,
@@ -240,15 +241,18 @@ function IssuePanel({ quote, rev, prevIssued, onIssued, onCancel }: {
     .filter((it): it is NonNullable<typeof it> => !!it && !ISSUABLE_ITEM.includes(it.status));
   const itemsOk = badItems.length === 0;
   const hasLines = rev.lines.length > 0;
-  const ready = hasLines && custOk && itemsOk;
+  // server pre-flight (GET /next-step ISSUE_QUOTE mirrors the issue guard: customer, items, validity not in the past)
+  const serverBlock = useStepBlocker('SALES_QUOTE', quote.id, 'ISSUE_QUOTE');
+  const ready = hasLines && custOk && itemsOk && !serverBlock;
   const mark = (ok: boolean) => (ok ? '✓' : '✗');
 
   const reasons: string[] = [];
+  if (serverBlock && custOk && itemsOk) reasons.push(`${serverBlock.reason} ${serverBlock.fix}`);
   if (c && !custOk) reasons.push(`Customer ${c.customer_name} is not APPROVED (status ${enumLabel(c.status)}).`);
   for (const it of badItems) reasons.push(`Item ${it.item_code} is ${enumLabel(it.status)} — only APPROVED / ACTIVE items can be issued.`);
   const fix = !hasLines ? 'Add at least one line first'
     : !custOk && !itemsOk ? 'Approve the customer and the items first'
-      : !custOk ? 'Approve the customer first' : 'Approve the items first';
+      : !custOk ? 'Approve the customer first' : !itemsOk ? 'Approve the items first' : serverBlock ? serverBlock.fix : '';
 
   return (
     <div className="flex w-full flex-col gap-[14px]">

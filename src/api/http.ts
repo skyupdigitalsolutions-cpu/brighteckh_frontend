@@ -141,7 +141,29 @@ export function plainFailure(status: number | undefined, raw = ''): string {
   if (status === 413) return 'That file is too large to upload.';
   if (status === 429) return 'Too many attempts. Please wait a few minutes and try again.';
   if (status && status >= 500) return 'Something went wrong on the server. Please try again; if it keeps happening, tell your System Admin.';
-  return 'The request could not be completed. Please try again; if it keeps happening, tell your System Admin.';
+  // a refused business step whose server text was technical: say what the database rule means instead of a generic line
+  const db = dbRuleText(raw);
+  if (db) return db;
+  if (status === 409) return 'This was already done, or someone else changed it first. Refresh the page to see the latest state.';
+  return 'This step was refused because the record has changed or a required detail is missing. Refresh the page to see the latest state, then try again.';
+}
+
+/** Plain meaning of a raw database rule message (the API's DbErrorFilter does the same server-side; this covers older servers). */
+function dbRuleText(raw: string): string | null {
+  if (/duplicate key value violates unique constraint/i.test(raw)) {
+    return 'This already exists: it was done before (for example a PO already raised for this line). Refresh the page and open the existing record instead.';
+  }
+  if (/violates foreign key constraint/i.test(raw)) {
+    return /is still referenced/i.test(raw)
+      ? 'This is still used by other records, so it cannot be removed.'
+      : 'Something this refers to no longer exists. Pick it again from the list and retry.';
+  }
+  const nn = /null value in column "([^"]+)"/i.exec(raw);
+  if (nn) return `${nn[1].replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase())} is required.`;
+  if (/violates check constraint/i.test(raw)) return 'A value entered is not allowed for this step. Check the details and try again.';
+  if (/value too long for type/i.test(raw)) return 'A value is too long for this field. Shorten it and try again.';
+  if (/invalid input syntax for type uuid/i.test(raw)) return 'A record reference is not valid. Pick the record again from the list.';
+  return null;
 }
 
 /** NestJS error body is { statusCode, message: string | string[], error }; DB trigger text arrives in `message`. */

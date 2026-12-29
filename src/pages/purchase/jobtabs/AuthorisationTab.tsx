@@ -162,9 +162,13 @@ export function AuthorisationTab() {
             proposed={allocQ.data!.find((a) => a.allocation_status === 'PROPOSED')}
             revisionId={accepted?.quote_revision_id}
             revLabel={revLabel}
+            quoteTotal={(accepted as { quote_total_pre_tax?: string } | undefined)?.quote_total_pre_tax}
           />
         )}
-        {cur === 3 && <AuthorisePanel allocationId={verifiedAlloc!.id} amount={verifiedAlloc!.allocated_pre_tax} revLabel={revLabel} />}
+        {cur === 3 && <AuthorisePanel allocationId={verifiedAlloc!.id} amount={verifiedAlloc!.allocated_pre_tax} revLabel={revLabel} invoiceBlocker={invoiceBlockerOf(verifiedAlloc)} />}
+        {cur !== 2 && cur !== 3 && currentAuth && invoiceBlockerOf(allocQ.data!.find((a) => a.id === currentAuth.order_job_allocation_id)) && (
+          <InvoiceTermsAlert reason={invoiceBlockerOf(allocQ.data!.find((a) => a.id === currentAuth.order_job_allocation_id))!} />
+        )}
         {(cur === 4 || cur === 5) && <RecheckPanel recheck={recheck} released={!!release} committedLineIds={committed.map((r) => r.stock_recheck_line_id)} />}
         {cur === -1 && (
           <Panel title="Authorised, released and reserved">
@@ -348,14 +352,17 @@ function RecordAuthorityDrawer({ open, onClose, suggestedPreTax, suggestedTax }:
 }
 
 // ------------------------------------------------------------------ step 3: order allocation
-function AllocationPanel({ verified, proposed, revisionId, revLabel, suggested }: {
+function AllocationPanel({ verified, proposed, revisionId, revLabel, suggested, quoteTotal }: {
   verified: CustomerAuthority[]; proposed?: { id: string; allocated_pre_tax: string; order_id: string }; revisionId?: string; revLabel: string; suggested?: string;
+  quoteTotal?: string;
 }) {
   const { job } = useJobWorkspace();
   const create = useCreateOrderAllocation(job.id);
   const verify = useVerifyOrderAllocation(job.id);
   const [order, setOrder] = useState(verified[0]?.id ?? '');
-  const [amount, setAmount] = useState(suggested ?? '');
+  const [amount, setAmount] = useState(suggested ?? quoteTotal ?? '');
+  // pre-flight: a repair invoice bills the whole quote, so an allocation for another amount is refused at invoicing (B-147)
+  const partial = quoteTotal != null && amount.trim() !== '' && Number.isFinite(Number(amount)) && Math.abs(Number(amount) - Number(quoteTotal)) > 0.004;
   const req = useRequired({
     amount: { label: 'Allocated pre-tax', value: Number.isFinite(Number(amount)) && Number(amount) > 0 ? amount.trim() : null, message: 'Enter the amount above 0.' },
   });
@@ -363,6 +370,7 @@ function AllocationPanel({ verified, proposed, revisionId, revLabel, suggested }
     return (
       <Panel title="Verify the order allocation">
         <p className="text-[14px] leading-[20px] text-fg-2">{formatINR(proposed.allocated_pre_tax)} of {authMeta(verified.find((v) => v.id === proposed.order_id) ?? verified[0]!)} is proposed against {revLabel}.</p>
+        {invoiceBlockerOf(proposed) && <InvoiceTermsAlert reason={invoiceBlockerOf(proposed)!} />}
         <FormErrors error={verify.error} title="Couldn't verify the allocation" />
         <div className="flex"><Button kind="primary" icon={<Ic icon={IconShieldCheck} size={18} />} busy={verify.isPending} onClick={() => verify.mutate(proposed.id)}>Verify allocation</Button></div>
       </Panel>
@@ -384,7 +392,13 @@ function AllocationPanel({ verified, proposed, revisionId, revLabel, suggested }
               ))}
             </div>
           </div>
-          <CompactField label={<RequiredLabel required>Allocated pre-tax (₹)</RequiredLabel>} aria-required inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} onBlur={() => req.touch('amount')} helper={`Against ${revLabel}`} error={req.error('amount')} />
+          <CompactField label={<RequiredLabel required>Allocated pre-tax (₹)</RequiredLabel>} aria-required inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} onBlur={() => req.touch('amount')} helper={quoteTotal != null ? `Against ${revLabel} · quote total ${formatINR(quoteTotal)}` : `Against ${revLabel}`} error={req.error('amount')} />
+          {partial && (
+            <div className="w-full" data-testid="allocation-partial-warning"><InlineAlert tone="blocked" title="This job's invoice will be refused">
+              The quote totals {formatINR(quoteTotal!)} but you are allocating {formatINR(amount)}. A repair invoice bills the whole quote, and how to
+              invoice a partly accepted quote is not decided yet. To avoid it: allocate the full quote total, or revise the quote to the accepted scope first.
+            </InlineAlert></div>
+          )}
           <FormErrors error={create.error} title="The allocation wasn't saved" />
           <div className="flex items-center gap-[10px]">
             <Button kind="primary" busy={create.isPending} disabled={!req.ok || !order || create.isPending} onClick={() => { if (!req.ok) { req.showAll(); return; } if (order) create.mutate({ order_id: order, quote_revision_ref_id: revisionId, allocated_pre_tax: Number(amount) }); }}>Allocate to job</Button>
@@ -397,12 +411,28 @@ function AllocationPanel({ verified, proposed, revisionId, revLabel, suggested }
 }
 
 // ------------------------------------------------------------------ step 4: authorise
-function AuthorisePanel({ allocationId, amount, revLabel }: { allocationId: string; amount: string; revLabel: string }) {
+/** `invoice_blocker` on GET /jobs/:id/order-allocations rows (backend 29 Dec 2026): why the job's invoice will be refused. */
+function invoiceBlockerOf(a: object | undefined): string | null {
+  return (a as { invoice_blocker?: string | null } | undefined)?.invoice_blocker ?? null;
+}
+
+function InvoiceTermsAlert({ reason }: { reason: string }) {
+  const { job } = useJobWorkspace();
+  return (
+    <div className="w-full" data-testid="invoice-terms-warning"><InlineAlert tone="blocked" title="This job's invoice will be refused">
+      {reason} Revise the quote for the accepted scope (or the customer authorises the full quote), then allocate and authorise again.
+      <span className="mt-[6px] block"><ButtonLink to={`/p/jobs/${job.id}/quote`} kind="secondary">Revise quote</ButtonLink></span>
+    </InlineAlert></div>
+  );
+}
+
+function AuthorisePanel({ allocationId, amount, revLabel, invoiceBlocker = null }: { allocationId: string; amount: string; revLabel: string; invoiceBlocker?: string | null }) {
   const { job } = useJobWorkspace();
   const m = useAuthoriseJob(job.id);
   return (
     <Panel title="Authorise the job">
       <p className="text-[14px] leading-[20px] text-fg-2">The verified allocation covers {formatINR(amount)} against {revLabel}. Authorising freezes this scope for repair.</p>
+      {invoiceBlocker && <InvoiceTermsAlert reason={invoiceBlocker} />}
       <FormErrors error={m.error} title="The job wasn't authorised" />
       <div className="flex"><Button kind="primary" icon={<Ic icon={IconShieldCheck} size={18} />} busy={m.isPending} onClick={() => m.mutate(allocationId)}>Authorise job</Button></div>
     </Panel>

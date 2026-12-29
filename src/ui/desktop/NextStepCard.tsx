@@ -43,7 +43,7 @@ export function NextStepCard({ kind, id, actions = {}, className, compact }: {
 export function NextStepView({ ns, actions = {}, className, compact }: { ns: NextStep; actions?: NextStepActions; className?: string; compact?: boolean }) {
   const me = useMe();
   useStepFocus(actions);
-  const p = ns.primary;
+  const p = ns.primary as NextStepTask | null;
   const cont = ns.continues_at;
   const contHref = cont ? (cont.href_by_role[me.role] ?? null) : null;
   return (
@@ -68,6 +68,7 @@ export function NextStepView({ ns, actions = {}, className, compact }: { ns: Nex
       </div>
 
       {p?.blocker && <BlockerBox task={p} actions={actions} />}
+      {p?.warning && !p.blocker && <WarningBox task={p} actions={actions} />}
       {p && !p.blocker && <PrimaryAction task={p} actions={actions} />}
       {cont && contHref && (
         <ButtonLink to={contHref} kind={ns.done ? 'primary' : 'secondary'} icon={<Ic icon={IconArrowRight} size={18} />} className="w-full sm:w-auto">
@@ -151,6 +152,28 @@ function BlockerBox({ task, actions }: { task: NextStepTask; actions: NextStepAc
   );
 }
 
+/** The step can be done now, but a later step will be refused because of it (e.g. authorising part of a quote: the invoice). */
+function WarningBox({ task, actions }: { task: NextStepTask; actions: NextStepActions }) {
+  const w = task.warning!;
+  return (
+    <div role="status" data-testid="next-step-warning" className="flex w-full flex-col gap-[8px] rounded-t-md border border-warn-border bg-warn-bg px-[14px] py-[12px] text-warn-fg">
+      <p className="flex items-start gap-[8px] text-[14px] font-medium leading-[20px]">
+        <span className="mt-[1px] shrink-0"><Ic icon={IconAlertTriangle} size={18} /></span>
+        <span>Heads up: {w.reason}</span>
+      </p>
+      <p className="pl-[26px] text-[14px] leading-[20px]">
+        <span className="font-semibold">To avoid it: </span>{w.fix}
+        {!w.viewer_can_fix && w.fix_role_label && <span className="text-fg-2"> ({w.fix_role_label} does this.)</span>}
+      </p>
+      {w.viewer_can_fix && (w.fix_key || w.fix_href) && (
+        <div className="pl-[26px]">
+          <ActionButton k={w.fix_key} label={w.fix_label ?? 'Fix it'} href={w.fix_href} actions={actions} kind="secondary" testId="next-step-warning-fix" />
+        </div>
+      )}
+    </div>
+  );
+}
+
 function AlsoRow({ task, actions }: { task: NextStepTask; actions: NextStepActions }) {
   return (
     <div className="flex w-full flex-wrap items-center gap-x-[10px] gap-y-[6px]" data-testid="next-step-also">
@@ -159,6 +182,7 @@ function AlsoRow({ task, actions }: { task: NextStepTask; actions: NextStepActio
         {task.title}
         <span className="text-fg-2"> · {task.viewer_can_act ? 'you' : task.role_label}</span>
         {task.blocker && <span className="block text-[13px] text-st-blocked-fg">Blocked: {task.blocker.reason} {task.blocker.fix}</span>}
+        {!task.blocker && task.warning && <span className="block text-[13px] text-warn-fg" data-testid="next-step-also-warning">Heads up: {task.warning.reason} {task.warning.fix}</span>}
       </span>
       {task.viewer_can_act && <ActionButton k={task.key} label={task.label} href={task.href} actions={actions} kind="secondary" />}
     </div>

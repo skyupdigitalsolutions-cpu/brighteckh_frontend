@@ -162,7 +162,7 @@ export function JobWorkspace({ jobId: jobIdProp }: { jobId?: string } = {}) {
         action={purchase ? (
           <div className="flex shrink-0 items-center gap-[8px]">
             <SendToVendorAction jobId={jobId} jobNumber={job.job_number} />
-            <JobStatusActions jobId={jobId} jobNumber={job.job_number} status={job.status} />
+            <JobStatusActions jobId={jobId} jobNumber={job.job_number} status={job.status} cancelBlocker={(job as { cancel_blocker?: string | null }).cancel_blocker ?? null} />
           </div>
         ) : undefined}
       />

@@ -112,6 +112,12 @@ export function supplyGate(o: OrderDetail, config?: SalesConfig): { ok: boolean;
  * REQUESTED / CONFIRMED / CONSUMED request (FAILED and RELEASED free the quantity again), less any short-closed qty.
  * (`reservation_pending_qty` is only the REQUESTED sum: 0 on a fresh line, which hid the Reserve button.)
  */
+/** Free stock in the main store now (`allocatable_qty`, backend 29 Dec 2026); null on an older server. fdn_reserve refuses beyond it. */
+export function freeQty(l: OrderLine): number | null {
+  const v = (l as { allocatable_qty?: string | null }).allocatable_qty;
+  return v == null ? null : Math.max(0, num(v));
+}
+
 export function reservableQty(o: OrderDetail, l: OrderLine): number {
   if (l.line_status === 'CANCELLED') return 0;
   const held = o.reservations
@@ -147,11 +153,15 @@ export function closurePreview(o: OrderDetail, config: SalesConfig | undefined):
   const lines = o.lines;
   const uom = commonUom(lines);
   const q = (n: number) => formatQty(String(n), uom);
-  const ordered = sumQty(lines, 'accepted_qty');
-  const delivered = sumQty(lines, 'delivered_qty');
-  const invoiced = sumQty(lines, 'invoiced_qty');
-  const allDelivered = lines.length > 0 && lines.every((l) => num(l.delivered_qty) >= num(l.accepted_qty));
-  const allInvoiced = lines.length > 0 && lines.every((l) => num(l.invoiced_qty) >= num(l.accepted_qty));
+  // Due = accepted - short-closed (039): the server's closure guard compares against it, and invoiced must EQUAL it
+  const due = (l: OrderLine) => Math.max(0, num(l.accepted_qty) - num(l.short_closed_qty));
+  const live0 = lines.filter((l) => l.line_status !== 'CANCELLED');
+  const ordered = live0.reduce((t, l) => t + due(l), 0);
+  const delivered = sumQty(live0, 'delivered_qty');
+  const invoiced = sumQty(live0, 'invoiced_qty');
+  const allDelivered = live0.length > 0 && live0.every((l) => num(l.delivered_qty) >= due(l));
+  const allInvoiced = live0.length > 0 && live0.every((l) => num(l.invoiced_qty) === due(l));
+  const overInvoiced = live0.filter((l) => num(l.invoiced_qty) > due(l));
   const live = liveInvoices(o);
   const policy = config?.policy?.requires_full_payment_for_closure ?? null;
 
@@ -159,7 +169,7 @@ export function closurePreview(o: OrderDetail, config: SalesConfig | undefined):
   if (policy === null) {
     payment = {
       key: 'payment', title: 'Payment complete (if policy requires)', state: 'BLOCKED',
-      detail: 'requires_full_payment_for_closure is not set (11C-09 CLIENT-UNCONFIRMED)',
+      detail: 'Not set up yet: a system admin decides in Sales policy whether full payment is needed before closing.',
     };
   } else if (!policy) {
     payment = { key: 'payment', title: 'Payment complete (policy: not required)', state: 'PASS', detail: 'Policy does not require full payment' };
@@ -173,8 +183,13 @@ export function closurePreview(o: OrderDetail, config: SalesConfig | undefined):
     };
   }
   return [
-    { key: 'pod', title: 'POD-delivered = ordered', state: allDelivered ? 'PASS' : 'FAIL', detail: `${q(delivered)} of ${q(ordered)} delivered` },
-    { key: 'inv', title: 'Invoiced = ordered', state: allInvoiced ? 'PASS' : 'FAIL', detail: `${q(invoiced)} of ${q(ordered)} invoiced` },
+    { key: 'pod', title: 'Everything due is delivered', state: allDelivered ? 'PASS' : 'FAIL', detail: `${q(delivered)} of ${q(ordered)} delivered` },
+    {
+      key: 'inv', title: 'Invoiced matches what is due', state: allInvoiced ? 'PASS' : overInvoiced.length ? 'BLOCKED' : 'FAIL',
+      detail: overInvoiced.length
+        ? `Line ${overInvoiced.map((l) => l.line_no).join(', ')} was invoiced for more than is due after the short-close; there is no part credit note for that yet (open decision).`
+        : `${q(invoiced)} of ${q(ordered)} invoiced`,
+    },
     {
       key: 'live', title: 'Live invoice exists', state: live.length ? 'PASS' : 'FAIL',
       detail: live.length ? live.map((i) => `${i.invoice_number} · ${enumLabel(i.invoice_status)}`).join(', ') : 'No live product invoice',

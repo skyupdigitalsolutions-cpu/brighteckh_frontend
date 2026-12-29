@@ -38,7 +38,7 @@ import {
 import { SupplyTabs } from '../ui';
 import {
   advanceState, advanceSummary, closurePreview, isOpenOrder, lineLabel, liveInvoices, num, orderTotalPaise,
-  quoteRef, reservableQty, sourceableQty, supplyGate, useItemsByIds, useOrderContext, type Item, type Role,
+  freeQty, quoteRef, reservableQty, sourceableQty, supplyGate, useItemsByIds, useOrderContext, type Item, type Role,
 } from './data';
 import { AttachAuthorisationDrawer, CancelDraftDrawer, ChangeRequestDrawer } from './SharedDrawers';
 import { DecideChangeDrawer, PaymentTermsDrawer, ReleaseDrawer, ReserveDrawer, ShortCloseDrawer, SourcingDrawer, VerifyDrawer } from './PurchaseDrawers';
@@ -303,7 +303,10 @@ function PipelineLayout({ order, role, items, customer, open, onBanner }: {
     return (
       <>
         {confirmed.length > 0 && <Button kind="ghost" icon={<Ic icon={IconX} size={18} />} onClick={() => open({ kind: 'release', line: l })}>Release</Button>}
-        {toReserve > 0 && <Button kind="ghost" data-testid="line-reserve" icon={<Ic icon={IconStack2} size={18} />} onClick={() => open({ kind: 'reserve', line: l })}>Reserve</Button>}
+        {toReserve > 0 && (freeQty(l) === 0
+          // pre-flight: nothing free in the main store, so the server would refuse the reservation
+          ? <Button kind="ghost" data-testid="line-reserve" icon={<Ic icon={IconStack2} size={18} />} disabled title="0 free in the main store: buy it from a supplier (Source).">Reserve · 0 free</Button>
+          : <Button kind="ghost" data-testid="line-reserve" icon={<Ic icon={IconStack2} size={18} />} onClick={() => open({ kind: 'reserve', line: l })}>Reserve</Button>)}
         {toSource > 0 && <Button kind="ghost" data-testid="line-source" icon={<Ic icon={IconShoppingCart} size={18} />} onClick={() => open({ kind: 'source', line: l, qty: toSource })}>Source</Button>}
         {['VERIFIED', 'PART_DELIVERED'].includes(order.status) && num(l.outstanding_delivery_qty) > 0 && confirmed.length === 0 && (
           <Button kind="ghost" data-testid="short-close" onClick={() => open({ kind: 'shortclose', line: l })}>Short-close</Button>
@@ -533,9 +536,19 @@ function SourcingCard({ order, rows, shortName, uomOf, onBanner }: {
               </div>
               <Badge tone={s.authorisation_status === 'APPROVED' ? 'success' : 'blocked'} label={s.authorisation_status} />
             </div>
-            {s.authorisation_status === 'APPROVED' && isOpenOrder(order) && (
-              <div className="flex items-center gap-[8px]">
+            {s.po_id && (
+              // already on a live PO: no second "Raise PO" (the server refuses it); go to that PO instead
+              <div className="flex flex-wrap items-center gap-[8px]" data-testid="sourcing-on-po">
+                <TText>On supplier PO {s.po_number}{s.po_status ? ` · ${s.po_status.toLowerCase()}` : ''}.</TText>
+                <Link to={`/p/orders/${s.po_id}`} className="text-[13px] font-semibold text-accent underline-offset-2 hover:underline">
+                  {s.po_status === 'DRAFT' ? 'Open PO to release it' : 'Open PO'}
+                </Link>
+              </div>
+            )}
+            {s.authorisation_status === 'APPROVED' && isOpenOrder(order) && !s.po_id && (
+              <div className="flex flex-wrap items-center gap-[8px]">
                 <Button kind="ghost" icon={<Ic icon={IconShoppingCart} size={18} />} busy={raise.isPending && raise.variables === s.id}
+                  disabled={!!s.raise_po_blocker} data-testid="raise-po"
                   onClick={() => raise.mutate(s.id, { onSuccess: (po) => onBanner({ tone: 'success', title: `${po.po_number} raised`, body: `SALES ORDER supplier PO for ${s.supplier_name_snapshot}.` }) })}>
                   Raise PO
                 </Button>
@@ -543,6 +556,9 @@ function SourcingCard({ order, rows, shortName, uomOf, onBanner }: {
                   onClick={() => cancel.mutate(s.id, { onSuccess: () => onBanner({ tone: 'success', title: 'Sourcing cancelled', body: `${s.supplier_name_snapshot} · ${formatQty(s.quantity)} returned to reservation pending.` }) })}>
                   Cancel
                 </Button>
+                {s.raise_po_blocker && (
+                  <p role="alert" data-testid="raise-po-blocker" className="w-full text-[13px] leading-[18px] text-st-blocked-fg">Can't raise the PO yet: {s.raise_po_blocker}</p>
+                )}
               </div>
             )}
           </div>

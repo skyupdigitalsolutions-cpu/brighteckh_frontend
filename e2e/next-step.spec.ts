@@ -423,3 +423,61 @@ test.describe('Missing HSN code (raised early)', () => {
     await expect(page.getByTestId('no-hsn').first()).toContainText('No HSN');
   });
 });
+
+// Pre-flight (29 Dec 2026): a final action's blocker is shown BEFORE the click, from the same rule the server enforces, and a refusal
+// always carries its real reason. Mocked rows force the states (a line already on a PO / customer not accepted / partly authorised job).
+test.describe('Pre-flight: blockers before the click', () => {
+  test('Raise PO: a line already on a supplier PO links to it (no second Raise PO); a line before acceptance shows the reason, button disabled', async ({ page }) => {
+    const o = await liveOrder(page, 'VERIFIED,PART_DELIVERED');
+    test.skip(!o, 'needs a VERIFIED / PART_DELIVERED sales order');
+    const s = await apiLogin(page.request, 'PURCHASE');
+    const detail = await (await page.request.get(`${API}/api/sales-orders/${o!.id}`, { headers: { Authorization: `Bearer ${s.access_token}` } })).json() as {
+      lines: { sales_order_line_id: string }[] };
+    const line = detail.lines[0]!.sales_order_line_id;
+    const row = (id: string, extra: Record<string, unknown>) => ({
+      id, sales_order_line_id: line, selected_rank: 1, supplier_name_snapshot: 'IT Supplier', quantity: '2', supplier_unit_price: '900',
+      authorisation_status: 'APPROVED', line_no: 1, item_code: 'IT-1', po_id: null, po_number: null, po_status: null, raise_po_blocker: null, blocker_kind: null,
+      ...extra,
+    });
+    await page.route(`**/api/sales-orders/${o!.id}/sourcing-authorisations`, (r) => r.fulfill({ json: [
+      row('00000000-0000-4000-8000-000000000001', { po_id: '00000000-0000-4000-8000-0000000000aa', po_number: 'PO-BLR-999001', po_status: 'DRAFT',
+        blocker_kind: 'EXISTING_PO', raise_po_blocker: 'Line 1 is already on draft supplier PO PO-BLR-999001. Release that PO instead of raising another.' }),
+      row('00000000-0000-4000-8000-000000000002', { blocker_kind: 'ACCEPTANCE',
+        raise_po_blocker: "Raise the supplier PO only after the customer accepts the quotation: Sales must record the customer's acceptance on SQ-BLR-000001 rev 1." }),
+    ] }));
+    const errors = await openAs(page, 'PURCHASE', `/p/supply/orders/${o!.id}`);
+    await expectHealthy(page, errors);
+    const onPo = page.getByTestId('sourcing-on-po');
+    await expect(onPo).toContainText('On supplier PO PO-BLR-999001 · draft.');
+    await expect(onPo.getByRole('link', { name: 'Open PO to release it' })).toHaveAttribute('href', '/p/orders/00000000-0000-4000-8000-0000000000aa');
+    // only the not-yet-raised line has a Raise PO button, and it is disabled with the reason next to it
+    await expect(page.getByTestId('raise-po')).toHaveCount(1);
+    await expect(page.getByTestId('raise-po')).toBeDisabled();
+    await expect(page.getByTestId('raise-po-blocker')).toContainText("Can't raise the PO yet: Raise the supplier PO only after the customer accepts the quotation");
+    await expect(page.getByText(/could not be completed/i)).toHaveCount(0);
+  });
+
+  test('partly authorised job: the Next step warns at authorisation that the invoice will be refused (not at the invoice)', async ({ page }) => {
+    const j = await openJob(page);
+    test.skip(!j, 'needs an open job');
+    const warning = {
+      reason: 'The job is authorised for ₹250.00 but quote QT-BLR-000001 revision 0 totals ₹2,500.00. A repair invoice bills the whole authorised quote, and how to invoice a partly accepted quote is not decided yet, so the invoice will be refused.',
+      fix: 'Purchase revises the quote for the accepted scope, or the customer authorises the full quote; then record the order for the full revised total and authorise again.',
+      fix_role: 'PURCHASE', fix_role_label: 'Purchase', fix_key: 'REVISE_QUOTE', fix_label: 'Revise quote', fix_href: `/p/jobs/${j!.id}/quote`, viewer_can_fix: true,
+    };
+    await page.route(`**/api/next-step/JOB/${j!.id}`, (r) => r.fulfill({ json: JOB_NEXT(j!, {
+      key: 'AUTHORISE_JOB', title: 'Authorise the job', role: 'PURCHASE', role_label: 'Purchase', label: 'Authorise',
+      href: `/p/jobs/${j!.id}/authorisation`, viewer_can_act: true, detail: null, blocker: null, warning,
+    }) }));
+    const errors = await openAs(page, 'PURCHASE', `/p/jobs/${j!.id}/overview`);
+    await expectHealthy(page, errors);
+    const w = page.getByTestId('next-step-warning');
+    await expect(w).toContainText('The job is authorised for ₹250.00 but quote QT-BLR-000001 revision 0 totals ₹2,500.00');
+    await expect(w).toContainText('Purchase revises the quote for the accepted scope');
+    // a warning does not block the step: the Authorise button is still there
+    await expect(page.getByTestId('next-step-blocker')).toHaveCount(0);
+    await expect(page.getByTestId('next-step').getByRole('button', { name: 'Authorise' }).or(page.getByTestId('next-step').getByRole('link', { name: 'Authorise' }))).toBeVisible();
+    await page.getByTestId('next-step-warning-fix').click();
+    await expect(page).toHaveURL(new RegExp(`/p/jobs/${j!.id}/quote`));
+  });
+});

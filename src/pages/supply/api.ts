@@ -44,7 +44,11 @@ export type ReservationState = Reservation['state'];
 export type ChangeRequest = Schemas['Br11SalesChangeRequestsRow'];
 export type ChangeKind = ChangeRequest['change_kind'];
 export type ChangeDecision = ChangeRequest['decision'];
-export type SourcingAuthorisation = Schemas['Br06SalesSourcingAuthorisationsRow'];
+/** + the live supplier PO it is on and `raise_po_blocker` = why "Raise PO" would be refused now (backend pre-flight, 29 Dec 2026). */
+export type SourcingAuthorisation = Schemas['Br06SalesSourcingAuthorisationsRow'] & {
+  line_no?: number | null; item_code?: string | null; po_id?: string | null; po_number?: string | null; po_status?: string | null;
+  raise_po_blocker?: string | null; blocker_kind?: 'ORDER' | 'ACCEPTANCE' | 'AUTHORISATION' | 'ITEM' | 'EXISTING_PO' | null;
+};
 export type SupplierPoRow = Schemas['Br06SupplierPurchaseOrdersRow'];
 export type OutwardRow = Schemas['SupplyOutwardRow'];
 export type OutwardPage = Schemas['SupplyOutwardPage'];

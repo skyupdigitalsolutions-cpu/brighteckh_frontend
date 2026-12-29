@@ -12,6 +12,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { IconAlertTriangle, IconCheck, IconFileOff, IconX } from '@tabler/icons-react';
 import { apiStatus } from '../../../api/http';
+import { useStepBlocker } from '../../../api/nextStep';
 import { enumLabel, formatDateTime, formatPaise, formatQty, paiseOr0 } from '../../../lib/format';
 import type { Tone } from '../../../lib/tones';
 import {
@@ -62,6 +63,7 @@ export function ClosurePage() {
 function Closure({ order }: { order: OrderDetail }) {
   const ctx = useOrderContext(order);
   const config = useSalesConfig();
+  const serverStep = useStepBlocker('SALES_ORDER', order.id, 'CLOSE_ORDER');
   const [reason, setReason] = useState('');
   const [closedNow, setClosedNow] = useState(false);
   const close = useSupplyMutation((r: string) => supplyApi.closeOrder(order.id, r));
@@ -71,7 +73,10 @@ function Closure({ order }: { order: OrderDetail }) {
   const policyBlocked = !config.data || config.data.blocked.order_closure || policy === null;
   const checks: ClosureCheck[] = closed ? serverChecks(order) : closurePreview(order, config.data);
   const failed = checks.filter((c) => c.state === 'FAIL').length;
-  const ready = !closed && isOpenOrder(order) && !policyBlocked && failed === 0 && checks.every((c) => c.state === 'PASS');
+  // the server's own pre-flight for this step (GET /next-step: the closure guard's flags), so the button never promises what the server refuses
+  const stepBlocker = serverStep;
+  const blockedCheck = checks.find((c) => c.state === 'BLOCKED');
+  const ready = !closed && isOpenOrder(order) && !policyBlocked && failed === 0 && checks.every((c) => c.state === 'PASS') && !stepBlocker;
 
   const lines = order.lines;
   const uom = commonUom(lines);
@@ -84,7 +89,9 @@ function Closure({ order }: { order: OrderDetail }) {
     ? `A ${enumLabel(order.status)} order can't be closed`
     : config.isPending ? 'Loading the closure policy…'
       : policyBlocked ? 'Closure blocked — payment-before-closure not set (Admin › Settings › Policies)'
-        : failed > 0 ? `${failed} ${failed === 1 ? 'check' : 'checks'} failed — fix them, then review again` : null;
+        : failed > 0 ? `${failed} ${failed === 1 ? 'check' : 'checks'} failed — fix them, then review again`
+          : blockedCheck ? blockedCheck.detail
+            : stepBlocker ? `${stepBlocker.reason} ${stepBlocker.fix}` : null;
 
   // Mandatory (CloseOrderDto + DB): the closure reason.
   const req = useRequired({ reason: { label: 'Closure reason', value: reason, when: ready, message: 'Give the closure reason.' } });

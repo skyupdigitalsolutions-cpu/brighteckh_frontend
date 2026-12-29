@@ -10,7 +10,7 @@ import { useJobStatusAction } from '../api';
 
 type Mode = 'hold' | 'cancel' | null;
 
-export function JobStatusActions({ jobId, jobNumber, status }: { jobId: string; jobNumber: string; status: string }) {
+export function JobStatusActions({ jobId, jobNumber, status, cancelBlocker = null }: { jobId: string; jobNumber: string; status: string; cancelBlocker?: string | null }) {
   const [mode, setMode] = useState<Mode>(null);
   const [reason, setReason] = useState('');
   const m = useJobStatusAction(jobId);
@@ -18,15 +18,23 @@ export function JobStatusActions({ jobId, jobNumber, status }: { jobId: string; 
   const close = () => { setMode(null); setReason(''); req.reset(); m.reset(); };
   if (status === 'CANCELLED' || status === 'CLOSED') return null;
   const held = status === 'ON_HOLD';
+  // pre-flight (server): hold is refused while the unit is with an external vendor (052); cancel says what is still in flight (041)
+  const holdBlocker = status === 'OUTSOURCED' ? 'The unit is with an external vendor; receive it back before putting the job on hold.' : null;
   return (
-    <div className="flex shrink-0 items-center gap-[8px]">
+    <div className="flex shrink-0 flex-wrap items-center justify-end gap-[8px]">
       {held ? (
         <Button kind="secondary" busy={m.isPending && !mode} icon={<Ic icon={IconPlayerPlay} size={18} />} data-testid="job-resume"
           onClick={() => m.mutate({ action: 'resume' })}>Resume job</Button>
       ) : (
-        <Button kind="secondary" icon={<Ic icon={IconPlayerPause} size={18} />} data-testid="job-hold" onClick={() => setMode('hold')}>Put on hold</Button>
+        <Button kind="secondary" icon={<Ic icon={IconPlayerPause} size={18} />} data-testid="job-hold" disabled={!!holdBlocker} title={holdBlocker ?? undefined} onClick={() => setMode('hold')}>Put on hold</Button>
       )}
-      <Button kind="ghost" icon={<Ic icon={IconX} size={18} />} data-testid="job-cancel" onClick={() => setMode('cancel')}>Cancel job</Button>
+      <Button kind="ghost" icon={<Ic icon={IconX} size={18} />} data-testid="job-cancel" disabled={!!cancelBlocker} title={cancelBlocker ?? undefined}
+        onClick={() => setMode('cancel')}>Cancel job</Button>
+      {(cancelBlocker || holdBlocker) && (
+        <p data-testid="job-status-blocker" className="w-full max-w-[420px] text-right text-[12px] leading-[16px] text-fg-2">
+          {holdBlocker ?? `Can't cancel yet: ${cancelBlocker}`}
+        </p>
+      )}
       {!mode && m.error ? <FormErrors error={m.error} title="The job wasn't resumed" /> : null}
       <Drawer
         open={mode !== null}
