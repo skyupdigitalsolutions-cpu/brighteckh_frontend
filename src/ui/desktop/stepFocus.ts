@@ -23,17 +23,21 @@ export function stepHref(href: string, key: string | null | undefined) {
 /**
  * On arrival with `?step=KEY` (from a Next step button or a task link): calls the page's bound action for KEY if any, else scrolls to
  * and highlights the section marked `data-step-anchor="KEY"` once it has rendered (content may still be loading). Runs once per arrival.
+ * Once handled, `step` is removed from the URL (history replace): a reload / Back / reopened tab must not fire a step that was done
+ * already (30 Dec 2026: a stale `?step=CREATE_RFQ` re-opened an empty Create RFQ drawer after the RFQ existed). A hook that can't
+ * handle the step (no action, no anchor on its screen) leaves it for the hook that can (the card and the tab both listen).
  */
 export function useStepFocus(actions: NextStepActions = {}) {
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const step = params.get('step');
   useEffect(() => {
     if (!step) return;
-    if (actions[step]) { actions[step]!(); return; }
+    const consume = () => setParams((p) => { const n = new URLSearchParams(p); n.delete('step'); return n; }, { replace: true });
+    if (actions[step]) { actions[step]!(); consume(); return; }
     let tries = 0;
     const t = window.setInterval(() => {
       const el = anchorFor(step);
-      if (el || ++tries > 30) { window.clearInterval(t); if (el) focusAnchor(el); }
+      if (el || ++tries > 30) { window.clearInterval(t); if (el) { focusAnchor(el); consume(); } }
     }, 150);
     return () => window.clearInterval(t);
   }, [step]); // eslint-disable-line react-hooks/exhaustive-deps

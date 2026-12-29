@@ -14,7 +14,7 @@
 // - Cost columns (WAC landed, Last buy) + the "Costs visible to Purchase only" chip render only when
 //   can.seeSupplierCost(role).
 // - Item code/name: GET /lookups/item-bridge?ids= (useItemBridgeByIds) for the stock-check lines.
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   IconClock, IconFileSearch, IconLock, IconPackageOff, IconReceipt, IconRefresh, IconShoppingCart,
@@ -29,7 +29,7 @@ import { EmptyState, ErrorState, errorBody } from '../../../ui/desktop/States';
 import { FormErrors, InlineAlert } from '../../../ui/desktop/Feedback';
 import { enumLabel, formatDayTime, formatINR, formatQty, formatTime } from '../../../lib/format';
 import { useJobWorkspace } from '../job/JobWorkspace';
-import { useStepFocus } from '../../../ui/desktop/stepFocus';
+import { anchorFor, focusAnchor, useStepFocus } from '../../../ui/desktop/stepFocus';
 import {
   useItemBridgeByIds, useRfqs, useRunStockCheck, useShortages, useStockChecks, type StockCheck, type StockCheckLine,
 } from '../api';
@@ -42,7 +42,7 @@ import { RfqTableHead, RfqTableRowView, rfqHref, rfqLabel } from './RfqTable';
 
 const isShort = (l: StockCheckLine) => Number(l.shortage_quantity ?? 0) > 0;
 
-type Result = { title: string; body: string };
+type Result = { title: string; body: string; tone?: 'success' | 'neutral' };
 
 export function JobSourcingTab() {
   const { job } = useJobWorkspace();
@@ -82,8 +82,24 @@ export function JobSourcingTab() {
 
   const [result, setResult] = useState<Result | null>(null);
   const [rfqOpen, setRfqOpen] = useState(false);
-  // Next step "Ask suppliers for prices" lands here with ?step=CREATE_RFQ: open the RFQ drawer
-  useStepFocus(canAct ? { CREATE_RFQ: () => setRfqOpen(true) } : {});
+  // Next step "Ask suppliers for prices" lands here with ?step=CREATE_RFQ. The drawer only opens once the shortages are loaded AND one
+  // is still OPEN: a shortage already on an RFQ (IN_RFQ) can't go on another one, so an arrival with nothing open (stale link, or the
+  // RFQ was raised meanwhile) says which RFQ covers it instead of opening an empty drawer (30 Dec 2026, JOB-BLR-001000).
+  const [rfqWanted, setRfqWanted] = useState(false);
+  useStepFocus(canAct ? { CREATE_RFQ: () => setRfqWanted(true) } : {});
+  const shortagesReady = !shortagesQ.isPending && !checksQ.isPending && !rfqsQ.isPending;
+  useEffect(() => {
+    if (!rfqWanted || !shortagesReady) return;
+    setRfqWanted(false);
+    if (openChoices.length) { setRfqOpen(true); return; }
+    const live = (rfqsQ.data ?? []).filter((r) => r.rfq_status !== 'CANCELLED' && r.rfq_status !== 'EXPIRED');
+    setResult(live.length
+      ? { tone: 'neutral', title: 'Nothing left to put on an RFQ',
+        body: `Every shortage on this job is already on ${live.map((r) => `${rfqLabel(r)} (${enumLabel(r.rfq_status).toLowerCase()})`).join(', ')}. Record the supplier's quote there, or send it to more suppliers.` }
+      : { tone: 'neutral', title: 'Nothing left to put on an RFQ', body: 'This job has no open shortage. Take a new snapshot if the stock or the request changed.' });
+    const el = anchorFor(live.length ? 'RECORD_SUPPLIER_QUOTES' : 'CHECK_STOCK');
+    if (el) focusAnchor(el);
+  }, [rfqWanted, shortagesReady]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const snapshot = () => {
     if (!mrs.submitted) return;
@@ -275,7 +291,7 @@ export function JobSourcingTab() {
 
   return (
     <>
-      {result && <InlineAlert tone="success" title={result.title}>{result.body}</InlineAlert>}
+      {result && <InlineAlert tone={result.tone ?? 'success'} title={result.title}>{result.body}</InlineAlert>}
       <FormErrors error={run.error} title="The stock check was not recorded" />
       {context}
       {stockCard}

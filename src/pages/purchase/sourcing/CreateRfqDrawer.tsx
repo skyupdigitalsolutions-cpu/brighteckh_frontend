@@ -91,6 +91,13 @@ export function CreateRfqDrawer({ open, onClose, jobId, jobNumber, shortages, pr
     >
       <div className="flex w-full flex-col gap-[8px]">
         <span className="text-[14px] font-medium leading-[20px] text-fg">Shortages<span aria-hidden className="text-st-blocked-fg"> *</span></span>
+        {shortages.length === 0 && (
+          // defensive: the Sourcing tab doesn't open this drawer without an OPEN shortage, but never show an empty required list
+          <InlineAlert tone="neutral" title="No open shortage on this job">
+            Every shortage is already on an RFQ (see "RFQs for this job"), or the latest stock check found none. Close this and record the
+            supplier's quote on that RFQ.
+          </InlineAlert>
+        )}
         {shortages.map((s) => {
           const on = sel.includes(s.id);
           return (
