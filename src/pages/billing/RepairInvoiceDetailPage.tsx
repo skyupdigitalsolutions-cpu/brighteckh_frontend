@@ -20,6 +20,7 @@ import { Facts } from '../returns/ui';
 import { billingApi, rupeeTextToPaise, useBillingMutation, useRepairInvoice, type InvoiceDetail } from './api';
 import { DetailFrame } from './ui';
 import { RecordPaymentDrawer } from './ReceiptPages';
+import { customerRefsLine } from '../../ui/references';
 
 export function RepairInvoiceDetailPage() {
   const { invoiceId = '' } = useParams();
@@ -46,7 +47,7 @@ function Detail({ inv }: { inv: InvoiceDetail }) {
   const live = inv.invoice_status !== 'CANCELLED';
   const balance = paiseOr0(inv.balance_paise);
   const lines: InvoiceLineView[] = inv.lines.map((l) => ({
-    key: l.id, description: l.description, hsn: l.hsn_sac, qty: formatQty(l.quantity, l.uom), rate: rupeeTextToPaise(l.unit_price),
+    key: l.id, description: l.description, hsn: l.hsn_sac, qty: formatQty(l.quantity, l.uom), rate: rupeeTextToPaise(l.unit_price), part: l.part_number, partSource: l.part_source,
     taxable: l.taxable_paise, cgstRate: l.cgst_rate, sgstRate: l.sgst_rate, igstRate: l.igst_rate,
   }));
   const allocations = ((inv as unknown as { allocations?: Alloc[] }).allocations ?? []);
@@ -55,7 +56,7 @@ function Detail({ inv }: { inv: InvoiceDetail }) {
 
   return (
     <>
-      <PageHeader title={inv.invoice_number} meta={`${cash ? 'Cash bill' : 'Tax invoice'} · repair · issued ${formatDateTime(inv.issued_at)}`}
+      <PageHeader title={inv.invoice_number} meta={[`${cash ? 'Cash bill' : 'Tax invoice'} · repair · issued ${formatDateTime(inv.issued_at)}`, customerRefsLine(inv.customer_dc_refs, inv.customer_order_refs)].filter(Boolean).join(' · ')}
         action={finance ? <div className="flex items-center gap-[8px]">
           <ButtonLink kind="secondary" to={printHref.invoice(inv.id)} icon={<Ic icon={IconPrinter} size={18} />}>Print</ButtonLink>
           {live && <Button kind="secondary" onClick={() => setCn(true)}>Credit note</Button>}

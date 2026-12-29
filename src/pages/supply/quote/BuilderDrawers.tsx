@@ -53,6 +53,9 @@ export function AddLineDrawer({ open, onClose, revision, subtitle, onAdded, pref
     setQty(String(Number(prefill.requested_qty)));
     setCondition((prefill.desired_condition as Condition | null) ?? null);
     setSpec([prefill.product_description, prefill.notes].filter(Boolean).join(' — '));
+    // 057: the part number / make Sales typed on the enquiry arrive filled (never typed twice)
+    setPartNo(prefill.part_number ?? '');
+    setManufacturer(prefill.manufacturer ?? '');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, prefill?.id]);
   useEffect(() => { if (open && preItem) setItem(preItem); }, [open, preItem]);
@@ -119,7 +122,8 @@ export function AddLineDrawer({ open, onClose, revision, subtitle, onAdded, pref
       />
       <FieldRow gap={12}>
         <TextInput label="Manufacturer" value={manufacturer} maxLength={140} onChange={(e) => setManufacturer(e.target.value)} />
-        <TextInput label="Part number" value={partNo} maxLength={140} onChange={(e) => setPartNo(e.target.value)} />
+        <TextInput label="Part number" value={partNo} maxLength={140} onChange={(e) => setPartNo(e.target.value)}
+          helper={prefill?.part_number && partNo === prefill.part_number ? 'From the Sales enquiry' : 'Leave empty to show the enquiry / Item Master part number'} />
       </FieldRow>
       <TextInput label="Specification" value={spec} onChange={(e) => setSpec(e.target.value)} />
       <Chips label="Condition" required options={PRODUCT_CONDITIONS} value={condition} onChange={setCondition} error={req.error('condition')} />

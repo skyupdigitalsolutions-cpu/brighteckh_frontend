@@ -34,6 +34,7 @@ import {
 } from '../api';
 import { shortId } from './data';
 import { contactError } from '../../masters/api';
+import { partSourceLabel } from '../../../ui/references';
 
 // ---------------------------------------------------------------- invite
 export function InviteSupplierDrawer({ open, onClose, rfq, subtitle, jobId, onDone }: {
@@ -117,7 +118,11 @@ export function RecordOfferDrawer({ open, onClose, rfq, jobId, preselectInvite, 
     if (!open) return;
     setInvite(preselectInvite ?? '');
     setValidUntil('');
-    setLines({});
+    // 057: the part number / make already asked for (engineer request, Sales enquiry or Item Master) arrive filled;
+    // Purchase changes them only when the supplier quotes a different part
+    setLines(Object.fromEntries(rfq.lines.map((rl) => [rl.id, {
+      ...blankLine, make: rl.requested_manufacturer ?? '', part: rl.requested_part_number ?? '',
+    }])));
     setTried(false);
     req.reset();
     m.reset();
@@ -227,7 +232,8 @@ export function RecordOfferDrawer({ open, onClose, rfq, jobId, preselectInvite, 
             )}
             <FieldRow gap={12}>
               <TextInput label="Make" value={l.make} onChange={(e) => set(rl.id, { make: e.target.value })} />
-              <TextInput label="Part number" value={l.part} onChange={(e) => set(rl.id, { part: e.target.value })} />
+              <TextInput label="Part number" value={l.part} onChange={(e) => set(rl.id, { part: e.target.value })}
+                helper={rl.requested_part_number && l.part === rl.requested_part_number ? `As requested (${partSourceLabel(rl.requested_part_source)})` : undefined} />
             </FieldRow>
             <ChoiceChips<Cond>
               label="Condition"

@@ -68,7 +68,17 @@ function Detail({ b }: { b: BatchDetail }) {
           {b.jobs.map((j) => (
             <MiniRow key={j.id} size="draft">
               <Td w={150}>{purchase ? <Link to={`/p/jobs/${j.job_id}/repair-test`} className="underline-offset-2 hover:underline"><TId>{j.job_number}</TId></Link> : <TId>{j.job_number}</TId>}</Td>
-              <Td grow><TStrong>{[j.assembly_name, j.serial_number && `S/N ${j.serial_number}`].filter(Boolean).join(' · ') || '—'}</TStrong></Td>
+              <Td grow>
+                <span className="flex min-w-px flex-col">
+                  <TStrong>{[j.assembly_name, j.serial_number && `S/N ${j.serial_number}`].filter(Boolean).join(' · ') || '—'}</TStrong>
+                  {/* 057: customer DC / PO, read live from the inward receipt and the customer's authorisation */}
+                  {(j.customer_dc_number || j.customer_order_ref) && (
+                    <span className="truncate font-mono text-[12px] leading-[16px] text-fg-2" data-testid="batch-job-refs">
+                      {[j.customer_dc_number && `Customer DC ${j.customer_dc_number}`, j.customer_order_ref && `PO ${j.customer_order_ref}`].filter(Boolean).join(' · ')}
+                    </span>
+                  )}
+                </span>
+              </Td>
               <Td w={140}>{j.job_status ? <StatusPill domain="job" value={j.job_status} /> : <TText>—</TText>}</Td>
               <Td w={200}><TText>{j.invoice_number ? `Invoice ${j.invoice_number}` : j.waived ? 'No-charge (waived)' : b.batch_status === 'DISPATCHED' ? 'Waiting for Finance' : 'Invoiced after dispatch'}</TText></Td>
             </MiniRow>

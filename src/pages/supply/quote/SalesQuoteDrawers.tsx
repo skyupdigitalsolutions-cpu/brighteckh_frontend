@@ -24,6 +24,7 @@ import {
 } from '../api';
 import { Chips, EvidenceInput, MiniHead, SectionLabel, type Col } from './local';
 import { cellText, itemLabel, useEvidence, useItems } from './data';
+import { PartNo } from '../../../ui/references';
 
 export type Sent = { channel: DispatchChannel; recipient: string; at: string };
 
@@ -207,7 +208,10 @@ export function DraftOrderDrawer({ open, onClose, revision, subtitle, stage }: {
           const err = v.trim() !== '' && (!QTY_RE.test(v.trim()) || Number(v) <= 0);
           return (
             <div key={l.id} className="flex w-full items-center gap-[12px] overflow-clip border-b border-line px-[16px] py-[12px]">
-              <span className={cx(cellText.strong, 'min-w-px flex-1')}>{itemLabel(items.map[l.item_id]?.item_code, l.description_snapshot)}</span>
+              <span className="flex min-w-px flex-1 flex-col">
+                <span className={cellText.strong}>{itemLabel(items.map[l.item_id]?.item_code, l.description_snapshot)}</span>
+                <PartNo part={l.part_number} source={l.part_source} />
+              </span>
               <span className={cx(cellText.num, 'w-[70px] shrink-0 text-right')}>{formatQty(l.qty, l.uom)}</span>
               <input
                 aria-label={`Accepted quantity for line ${l.line_no}`}

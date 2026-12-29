@@ -25,6 +25,7 @@ import { Badge, Ic, RequiredLabel, cx } from '../../../ui/desktop';
 import type { OrderLine } from '../api';
 import { itemHsnMissing, num } from './data';
 import type { useEvidence } from './evidence';
+import { PartNo } from '../../../ui/references';
 
 // ------------------------------------------------------------------ cards + headings
 export function Card({ children, className, pad = 18, style, anchor }: { children: ReactNode; className?: string; pad?: 18 | 20 | 24; style?: CSSProperties; anchor?: string }) {
@@ -312,7 +313,11 @@ export function PipelineLine({ line, label, price, total, action }: { line: Orde
   return (
     <div className="flex w-full flex-col items-start gap-[8px] overflow-clip rounded-[16px] bg-subtle px-[16px] py-[12px]">
       <div className="flex w-full items-center gap-[12px] text-[14px] leading-[20px]">
-        <p className="min-w-px flex-1 font-medium text-fg">{label}</p>
+        <p className="flex min-w-px flex-1 flex-col">
+          <span className="font-medium text-fg">{label}</span>
+          {/* 057: the part number, read from where it was entered (quote line > enquiry > Item Master) */}
+          <PartNo part={line.part_number} source={line.part_source} />
+        </p>
         <NoHsnBadge line={line} />
         <p className="shrink-0 whitespace-nowrap font-mono text-fg-2">{formatQty(line.accepted_qty, uom)} × {price}</p>
         <p className="shrink-0 whitespace-nowrap font-mono font-semibold text-fg">{total}</p>

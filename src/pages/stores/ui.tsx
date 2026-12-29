@@ -16,6 +16,7 @@ import { enumLabel, formatQty } from '../../lib/format';
 import { toneOf } from '../../lib/tones';
 import { Badge, GlassCard, Ic, cx } from '../../ui/desktop';
 import type { GrnStatus, PoStatus } from './api';
+import { joinRefs, PartNo } from '../../ui/references';
 
 export function StoresTableCard({ children, radius = 28, className }: { children: ReactNode; radius?: 24 | 28; className?: string }) {
   return (
@@ -55,14 +56,22 @@ export function PricesNote({ indent, className }: { indent?: boolean; className?
   );
 }
 
-export function ItemCell({ code, name }: { code: string; name: string }) {
+/** Item code + name; `part` (057) = the line's part number, read from where it was entered, never typed by Stores. */
+export function ItemCell({ code, name, part, partSource }: { code: string; name: string; part?: string | null; partSource?: string | null }) {
   return (
     <div className="flex min-w-0 flex-col items-start gap-[2px] overflow-clip whitespace-nowrap">
       <p className="truncate font-mono text-[13px] font-medium leading-[18px] text-fg-2">{code}</p>
       <p className="truncate text-[14px] font-medium leading-[20px] text-fg">{name}</p>
+      <PartNo part={part} source={partSource} className="truncate text-[12px] leading-[16px] text-fg-2" />
     </div>
   );
 }
+
+export { SupplierRefsCell } from '../../ui/references';
+
+/** "Supplier ref ACK-1 · Supplier quote SQ-9" for a page header (null when Purchase recorded none yet). */
+export const supplierRefsText = (reference?: string | null, quoteRefs?: string[] | null) =>
+  [reference ? `Supplier ref ${reference}` : null, joinRefs(quoteRefs) ? `Supplier quote ${joinRefs(quoteRefs)}` : null].filter(Boolean).join(' · ') || null;
 
 export function LockedQty({ value }: { value: string }) {
   return (

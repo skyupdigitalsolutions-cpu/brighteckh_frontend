@@ -9,7 +9,7 @@ import {
   ButtonLink, EmptyState, ErrorState, PageContent, PageHeader, Pagination, SkeletonRows, TD, TH, THead, TR, errorBody,
 } from '../../../ui/desktop';
 import { useGrns, type StoresGrnRow } from '../api';
-import { GrnBadge, StoresTableCard } from '../ui';
+import { GrnBadge, StoresTableCard, SupplierRefsCell } from '../ui';
 
 const GAP = 12;
 const COLS = { grn: 120, po: 110, lines: 80, received: 160, status: 170 };
@@ -68,7 +68,7 @@ function GrnRow({ r }: { r: StoresGrnRow }) {
     <TR to={`/st/grns/${r.grn_id}`} gap={GAP}>
       <TD w={COLS.grn} kind="id">{r.grn_number}</TD>
       <TD w={COLS.po}><span className="whitespace-nowrap font-mono text-[13px] font-medium leading-[18px] text-fg-2">{r.po_number}</span></TD>
-      <TD grow kind="strong">{r.supplier_name}</TD>
+      <TD grow><SupplierRefsCell name={r.supplier_name} reference={r.supplier_reference} quoteRefs={r.supplier_quote_refs} /></TD>
       <TD w={COLS.lines}><span className="font-mono text-[14px] leading-[20px] text-fg-2">{r.lines_total}</span></TD>
       <TD w={COLS.received} kind="text">{formatDayTime(r.received_at)}</TD>
       <TD w={COLS.status}><GrnBadge status={r.grn_status} posted={r.lines_posted} total={r.lines_total} /></TD>

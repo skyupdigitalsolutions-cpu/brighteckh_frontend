@@ -8,9 +8,12 @@
 import { formatPaise, formatQty } from '../../../../lib/format';
 import { T } from '../text';
 import { DetailRow, HeadRow, Td, Th } from '../ui';
+import { PartNo } from '../../../../ui/references';
 
 export type InvoiceLineView = {
   key: string; description: string; hsn: string; qty: string; rate: string; taxable: string;
+  /** 057: the line's part number + where it was entered (read live; never typed by Finance). */
+  part?: string | null; partSource?: string | null;
   cgstRate: string; sgstRate: string; igstRate: string;
 };
 
@@ -24,7 +27,12 @@ export function InvoiceLinesTable({ lines }: { lines: InvoiceLineView[] }) {
       </HeadRow>
       {lines.map((l) => (
         <DetailRow key={l.key}>
-          <Td grow><span className={T.strong} title={l.description}>{l.description}</span></Td>
+          <Td grow>
+            <span className="flex min-w-px flex-col">
+              <span className={T.strong} title={l.description}>{l.description}</span>
+              <PartNo part={l.part} source={l.partSource} />
+            </span>
+          </Td>
           <Td w={W.hsn}><span className={T.num}>{l.hsn}</span></Td>
           <Td w={W.qty} right><span className={T.num}>{l.qty}</span></Td>
           <Td w={W.rate} right><span className={T.num}>{formatPaise(l.rate)}</span></Td>

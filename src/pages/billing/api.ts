@@ -34,6 +34,8 @@ export type ReadyJob = {
   customer_id: string; customer_name: string; customer_code: string; billing_address: string | null;
   jin_number: string; assembly_name: string; serial_number: string | null; observed_make: string | null; observed_model: string | null;
   released_at: string; release_note: string | null; released_by_name: string | null; waived: boolean;
+  /** 057: the customer's DC no. (inward receipt) and PO / job order no., read live. */
+  customer_dc_number: string | null; customer_order_ref: string | null;
 };
 export type BatchStage = 'DRAFT' | 'DISPATCHED' | 'DELIVERED';
 export const BATCH_STAGES: BatchStage[] = ['DRAFT', 'DISPATCHED', 'DELIVERED'];

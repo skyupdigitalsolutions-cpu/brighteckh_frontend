@@ -77,7 +77,8 @@ export function DispatchReadyPage() {
                     return (
                       <TR key={r.job_id} gap={GAP} selected={!!picked[r.job_id]} onClick={other ? undefined : () => toggle(r, !picked[r.job_id])}>
                         <TD w={28}><Check label={`Select ${r.job_number}`} checked={!!picked[r.job_id]} disabled={other} onChange={(v) => toggle(r, v)} /></TD>
-                        <TD w={150}><Two mono main={r.job_number} sub={r.jin_number} /></TD>
+                        {/* 057: the customer's DC no. from the inward, read live (shown so dispatch matches the customer's paperwork) */}
+                        <TD w={150}><Two mono main={r.job_number} sub={[r.jin_number, r.customer_dc_number && `DC ${r.customer_dc_number}`, r.customer_order_ref && `PO ${r.customer_order_ref}`].filter(Boolean).join(' · ')} /></TD>
                         <TD w={220}><Two main={r.customer_name} sub={other ? 'Different customer: make a separate batch' : r.customer_code} /></TD>
                         <TD grow><Two main={r.assembly_name} sub={[r.serial_number && `S/N ${r.serial_number}`, r.waived && 'No-charge (waived)'].filter(Boolean).join(' · ')} /></TD>
                         <TD w={140}><Two main={formatDayTime(r.released_at)} sub={r.released_by_name ?? ''} /></TD>

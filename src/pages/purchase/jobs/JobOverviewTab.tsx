@@ -216,6 +216,11 @@ function UnitCard({ ws, purchase }: { ws: WS; purchase: boolean }) {
         <KV label="Serial no." mono>{v(unit?.serial_number)}</KV>
         <KV label="Make / model">{loading ? <Skel w={110} /> : [unit?.observed_make, unit?.observed_model].filter(Boolean).join(' · ') || '—'}</KV>
       </div>
+      {/* 057: the customer's DC no. (typed on the inward) and PO / job order no. (typed with the customer's authorisation), read live */}
+      <div className="flex w-full items-start gap-[40px] overflow-clip" data-testid="job-customer-refs">
+        <KV label="Customer DC no." mono>{job.customer_dc_number?.trim() || '—'}</KV>
+        <KV label={job.customer_order_type ? `Customer ${enumLabel(job.customer_order_type).toLowerCase()}` : 'Customer PO / job order'} mono>{job.customer_order_ref?.trim() || '—'}</KV>
+      </div>
       <div className="flex w-full items-start gap-[40px] overflow-clip">
         <KV label="Reported fault">{v(unit?.reported_fault)}</KV>
         <KV label="Condition">{v(unit?.physical_condition)}</KV>

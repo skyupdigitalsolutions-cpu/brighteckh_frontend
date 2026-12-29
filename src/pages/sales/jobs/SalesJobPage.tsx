@@ -74,6 +74,9 @@ export function SalesJobPage() {
                 <Fact label="Serial no." value={unit.serial_number ?? '—'} />
                 <Fact label="Reported fault" value={unit.reported_fault ?? '—'} />
                 <Fact label="Condition" value={unit.physical_condition ?? '—'} />
+                {/* 057: read live from the inward receipt / customer order; nobody types them again */}
+                <Fact label="Customer DC no." value={j.customer_dc_number?.trim() || '—'} />
+                <Fact label="Customer PO / job order" value={j.customer_order_ref?.trim() || '—'} />
               </div>
             ) : <p className="text-[14px] text-fg-2">{jin.isPending ? 'Loading…' : '—'}</p>}
             <PhotoStrip photos={unitPhotos} />

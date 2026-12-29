@@ -16,6 +16,7 @@ import { useOutsourcing } from '../pages/purchase/outsourcing/api';
 import { useCreditNote as useSalesReturnCreditNote } from '../pages/returns/api';
 import { PrintableDocument, type DocColumn, type DocParty, type Issuer } from './PrintableDocument';
 import { PrintFrame, mergeQ, useIssuer } from './PrintFrame';
+import { joinRefs } from '../ui/references';
 
 const s = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
 const stateLine = (name: unknown, code: unknown) => (s(name) || s(code) ? `State ${s(name) ?? ''}${s(code) ? ` (${s(code)})` : ''}`.replace('State  (', 'State (') : null);
@@ -96,12 +97,18 @@ export function DispatchChallanPrint() {
         const to = dc.consignee_snapshot as unknown as Party;
         const carrier = dc.carrier_snapshot as unknown as { carrier_name?: string; carrier_reference?: string | null };
         const lines = dc.lines_snapshot as unknown as DcLine[];
+        const dcRefs = ((dc as { customer_refs?: { job_number: string; customer_dc_number?: string | null; customer_order_ref?: string | null }[] }).customer_refs) ?? [];
         const issuer: Issuer = { name: from.legal_name ?? '', address: from.address, gstin: from.gstin, state: stateLine(from.state_name, from.state_code)?.replace('State ', '') };
         const cols: DocColumn<DcLine>[] = [
           { key: 'n', label: '#', width: '28px', render: (l) => l.line_no },
           { key: 'job', label: 'Job', mono: true, width: '130px', render: (l) => l.job_number },
           { key: 'eq', label: 'Equipment', render: (l) => [l.assembly_code, l.assembly_name].filter(Boolean).join(' · ') },
           { key: 'sn', label: 'Serial no.', render: (l) => l.serial_number ?? '—' },
+          // 057: the customer's own DC / PO numbers, read live from the inward receipt / customer order (never typed here)
+          { key: 'cref', label: 'Your DC / PO', render: (l) => {
+            const r = dcRefs.find((x) => x.job_number === l.job_number);
+            return [r?.customer_dc_number ? `DC ${r.customer_dc_number}` : null, r?.customer_order_ref ? `PO ${r.customer_order_ref}` : null].filter(Boolean).join(' · ') || '—';
+          } },
           { key: 'q', label: 'Qty', align: 'right', width: '70px', render: (l) => `${l.quantity} ${l.uom}` },
         ];
         return (
@@ -139,7 +146,12 @@ export function SalesChallanPrint() {
         type L = typeof out.lines[number];
         const cols: DocColumn<L>[] = [
           { key: 'n', label: '#', width: '28px', render: (_l, i) => i + 1 },
-          { key: 'item', label: 'Item', render: (l) => lineLabel(l, ctx.lines[l.sales_order_line_id]) },
+          { key: 'item', label: 'Item', render: (l) => (
+            <>
+              <span>{lineLabel(l, ctx.lines[l.sales_order_line_id])}</span>
+              {l.part_number && <span className="block text-[11px] text-[#5c5c66]">P/N {l.part_number}</span>}
+            </>
+          ) },
           { key: 'so', label: 'Sales order', mono: true, width: '120px', render: (l) => ctx.lines[l.sales_order_line_id]?.orderNumber ?? '—' },
           { key: 'sn', label: 'Serial nos.', render: (l) => (l.serial_numbers as string | null) ?? '—' },
           { key: 'q', label: 'Qty', align: 'right', width: '80px', render: (l) => formatQty(l.outward_qty, l.uom) },
@@ -156,6 +168,7 @@ export function SalesChallanPrint() {
               { label: 'Carrier', value: out.carrier_name ?? '—' },
               { label: 'Tracking ref.', value: out.tracking_reference ?? '—', mono: true },
               { label: 'Sales order', value: ctx.orderNumbers.join(', ') || '—', mono: true },
+              { label: 'Your PO', value: joinRefs((out.orders ?? []).map((x) => x.customer_reference)), mono: true },
             ]}
             columns={cols} rows={out.lines} rowKey={(l) => l.id}
             signatures={["Receiver's signature and date", `For ${issuer?.name ?? ''}`]} />
@@ -167,7 +180,7 @@ export function SalesChallanPrint() {
 
 // ------------------------------------------------------------------ 3. Tax invoice / cash bill (repair + product)
 const COPY_LABEL: Record<string, string> = { ORIGINAL: 'Original for recipient', DUPLICATE: 'Duplicate for transporter', TRIPLICATE: 'Triplicate for supplier' };
-type InvLine = { id: string; line_no: number; description: string; hsn_sac: string; quantity: string; uom: string; rate_paise: string | null; taxable_paise: string; cgst_rate?: string | null; sgst_rate?: string | null; igst_rate?: string | null };
+type InvLine = { id: string; line_no: number; description: string; hsn_sac: string; quantity: string; uom: string; rate_paise: string | null; taxable_paise: string; cgst_rate?: string | null; sgst_rate?: string | null; igst_rate?: string | null; part_number?: string | null };
 
 export function InvoicePrint() {
   const { invoiceId = '' } = useParams();
@@ -186,11 +199,18 @@ export function InvoicePrint() {
         const jobs = (d.jobs ?? []) as { job_number: string; challan_number?: unknown }[];
         const challans = [...new Set(jobs.map((j) => j.challan_number).filter(Boolean).map(String))];
         const poRefs = (d.customer_order_refs ?? []).map((r) => r.customer_order_ref).filter(Boolean).join(', ');
+        // 057: the customer's own DC numbers, read live from the inward receipts of the invoiced jobs
+        const dcRefs = joinRefs(((d as { customer_dc_refs?: { customer_dc_number?: string | null }[] }).customer_dc_refs ?? []).map((r) => r.customer_dc_number));
         const bank = d.bank_snapshot;
         const issuer: Issuer = { name: d.supplier_legal_name, address: d.supplier_address, gstin: tax ? d.supplier_gstin : null, state: tax ? `${d.supplier_state_name} (${d.supplier_state_code})` : null };
         const cols: DocColumn<InvLine>[] = [
           { key: 'n', label: '#', width: '28px', render: (l) => l.line_no },
-          { key: 'd', label: 'Description', render: (l) => l.description },
+          { key: 'd', label: 'Description', render: (l) => (
+            <>
+              <span>{l.description}</span>
+              {l.part_number && <span className="block text-[11px] text-[#5c5c66]">P/N {l.part_number}</span>}
+            </>
+          ) },
           ...(tax ? [{ key: 'h', label: 'HSN/SAC', mono: true, width: '80px', render: (l: InvLine) => l.hsn_sac }] : []),
           { key: 'q', label: 'Qty', align: 'right', width: '70px', render: (l) => formatQty(l.quantity, l.uom) },
           { key: 'r', label: 'Rate', align: 'right', mono: true, width: '100px', render: (l) => formatPaise(l.rate_paise) },
@@ -214,6 +234,7 @@ export function InvoicePrint() {
                   { label: 'Delivery challan', value: challans.join(', ') || null, mono: true },
                   { label: 'Sales order', value: d.sales_source?.sales_order_number ?? null, mono: true },
                   { label: 'Customer PO', value: poRefs || null },
+                  { label: 'Customer DC', value: dcRefs, mono: true },
                 ]}
                 columns={cols} rows={lines} rowKey={(l) => l.id}
                 totals={[
@@ -375,8 +396,8 @@ export function PurchaseOrderPrint() {
           { key: 'd', label: 'Description', render: (l) => (
             <>
               <span>{l.item_name ?? '—'}</span>
-              {(l.offered_make || l.offered_part_number || l.product_condition) && (
-                <span className="block text-[11px] text-[#5c5c66]">{[l.offered_make, l.offered_part_number ? `P/N ${l.offered_part_number}` : null, l.product_condition ? enumLabel(l.product_condition) : null].filter(Boolean).join(' · ')}</span>
+              {(l.offered_make || l.part_number || l.offered_part_number || l.product_condition) && (
+                <span className="block text-[11px] text-[#5c5c66]">{[l.offered_make, (l.part_number ?? l.offered_part_number) ? `P/N ${l.part_number ?? l.offered_part_number}` : null, l.product_condition ? enumLabel(l.product_condition) : null].filter(Boolean).join(' · ')}</span>
               )}
             </>
           ) },
@@ -397,7 +418,8 @@ export function PurchaseOrderPrint() {
               { label: 'Currency', value: p.currency_code },
               { label: 'Job', value: p.job_number ?? null, mono: true },
               { label: 'Sales order', value: p.sales_order_number ?? null, mono: true },
-              { label: 'Supplier ref.', value: p.acknowledgement?.supplier_reference ?? null },
+              { label: 'Supplier ref.', value: p.supplier_reference ?? p.acknowledgement?.supplier_reference ?? null },
+              { label: 'Your quote', value: joinRefs(p.supplier_quote_refs), mono: true },
               { label: 'Expected', value: p.acknowledgement?.expected_delivery_date ? formatDate(p.acknowledgement.expected_delivery_date) : null },
             ]}
             columns={cols} rows={p.lines} rowKey={(l) => l.id}
@@ -423,7 +445,12 @@ export function GrnPrint() {
         const cols: DocColumn<L>[] = [
           { key: 'n', label: '#', width: '28px', render: (l) => l.line_no },
           { key: 'c', label: 'Item code', mono: true, width: '105px', render: (l) => l.item_code ?? '—' },
-          { key: 'd', label: 'Item', render: (l) => l.item_name ?? '—' },
+          { key: 'd', label: 'Item', render: (l) => (
+            <>
+              <span>{l.item_name ?? '—'}</span>
+              {l.part_number && <span className="block text-[11px] text-[#5c5c66]">P/N {l.part_number}</span>}
+            </>
+          ) },
           { key: 'o', label: 'Ordered', align: 'right', width: '62px', render: (l) => formatQty(l.ordered_quantity) },
           { key: 'r', label: 'Received', align: 'right', width: '62px', render: (l) => formatQty(l.received_quantity) },
           { key: 'a', label: 'Accepted', align: 'right', width: '62px', render: (l) => (l.posted_at ? formatQty(l.accepted_quantity) : '—') },
@@ -440,6 +467,8 @@ export function GrnPrint() {
               { label: 'Received on', value: formatDate(d.received_at) },
               { label: 'Received by', value: d.received_by_name ?? '—' },
               { label: 'PO no.', value: d.po_number, mono: true },
+              { label: 'Supplier ref.', value: d.supplier_reference ?? null, mono: true },
+              { label: 'Supplier quote', value: joinRefs(d.supplier_quote_refs), mono: true },
               { label: 'Job', value: d.job_number ?? null, mono: true },
               { label: 'Sales order', value: d.sales_order_number ?? null, mono: true },
             ]}

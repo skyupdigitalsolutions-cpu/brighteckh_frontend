@@ -28,6 +28,7 @@ import { useDebouncedValue } from '../../../lib/useDebouncedValue';
 import { jobSource } from '../sourcing/jobSource';
 import { usePoList, type PoListRow, type PoStatus } from './api';
 import { expectedText } from './poText';
+import { SupplierRefsCell } from '../../../ui/references';
 
 const PAGE_SIZE = 25;
 const COLS = { po: 130, job: 110, lines: 60, value: 140, expected: 130, status: 150, menu: 36 } as const;
@@ -145,7 +146,7 @@ function PoRowView({ r }: { r: PoListRow }) {
   return (
     <TR onClick={open} selected={menuOpen} className="gap-[12px]">
       <TD w={COLS.po}><span className="truncate font-mono text-[13px] font-medium leading-[18px] text-fg">{r.po_number}</span></TD>
-      <TD grow kind="strong">{r.supplier_name}</TD>
+      <TD grow><SupplierRefsCell name={r.supplier_name} reference={r.supplier_reference} quoteRefs={r.supplier_quote_refs} /></TD>
       <TD w={COLS.job}>
         <span className="truncate font-mono text-[13px] font-medium leading-[18px] text-fg-2" title={r.sales_order_number ? 'Sales order' : undefined}>{ref}</span>
       </TD>

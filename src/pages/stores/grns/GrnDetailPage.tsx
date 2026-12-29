@@ -33,7 +33,7 @@ import {
 } from '../../../ui/desktop';
 import { purchaseApi } from '../../purchase/api';
 import { num, useAddLineMedia, useGrn, usePostLine, type LedgerMovement, type StoresGrnDetail, type StoresGrnLine } from '../api';
-import { CardTitle, GrnBadge, ItemCell, KV, LockedQty, PricesNote, StoresCard } from '../ui';
+import { CardTitle, GrnBadge, ItemCell, KV, LockedQty, PricesNote, StoresCard, supplierRefsText } from '../ui';
 
 type Banner = { title: string; body: ReactNode };
 const COLS = { qty: 90, held: 80, status: 150 };
@@ -80,7 +80,8 @@ function GrnDetail({ grn }: { grn: StoresGrnDetail }) {
 
   const selectedId = picked ?? firstOpen;
   const selected = grn.lines.find((l) => l.id === selectedId) ?? null;
-  const meta = [grn.po_number, grn.supplier_name, grn.notes].filter(Boolean).join(' · ');
+  // 057: the supplier's references come from the PO (Purchase recorded them); Stores never types them
+  const meta = [grn.po_number, grn.supplier_name, supplierRefsText(grn.supplier_reference, grn.supplier_quote_refs), grn.notes].filter(Boolean).join(' · ');
 
   const onPosted = (line: StoresGrnLine, after: { accepted: number; rejected: number; held: number }) => {
     setPicked(line.id);
@@ -160,7 +161,7 @@ function LineRow({ l, selected, onSelect }: { l: StoresGrnLine; selected: boolea
         selected ? 'rounded-[16px] border border-brand-border bg-brand-subtle' : 'border-b border-line hover:bg-surface',
       )}
     >
-      <Td grow><ItemCell code={l.item_code} name={l.item_name} /></Td>
+      <Td grow><ItemCell code={l.item_code} name={l.item_name} part={l.part_number} partSource={l.part_source} /></Td>
       <Td w={COLS.qty}><span className="whitespace-nowrap font-mono text-[14px] leading-[20px] text-fg">{formatQty(l.received_quantity, l.uom)}</span></Td>
       <Td w={COLS.qty}>{posted ? <LockedQty value={l.accepted_quantity} /> : <Dash />}</Td>
       <Td w={COLS.qty}>{posted ? <LockedQty value={l.rejected_quantity} /> : <Dash />}</Td>

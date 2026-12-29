@@ -45,6 +45,7 @@ import { DecideChangeDrawer, PaymentTermsDrawer, ReleaseDrawer, ReserveDrawer, S
 import {
   Bar, Card, Dash, H2, H3, KVBox, LockedNote, MetaItem, MiniHead, MiniRow, Muted, OpenQuestion, OrderFacts, PipelineLine,
   ReasonStrip, StateBadge, TId, TNum, TStrong, TText, Td, Th, NoHsnBadge } from './ui';
+import { PartNo } from '../../../ui/references';
 
 type Banner = { tone: 'success' | 'progress'; title: string; body: string } | null;
 type DrawerState =
@@ -200,7 +201,12 @@ function DraftLayout({ order, role, items, customer, quote, open }: {
           </MiniHead>
           {order.lines.map((l) => (
             <MiniRow key={l.sales_order_line_id ?? l.line_no} size="draft">
-              <Td grow><span className="flex min-w-px items-center gap-[8px]"><TStrong>{lineLabel(l, items)}</TStrong><NoHsnBadge line={l} /></span></Td>
+              <Td grow>
+                <span className="flex min-w-px flex-col">
+                  <span className="flex min-w-px items-center gap-[8px]"><TStrong>{lineLabel(l, items)}</TStrong><NoHsnBadge line={l} /></span>
+                  <PartNo part={l.part_number} source={l.part_source} />
+                </span>
+              </Td>
               <Td w={DCOL.qty} right><TNum>{formatQty(l.accepted_qty, l.uom)}</TNum></Td>
               <Td w={DCOL.price} right><TNum strong>{formatPaise(l.unit_price_paise)}</TNum></Td>
               <Td w={DCOL.total} right><TNum strong>{formatPaise(lineTotalOf(l))}</TNum></Td>
@@ -210,7 +216,9 @@ function DraftLayout({ order, role, items, customer, quote, open }: {
         <KVBox rows={[
           { label: 'Value (pre-tax)', value: formatPaise(orderTotalPaise(order.lines)), mono: true },
           { label: 'Customer', value: customer },
-          ...(order.customer_order_reference ? [{ label: 'Customer order reference', value: order.customer_order_reference }] : []),
+          // 057: typed once (on the order, else the customer PO evidence); every later step reads this, nobody re-types it
+          ...(order.customer_reference ? [{ label: order.customer_reference_source === 'AUTHORISATION_EVIDENCE' ? 'Customer PO (from the PO evidence)' : 'Customer PO',
+            value: order.customer_reference }] : []),
           ...(order.delivery_terms_snapshot ? [{ label: 'Delivery', value: order.delivery_terms_snapshot }] : []),
           ...(order.payment_terms_snapshot ? [{ label: 'Payment terms (quote)', value: order.payment_terms_snapshot }] : []),
         ]} />
@@ -325,6 +333,11 @@ function PipelineLayout({ order, role, items, customer, open, onBanner }: {
           </div>
           <MetaItem label="Customer"><TStrong>{customer}</TStrong></MetaItem>
           <MetaItem label="Value (pre-tax)"><TNum strong>{formatPaise(orderTotalPaise(order.lines))}</TNum></MetaItem>
+          {/* 057: the customer's PO no., typed once (order, else its PO evidence); shown on every later screen */}
+          <MetaItem label="Customer PO">
+            {order.customer_reference ? <span className="font-mono text-[14px] leading-[20px] text-fg" data-testid="order-customer-po"
+              title={order.customer_reference_source === 'AUTHORISATION_EVIDENCE' ? 'From the customer PO evidence' : 'From the sales order'}>{order.customer_reference}</span> : <Dash />}
+          </MetaItem>
           <MetaItem label="Authorisation">
             {verifiedAuth ? <StatusPill domain="supplyAuthorisation" value="VERIFIED" /> : pendingAuth ? <StatusPill domain="supplyAuthorisation" value="PENDING" /> : <Dash />}
           </MetaItem>

@@ -38,6 +38,7 @@ import { InvoiceLinesTable, TaxTotals, type InvoiceLineView } from './parts';
 
 type PreviewLine = {
   line_no: number; description: string; hsn_sac: string; quantity: string | number; uom: string; unit_price_paise: string | number;
+  part_number?: string | null; part_source?: string | null;
   taxable_paise: string | number; cgst_rate: string | number; sgst_rate: string | number; igst_rate: string | number;
 };
 type Party = { name?: string; gstin?: string | null; state_code?: string | null; state_name?: string | null };
@@ -85,7 +86,7 @@ function Ready({ title, p, row }: { title: string; p: InvoicePreview; row: Invoi
   const cust = p.customer as Party;
   const pos = p.place_of_supply as Party;
   const lines: InvoiceLineView[] = (p.lines as unknown as PreviewLine[]).map((l) => ({
-    key: String(l.line_no), description: l.description, hsn: l.hsn_sac, qty: formatQty(String(l.quantity), l.uom),
+    key: String(l.line_no), description: l.description, hsn: l.hsn_sac, qty: formatQty(String(l.quantity), l.uom), part: l.part_number, partSource: l.part_source,
     rate: String(l.unit_price_paise), taxable: String(l.taxable_paise),
     cgstRate: String(l.cgst_rate), sgstRate: String(l.sgst_rate), igstRate: String(l.igst_rate),
   }));

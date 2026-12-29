@@ -35,6 +35,7 @@ import {
   type PackingEvidenceBody, type PackingEvidenceKind, type PickBody, type TrackingEventBody,
 } from '../api';
 import { isPodBlocked, latestDelivery, lineLabel, useOutwardContext, type LineInfo } from './data';
+import { joinRefs, PartNo } from '../../../ui/references';
 import { PodDrawer } from './PodDrawer';
 import { T } from './text';
 import { Bars, CardHead, DetailRow, HeadRow, KVBox, OpenQuestion, OptionChips, PanelHead, SplitCard, Td, Th } from './ui';
@@ -90,7 +91,9 @@ function Detail({ o }: { o: OutwardDetail }) {
   const podBlocked = o.lines.filter(isPodBlocked);
 
   const customer = ctx.customerName ?? 'Customer';
-  const orders = ctx.orderNumbers.join(', ');
+  // 057: the customer's PO number is read from the order (typed once by Sales), never asked for on the outward
+  const custPo = joinRefs((o.orders ?? []).map((x) => x.customer_reference));
+  const orders = [ctx.orderNumbers.join(', '), custPo ? `customer PO ${custPo}` : null].filter(Boolean).join(' · ');
   const allDelivered = total > 0 && o.lines.every((l) => l.status === 'DELIVERED');
   const lastDelivered = o.lines.flatMap((l) => l.delivery_evidence).map((d) => d.delivered_at).filter(Boolean).sort().pop();
   const title = o.status === 'DISPATCHED' ? o.outward_number ?? 'Outward'
@@ -201,7 +204,12 @@ function LineRow({ l, info, selected, onSelect }: { l: OutwardLine; info?: LineI
   const serials = l.serial_numbers?.length ? l.serial_numbers.join(', ') : l.status === 'DRAFT' ? '—' : 'not tracked';
   return (
     <DetailRow selected={selected} onSelect={onSelect}>
-      <Td grow><span className={T.strong}>{lineLabel(l, info)}</span></Td>
+      <Td grow>
+        <span className="flex min-w-0 flex-col">
+          <span className={T.strong}>{lineLabel(l, info)}</span>
+          <PartNo part={l.part_number} source={l.part_source} />
+        </span>
+      </Td>
       <Td w={W.qty} right><span className={T.num}>{formatQty(l.outward_qty, l.uom)}</span></Td>
       <Td w={W.serials}><span className={T.text} title={serials}>{serials}</span></Td>
       <Td w={W.evidence}>

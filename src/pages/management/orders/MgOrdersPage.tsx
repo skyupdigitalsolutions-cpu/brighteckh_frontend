@@ -13,6 +13,7 @@ import {
 } from '../../../ui/desktop';
 import { expectedText } from '../../purchase/orders/poText';
 import { useMgPoList, type MgPoRow } from './api';
+import { SupplierRefsCell } from '../../../ui/references';
 
 const PAGE_SIZE = 25;
 const COLS = { po: 130, job: 110, lines: 60, expected: 130, status: 150 } as const;
@@ -62,7 +63,7 @@ function Row({ r }: { r: MgPoRow }) {
   return (
     <TR to={`/mg/orders/${r.id}`} className="gap-[12px]">
       <TD w={COLS.po}><span className="truncate font-mono text-[13px] font-medium leading-[18px] text-fg">{r.po_number}</span></TD>
-      <TD grow kind="strong">{r.supplier_name}</TD>
+      <TD grow><SupplierRefsCell name={r.supplier_name} reference={r.supplier_reference} quoteRefs={r.supplier_quote_refs} /></TD>
       <TD w={COLS.job}>
         <span className="truncate font-mono text-[13px] font-medium leading-[18px] text-fg-2" title={r.sales_order_number ? 'Sales order' : undefined}>
           {r.job_number ?? r.sales_order_number ?? '—'}

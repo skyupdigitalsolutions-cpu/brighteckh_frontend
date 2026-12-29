@@ -238,7 +238,7 @@ export interface paths {
         };
         /**
          * Items with their HSN codes (Purchase / Finance HSN screen)
-         * @description `search`, `status`, `missing_hsn=true`, paging. `live_items_missing_hsn` = APPROVED / ACTIVE items without a valid HSN (product invoicing refuses those lines).
+         * @description `search`, `status`, `missing_hsn=true`, `needed_for_sales=true`, paging. `live_items_missing_hsn` = APPROVED / ACTIVE items without a valid HSN (product invoicing refuses those lines). `open_sales_missing_hsn` = items an OPEN product sale of the caller's company needs (live order line still to invoice, or open quote) with no usable HSN = the Finance task / badge count; each row carries `open_sales` (how many open orders / quotes use it) and `hsn_needed` (on an open sale AND no usable HSN).
          */
         get: operations["MastersController_hsnList"];
         put?: never;
@@ -2109,7 +2109,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Sourcing authorisations for a Sales Order (includes supplier price -- Purchase only) */
+        /**
+         * Sourcing authorisations for a Sales Order (includes supplier price -- Purchase only)
+         * @description Each row adds the live supplier PO it is on and `raise_po_blocker`: the exact reason POST /sales-orders/:id/purchase-orders would refuse it now (already on a PO, customer acceptance not recorded, order not open, item not orderable), null = can be raised.
+         */
         get: operations["Br06Controller_listSalesSourcing"];
         put?: never;
         post?: never;
@@ -2213,6 +2216,1316 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["Br06Controller_initiateSupplierReturn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/return-cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Return cases of the caller company (paginated; status, search) */
+        get: operations["Br12Controller_list"];
+        put?: never;
+        /** Register a customer return request against an ORIGINAL BR-11 sales order (multi-line; qty <= delivered - already authorised) */
+        post: operations["Br12Controller_register"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/return-cases/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Br12Controller_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/return-cases/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Authorise (RMA number, return window, cumulative qty under SO-line lock) / reject / hold a return request */
+        post: operations["Br12Controller_decide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/return-cases/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Br12Controller_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/return-cases/{id}/evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add evidence (RECEIPT_PHOTO = Purchase, on a receipt line of this case) */
+        post: operations["Br12Controller_evidence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/return-evidence/{id}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove a receipt / customer photo (never the last photo of a verified receipt line) */
+        post: operations["Br12Controller_removeEvidence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/return-cases/{id}/communications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Br12Controller_communicate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/return-cases/{id}/custody-exceptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Request a cross-company custody exception (another company physically receives the goods) */
+        post: operations["Br12Controller_custody"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/return-custody-exceptions/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Br12Controller_decideCustody"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/return-cases/{id}/receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record a (partial) physical return receipt RREC-<CODE>-000001: only THIS RMA's lines, no over-receipt */
+        post: operations["Br12Controller_receipt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/return-receipts/{id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify a receipt: a photo per line, then ledger RECEIPT into QUARANTINE (idempotent); lines QUARANTINED on acknowledgement */
+        post: operations["Br12Controller_verify"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/return-receipt-lines/{id}/inspection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Br12Controller_inspect"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/return-lines/{id}/close-remainder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close the unreceived remainder of an authorised line (customer will not send it) */
+        post: operations["Br12Controller_closeRemainder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/return-receipt-lines/{id}/dispositions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Disposition of quarantined + inspected goods: RESTOCK / REJECT post to the ledger; CREDIT / REFUND need a live BR-08 invoice; REPLACE / REPAIR_INWARD open the handoff */
+        post: operations["Br12Controller_dispose"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/return-lines/{id}/advance-replacements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Request an advance replacement (before the return arrives): an exception, blocked by default */
+        post: operations["Br12Controller_advance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/return-advance-replacements/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Br12Controller_decideAdvance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/return-credit-requests/{id}/issue-credit-note": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Finance issues the BR-08 SALES_RETURN credit note (partial, line-based, same CN series) for a CREDIT / REFUND disposition */
+        post: operations["Br12Controller_issueCreditNote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/return-repair-links/{id}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Link the NEW BR-02 job of a genuine repair inward (BR-12 never creates a JIN / Job) */
+        post: operations["Br12Controller_linkRepair"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/return-cases/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close: every line terminal, every handoff verified against ledger / BR-11 / BR-08 / BR-02, outcome communicated. Never changes the sales order or invoices. */
+        post: operations["Br12Controller_close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/replacement-outwards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a DRAFT replacement outward for an RMA replacement request (customer / item / qty from the original line) */
+        post: operations["ReplacementOutwardsController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/replacement-outwards/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReplacementOutwardsController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/replacement-outwards/{id}/dispatch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dispatch: packing photo + custody evidence, then reserve (confirmed stock) + ISSUE out of MAIN_STORE through the ledger */
+        post: operations["ReplacementOutwardsController_dispatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/replacement-outwards/{id}/delivery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ReplacementOutwardsController_delivery"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/credit-notes/{id}/sales-return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A SALES_RETURN credit note with its lines, posted refunds and the refundable balance */
+        get: operations["SalesReturnCreditNotesController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/credit-notes/{id}/refunds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post a customer refund against a SALES_RETURN credit note: Σ refunds <= credit-note total AND <= the money actually received on the invoice (paid less refunds already posted), customer must match, idempotent on the key (same key + same refund = same result; different refund = 409) */
+        post: operations["SalesReturnCreditNotesController_refund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/supplier-returns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Supplier return cases of the caller company (paginated; status, po_id, search) */
+        get: operations["Br13Controller_list"];
+        put?: never;
+        /** Register a supplier return on an existing PO + its original GRN + source GRN lines (BR-06 eligible qty refused; ledger shortfall = ON_HOLD) */
+        post: operations["Br13Controller_register"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/supplier-returns/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** BR-10 supplier return / recovery metrics: PENDING_SOURCE (no approved KPI source yet) */
+        get: operations["Br13Controller_metrics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/supplier-returns/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Br13Controller_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/supplier-returns/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Authorise (SRN number, BR-06 + ledger re-check under lock, MAIN_STORE reservation) / reject / hold. Never the registrant (maker-checker). */
+        post: operations["Br13Controller_decide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/supplier-returns/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Br13Controller_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/supplier-returns/{id}/evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add evidence: DEFECT_PHOTO per line (mandatory before authorisation), PACKING_PHOTO per outward line (Purchase) */
+        post: operations["Br13Controller_evidence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/supplier-return-lines/{id}/engineer-opinion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Engineer opinion on a case line (required before authorising a WARRANTY_DEFECT line) */
+        post: operations["Br13Controller_opinion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/supplier-returns/{id}/formal-claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Raise the formal supplier claim: BLOCKED until the canonical Supplier Master is live and the PO names an ACTIVE supplier */
+        post: operations["Br13Controller_claim"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/supplier-returns/{id}/outwards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a DRAFT supplier outward (own VOUT-<CODE>-000001 series) */
+        post: operations["Br13Controller_createOutward"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/supplier-outward-lines/{id}/pack": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pack gate: part number = item code, qty = outward line qty, serial recorded */
+        post: operations["Br13Controller_pack"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/supplier-outwards/{id}/handover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Actual collection: posted stock -> ledger SUPPLIER_RETURN movement (journal id stored); unposted goods -> custody release, no stock reversal */
+        post: operations["Br13Controller_handover"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/supplier-outwards/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel a DRAFT outward */
+        post: operations["Br13Controller_cancelOutward"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/supplier-outward-lines/{id}/acknowledgements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Supplier acknowledgement per outward line (accepted / rejected / disputed qty; partial allowed; disputed opens a dispute) */
+        post: operations["Br13Controller_ack"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/supplier-returns/{id}/disputes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Br13Controller_dispute"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/supplier-return-disputes/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Br13Controller_resolve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/supplier-return-lines/{id}/remedies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record a line remedy (qty <= handed over; PARTIAL_SETTLEMENT blocked until a write-off authority is configured) */
+        post: operations["Br13Controller_remedy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/supplier-return-remedies/{id}/approve-settlement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve a PARTIAL_SETTLEMENT (never the recorder) */
+        post: operations["Br13Controller_approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/supplier-return-remedies/{id}/ap-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Request the AP action (VENDOR_CREDIT / SUPPLIER_REFUND) against the ORIGINAL supplier invoice: PO / supplier / currency match, <= line value at the invoice tax ratio, credits <= invoice total, refunds <= paid. Needs the formal claim. */
+        post: operations["Br13Controller_apRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/supplier-returns/{id}/communications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record a supplier communication (correspondence is never payment) */
+        post: operations["Br13Controller_comm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/supplier-returns/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close: every line resolved + verified, stock / custody settled, no open dispute, supplier communication, reviewer evidence. Never closes other modules. */
+        post: operations["Br13Controller_close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/supplier-return-source-lines/{id}/replacement-grn": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Receive a supplier replacement for a BR-06 return line as a NEW GRN (qty <= replacement remedy qty - already received). Stock becomes available only after the normal photo + post (QC accepted -> MAIN_STORE) + ledger receipt. */
+        post: operations["SupplierReplacementGrnController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/supplier-invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SupplierApController_list"];
+        put?: never;
+        /** Register the original supplier invoice of a PO (Finance-entered; no AP module exists). Currency must equal the PO currency. */
+        post: operations["SupplierApController_register"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/supplier-ap-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** AP requests (Finance inbox: REQUESTED first) */
+        get: operations["SupplierApController_requests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/supplier-ap-requests/{id}/post": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify + post a vendor credit / supplier refund: company, supplier, original invoice, amount, currency, posted AP document ref (+ bank ref for a refund). Same key + same request = same posting; a used key = 409. */
+        post: operations["SupplierApController_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/support-cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Br09Controller_list"];
+        put?: never;
+        /** Register a complaint / warranty enquiry (case number per company, DB-assigned) */
+        post: operations["Br09Controller_register"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/support-cases/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Case detail: original job + invoice, warranty, repeat jobs, evidence, decisions, CN requests, SLA, closure blocker */
+        get: operations["Br09Controller_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/support-cases/{id}/match-original-job": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Controlled search result: match an unlocated original job (once) */
+        post: operations["Br09Controller_match"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/support-cases/{id}/start-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Br09Controller_review"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/support-cases/{id}/communications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record a customer communication (ACKNOWLEDGEMENT stops the acknowledgement SLA) */
+        post: operations["Br09Controller_communicate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/support-cases/{id}/repeat-jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Attach a BR-02 repeat-return job (POST /jobs/:id/repeat-link first) to the case */
+        post: operations["Br09Controller_linkRepeat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/support-cases/{id}/technical-assessments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Engineer technical outcome for the returned unit (current accepted engineer of the repeat job) */
+        post: operations["Br09Controller_assess"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/support-cases/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Claim decision by the CONFIGURED approver role. REPLACEMENT / REFUND_REVIEW then need the separate refund/replacement review. */
+        post: operations["Br09Controller_decide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/support-cases/{id}/goodwill-approval": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Separate goodwill approval of a GOODWILL decision, by the CONFIGURED goodwill role */
+        post: operations["Br09Controller_goodwill"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/support-cases/{id}/refund-replacement-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Separate review of a REPLACEMENT / REFUND_REVIEW decision by the CONFIGURED role (REPLACEMENT uses REPLACEMENT_APPROVAL when set, else REFUND_REPLACEMENT_REVIEW). Approved refund -> Finance credit-note request. */
+        post: operations["Br09Controller_refundReplacementReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/support-cases/{id}/evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record case evidence (photo / video / email / invoice / POD / test record), optionally for a claim decision. Append-only. */
+        post: operations["Br09Controller_evidence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/support-cases/{id}/hold": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Put a REGISTERED / UNDER_REVIEW case ON_HOLD (only before any claim decision or credit-note request) */
+        post: operations["Br09Controller_hold"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/support-cases/{id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resume an ON_HOLD case to the status it was held from */
+        post: operations["Br09Controller_resume"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/support-cases/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel a case (terminal). Blocked once a claim decision / credit-note request exists or a repeat job is linked. */
+        post: operations["Br09Controller_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/support-cases/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close the after-sales case (independent of BR-08 job closure). See closure_blocker on GET. */
+        post: operations["Br09Controller_close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/support-cases/{id}/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Optional customer feedback / satisfaction rating (once per case) */
+        post: operations["Br09Controller_feedback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/credit-note-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Br09Controller_cnRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/credit-note-requests/{id}/fulfil": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Raise the BR-08 credit note for this request (cancels the original invoice, reverses payments) */
+        post: operations["Br09Controller_fulfil"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/credit-note-requests/{id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Br09Controller_decline"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/support-analytics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Quality analytics: cases by status, repeat failures, root cause, goodwill, feedback, SLA */
+        get: operations["Br09Controller_analytics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/support-config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Br09Controller_config"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/support-config/authorities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Assign (or clear) the approver role for CLAIM_DECISION / GOODWILL_APPROVAL / REFUND_REPLACEMENT_REVIEW / REPLACEMENT_APPROVAL */
+        put: operations["Br09Controller_setAuthority"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/support-config/sla-targets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set a case SLA target (working hours/days, company calendar). Unset = no due date. */
+        put: operations["Br09Controller_setSla"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/support-desk/cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Support-case register: customer, original job, warranty, repeat jobs, current decision, open credit-note requests, closure blocker
+         * @description status / warranty_status (csv), unmatched (true = no original job yet). search: case no., customer, contact, original job no., customer reference. Open cases first (CRITICAL, URGENT, NORMAL), then newest. counts_by_status over company + search only.
+         */
+        get: operations["Br09DeskController_cases"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/support-desk/customer-jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A customer's dispatched repair jobs with challan, proof of delivery and advisory warranty (picker for the original / failed job)
+         * @description customer_id or case_id (the case customer) is required. Warranty = POD date + the assembly term (else 3 months); UNKNOWN until a POD exists. Advisory only: the DB decides at match / credit-note time. search: job no., challan no., assembly, serial.
+         */
+        get: operations["Br09DeskController_customerJobs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/support-desk/repeat-candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Jobs of the case customer that could be this case's returned unit (created after the original job was dispatched)
+         * @description Excludes the original job, cancelled jobs and jobs already on a case. action: ATTACH (already a repeat of the case original), LINK_AND_ATTACH (POST /jobs/:id/repeat-link first), OTHER_ORIGINAL (a repeat of a different job). search: job no., JIN, assembly, serial.
+         */
+        get: operations["Br09DeskController_repeatCandidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/support-desk/credit-note-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Warranty credit-note requests (Finance worklist) with case, customer, invoice, failed job and the resulting credit note
+         * @description status (csv). search: case no., customer, invoice no., failed job no., credit note no. REQUESTED first, then newest.
+         */
+        get: operations["Br09DeskController_creditNoteRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/engineer/support-assessments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Warranty repeat jobs where the caller is the current accepted engineer, on open cases (technical assessment worklist)
+         * @description pending=true = no assessment yet. search: case no., customer, job no. Not yet assessed first.
+         */
+        get: operations["Br09DeskController_engineerAssessments"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3675,493 +4988,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/support-cases": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["Br09Controller_list"];
-        put?: never;
-        /** Register a complaint / warranty enquiry (case number per company, DB-assigned) */
-        post: operations["Br09Controller_register"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/support-cases/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Case detail: original job + invoice, warranty, repeat jobs, evidence, decisions, CN requests, SLA, closure blocker */
-        get: operations["Br09Controller_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/support-cases/{id}/match-original-job": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Controlled search result: match an unlocated original job (once) */
-        post: operations["Br09Controller_match"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/support-cases/{id}/start-review": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["Br09Controller_review"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/support-cases/{id}/communications": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Record a customer communication (ACKNOWLEDGEMENT stops the acknowledgement SLA) */
-        post: operations["Br09Controller_communicate"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/support-cases/{id}/repeat-jobs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Attach a BR-02 repeat-return job (POST /jobs/:id/repeat-link first) to the case */
-        post: operations["Br09Controller_linkRepeat"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/support-cases/{id}/technical-assessments": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Engineer technical outcome for the returned unit (current accepted engineer of the repeat job) */
-        post: operations["Br09Controller_assess"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/support-cases/{id}/decision": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Claim decision by the CONFIGURED approver role. REPLACEMENT / REFUND_REVIEW then need the separate refund/replacement review. */
-        post: operations["Br09Controller_decide"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/support-cases/{id}/goodwill-approval": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Separate goodwill approval of a GOODWILL decision, by the CONFIGURED goodwill role */
-        post: operations["Br09Controller_goodwill"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/support-cases/{id}/refund-replacement-review": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Separate review of a REPLACEMENT / REFUND_REVIEW decision by the CONFIGURED role (REPLACEMENT uses REPLACEMENT_APPROVAL when set, else REFUND_REPLACEMENT_REVIEW). Approved refund -> Finance credit-note request. */
-        post: operations["Br09Controller_refundReplacementReview"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/support-cases/{id}/evidence": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Record case evidence (photo / video / email / invoice / POD / test record), optionally for a claim decision. Append-only. */
-        post: operations["Br09Controller_evidence"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/support-cases/{id}/hold": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Put a REGISTERED / UNDER_REVIEW case ON_HOLD (only before any claim decision or credit-note request) */
-        post: operations["Br09Controller_hold"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/support-cases/{id}/resume": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Resume an ON_HOLD case to the status it was held from */
-        post: operations["Br09Controller_resume"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/support-cases/{id}/cancel": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Cancel a case (terminal). Blocked once a claim decision / credit-note request exists or a repeat job is linked. */
-        post: operations["Br09Controller_cancel"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/support-cases/{id}/close": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Close the after-sales case (independent of BR-08 job closure). See closure_blocker on GET. */
-        post: operations["Br09Controller_close"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/support-cases/{id}/feedback": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Optional customer feedback / satisfaction rating (once per case) */
-        post: operations["Br09Controller_feedback"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/credit-note-requests": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["Br09Controller_cnRequests"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/credit-note-requests/{id}/fulfil": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Raise the BR-08 credit note for this request (cancels the original invoice, reverses payments) */
-        post: operations["Br09Controller_fulfil"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/credit-note-requests/{id}/decline": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["Br09Controller_decline"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/support-analytics": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Quality analytics: cases by status, repeat failures, root cause, goodwill, feedback, SLA */
-        get: operations["Br09Controller_analytics"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/support-config": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["Br09Controller_config"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/support-config/authorities": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Assign (or clear) the approver role for CLAIM_DECISION / GOODWILL_APPROVAL / REFUND_REPLACEMENT_REVIEW / REPLACEMENT_APPROVAL */
-        put: operations["Br09Controller_setAuthority"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/support-config/sla-targets": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Set a case SLA target (working hours/days, company calendar). Unset = no due date. */
-        put: operations["Br09Controller_setSla"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/support-desk/cases": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Support-case register: customer, original job, warranty, repeat jobs, current decision, open credit-note requests, closure blocker
-         * @description status / warranty_status (csv), unmatched (true = no original job yet). search: case no., customer, contact, original job no., customer reference. Open cases first (CRITICAL, URGENT, NORMAL), then newest. counts_by_status over company + search only.
-         */
-        get: operations["Br09DeskController_cases"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/support-desk/customer-jobs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * A customer's dispatched repair jobs with challan, proof of delivery and advisory warranty (picker for the original / failed job)
-         * @description customer_id or case_id (the case customer) is required. Warranty = POD date + the assembly term (else 3 months); UNKNOWN until a POD exists. Advisory only: the DB decides at match / credit-note time. search: job no., challan no., assembly, serial.
-         */
-        get: operations["Br09DeskController_customerJobs"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/support-desk/repeat-candidates": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Jobs of the case customer that could be this case's returned unit (created after the original job was dispatched)
-         * @description Excludes the original job, cancelled jobs and jobs already on a case. action: ATTACH (already a repeat of the case original), LINK_AND_ATTACH (POST /jobs/:id/repeat-link first), OTHER_ORIGINAL (a repeat of a different job). search: job no., JIN, assembly, serial.
-         */
-        get: operations["Br09DeskController_repeatCandidates"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/support-desk/credit-note-requests": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Warranty credit-note requests (Finance worklist) with case, customer, invoice, failed job and the resulting credit note
-         * @description status (csv). search: case no., customer, invoice no., failed job no., credit note no. REQUESTED first, then newest.
-         */
-        get: operations["Br09DeskController_creditNoteRequests"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/engineer/support-assessments": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Warranty repeat jobs where the caller is the current accepted engineer, on open cases (technical assessment worklist)
-         * @description pending=true = no assessment yet. search: case no., customer, job no. Not yet assessed first.
-         */
-        get: operations["Br09DeskController_engineerAssessments"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/mis/reports/{code}": {
         parameters: {
             query?: never;
@@ -5015,829 +5841,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/return-cases": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Return cases of the caller company (paginated; status, search) */
-        get: operations["Br12Controller_list"];
-        put?: never;
-        /** Register a customer return request against an ORIGINAL BR-11 sales order (multi-line; qty <= delivered - already authorised) */
-        post: operations["Br12Controller_register"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/return-cases/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["Br12Controller_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/return-cases/{id}/decision": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Authorise (RMA number, return window, cumulative qty under SO-line lock) / reject / hold a return request */
-        post: operations["Br12Controller_decide"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/return-cases/{id}/cancel": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["Br12Controller_cancel"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/return-cases/{id}/evidence": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Add evidence (RECEIPT_PHOTO = Purchase, on a receipt line of this case) */
-        post: operations["Br12Controller_evidence"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/return-evidence/{id}/remove": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Remove a receipt / customer photo (never the last photo of a verified receipt line) */
-        post: operations["Br12Controller_removeEvidence"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/return-cases/{id}/communications": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["Br12Controller_communicate"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/return-cases/{id}/custody-exceptions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Request a cross-company custody exception (another company physically receives the goods) */
-        post: operations["Br12Controller_custody"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/return-custody-exceptions/{id}/decision": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["Br12Controller_decideCustody"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/return-cases/{id}/receipts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Record a (partial) physical return receipt RREC-<CODE>-000001: only THIS RMA's lines, no over-receipt */
-        post: operations["Br12Controller_receipt"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/return-receipts/{id}/verify": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Verify a receipt: a photo per line, then ledger RECEIPT into QUARANTINE (idempotent); lines QUARANTINED on acknowledgement */
-        post: operations["Br12Controller_verify"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/return-receipt-lines/{id}/inspection": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["Br12Controller_inspect"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/return-lines/{id}/close-remainder": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Close the unreceived remainder of an authorised line (customer will not send it) */
-        post: operations["Br12Controller_closeRemainder"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/return-receipt-lines/{id}/dispositions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Disposition of quarantined + inspected goods: RESTOCK / REJECT post to the ledger; CREDIT / REFUND need a live BR-08 invoice; REPLACE / REPAIR_INWARD open the handoff */
-        post: operations["Br12Controller_dispose"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/return-lines/{id}/advance-replacements": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Request an advance replacement (before the return arrives): an exception, blocked by default */
-        post: operations["Br12Controller_advance"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/return-advance-replacements/{id}/decision": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["Br12Controller_decideAdvance"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/return-credit-requests/{id}/issue-credit-note": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Finance issues the BR-08 SALES_RETURN credit note (partial, line-based, same CN series) for a CREDIT / REFUND disposition */
-        post: operations["Br12Controller_issueCreditNote"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/return-repair-links/{id}/link": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Link the NEW BR-02 job of a genuine repair inward (BR-12 never creates a JIN / Job) */
-        post: operations["Br12Controller_linkRepair"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/return-cases/{id}/close": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Close: every line terminal, every handoff verified against ledger / BR-11 / BR-08 / BR-02, outcome communicated. Never changes the sales order or invoices. */
-        post: operations["Br12Controller_close"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/replacement-outwards": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Create a DRAFT replacement outward for an RMA replacement request (customer / item / qty from the original line) */
-        post: operations["ReplacementOutwardsController_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/replacement-outwards/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["ReplacementOutwardsController_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/replacement-outwards/{id}/dispatch": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Dispatch: packing photo + custody evidence, then reserve (confirmed stock) + ISSUE out of MAIN_STORE through the ledger */
-        post: operations["ReplacementOutwardsController_dispatch"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/replacement-outwards/{id}/delivery": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["ReplacementOutwardsController_delivery"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/credit-notes/{id}/sales-return": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** A SALES_RETURN credit note with its lines, posted refunds and the refundable balance */
-        get: operations["SalesReturnCreditNotesController_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/credit-notes/{id}/refunds": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post a customer refund against a SALES_RETURN credit note: Σ refunds <= credit-note total AND <= the money actually received on the invoice (paid less refunds already posted), customer must match, idempotent on the key (same key + same refund = same result; different refund = 409) */
-        post: operations["SalesReturnCreditNotesController_refund"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/supplier-returns": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Supplier return cases of the caller company (paginated; status, po_id, search) */
-        get: operations["Br13Controller_list"];
-        put?: never;
-        /** Register a supplier return on an existing PO + its original GRN + source GRN lines (BR-06 eligible qty refused; ledger shortfall = ON_HOLD) */
-        post: operations["Br13Controller_register"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/supplier-returns/metrics": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** BR-10 supplier return / recovery metrics: PENDING_SOURCE (no approved KPI source yet) */
-        get: operations["Br13Controller_metrics"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/supplier-returns/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["Br13Controller_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/supplier-returns/{id}/decision": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Authorise (SRN number, BR-06 + ledger re-check under lock, MAIN_STORE reservation) / reject / hold. Never the registrant (maker-checker). */
-        post: operations["Br13Controller_decide"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/supplier-returns/{id}/cancel": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["Br13Controller_cancel"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/supplier-returns/{id}/evidence": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Add evidence: DEFECT_PHOTO per line (mandatory before authorisation), PACKING_PHOTO per outward line (Purchase) */
-        post: operations["Br13Controller_evidence"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/supplier-return-lines/{id}/engineer-opinion": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Engineer opinion on a case line (required before authorising a WARRANTY_DEFECT line) */
-        post: operations["Br13Controller_opinion"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/supplier-returns/{id}/formal-claim": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Raise the formal supplier claim: BLOCKED until the canonical Supplier Master is live and the PO names an ACTIVE supplier */
-        post: operations["Br13Controller_claim"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/supplier-returns/{id}/outwards": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Create a DRAFT supplier outward (own VOUT-<CODE>-000001 series) */
-        post: operations["Br13Controller_createOutward"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/supplier-outward-lines/{id}/pack": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Pack gate: part number = item code, qty = outward line qty, serial recorded */
-        post: operations["Br13Controller_pack"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/supplier-outwards/{id}/handover": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Actual collection: posted stock -> ledger SUPPLIER_RETURN movement (journal id stored); unposted goods -> custody release, no stock reversal */
-        post: operations["Br13Controller_handover"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/supplier-outwards/{id}/cancel": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Cancel a DRAFT outward */
-        post: operations["Br13Controller_cancelOutward"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/supplier-outward-lines/{id}/acknowledgements": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Supplier acknowledgement per outward line (accepted / rejected / disputed qty; partial allowed; disputed opens a dispute) */
-        post: operations["Br13Controller_ack"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/supplier-returns/{id}/disputes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["Br13Controller_dispute"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/supplier-return-disputes/{id}/resolve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["Br13Controller_resolve"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/supplier-return-lines/{id}/remedies": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Record a line remedy (qty <= handed over; PARTIAL_SETTLEMENT blocked until a write-off authority is configured) */
-        post: operations["Br13Controller_remedy"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/supplier-return-remedies/{id}/approve-settlement": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Approve a PARTIAL_SETTLEMENT (never the recorder) */
-        post: operations["Br13Controller_approve"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/supplier-return-remedies/{id}/ap-requests": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Request the AP action (VENDOR_CREDIT / SUPPLIER_REFUND) against the ORIGINAL supplier invoice: PO / supplier / currency match, <= line value at the invoice tax ratio, credits <= invoice total, refunds <= paid. Needs the formal claim. */
-        post: operations["Br13Controller_apRequest"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/supplier-returns/{id}/communications": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Record a supplier communication (correspondence is never payment) */
-        post: operations["Br13Controller_comm"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/supplier-returns/{id}/close": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Close: every line resolved + verified, stock / custody settled, no open dispute, supplier communication, reviewer evidence. Never closes other modules. */
-        post: operations["Br13Controller_close"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/supplier-return-source-lines/{id}/replacement-grn": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Receive a supplier replacement for a BR-06 return line as a NEW GRN (qty <= replacement remedy qty - already received). Stock becomes available only after the normal photo + post (QC accepted -> MAIN_STORE) + ledger receipt. */
-        post: operations["SupplierReplacementGrnController_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/supplier-invoices": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["SupplierApController_list"];
-        put?: never;
-        /** Register the original supplier invoice of a PO (Finance-entered; no AP module exists). Currency must equal the PO currency. */
-        post: operations["SupplierApController_register"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/supplier-ap-requests": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** AP requests (Finance inbox: REQUESTED first) */
-        get: operations["SupplierApController_requests"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/supplier-ap-requests/{id}/post": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Verify + post a vendor credit / supplier refund: company, supplier, original invoice, amount, currency, posted AP document ref (+ bank ref for a refund). Same key + same request = same posting; a used key = 409. */
-        post: operations["SupplierApController_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/dashboard/overview": {
         parameters: {
             query?: never;
@@ -6553,6 +6556,16 @@ export interface components {
             password_reset_at: string;
         };
         CreateItemDto: {
+            /**
+             * @description 057: manufacturer part number (Item Master; every later step shows it). Needs `manufacturer`.
+             * @example B41231A8477M
+             */
+            part_number?: string;
+            /**
+             * @description Manufacturer of part_number
+             * @example TDK Epcos
+             */
+            manufacturer?: string;
             item_code?: string;
             /** @enum {string} */
             record_type: "ITEM" | "COMPONENT" | "CONSUMABLE";
@@ -6653,6 +6666,10 @@ export interface components {
             lead_time_days?: number | null;
             storage_instructions?: string | null;
             inspection_criteria?: string | null;
+            /** @description 057: manufacturer part number; null = clear. Needs `manufacturer` when set. */
+            part_number?: string | null;
+            /** @description Manufacturer of part_number; omitted = keep the current one */
+            manufacturer?: string | null;
         };
         CreateAssemblyDto: {
             assembly_code?: string;
@@ -7395,6 +7412,14 @@ export interface components {
             cancel_reason: string | null;
             /** @description Current assignment, null if unassigned */
             current_assignment: components["schemas"]["JobAssignmentsRow"] | null;
+            /** @description Why POST /jobs/:id/cancel would be refused now (br02_job_cancel_blocker, same text); null = it can be cancelled. */
+            cancel_blocker: string | null;
+            /** @description 057: customer's DC number (inward receipt, live) */
+            customer_dc_number: string | null;
+            /** @description 057: customer's PO / job order reference (job's customer order, live) */
+            customer_order_ref: string | null;
+            /** @enum {string|null} */
+            customer_order_type: "CUSTOMER_PO" | "JOB_ORDER" | "EMAIL_AUTHORISATION" | null;
             /** @description Warranty term in months used for this job (br08_job_warranty_months: the equipment model's own term, else the 3-month default). Read at call time, not snapshotted. */
             warranty_months: number;
             /**
@@ -8001,6 +8026,8 @@ export interface components {
             /** @description The caller has the doing role. */
             viewer_can_act: boolean;
             blocker: components["schemas"]["NextStepBlocker"] | null;
+            /** @description The step CAN be done now, but a later step will be refused because of it (e.g. authorising a partly accepted quote: the invoice will be refused). Same shape as a blocker; never disables the step. */
+            warning: components["schemas"]["NextStepBlocker"] | null;
         };
         NextStepStage: {
             key: string;
@@ -8690,6 +8717,10 @@ export interface components {
             released_at: string | null;
             /** @description true when POST /purchase-orders/:id/grns will accept a GRN (po_status ACKNOWLEDGED or SHIPPED) */
             can_receive: boolean;
+            /** @description 057: supplier's own reference from the latest PO acknowledgement (Purchase), read-only here */
+            supplier_reference: string | null;
+            /** @description 057: supplier quote number(s) the PO was raised from */
+            supplier_quote_refs: string[];
             acknowledgement: components["schemas"]["StoresPoAcknowledgement"] | null;
             /** @description Newest br06_shipments row (by shipped_at); null if none */
             latest_shipment: components["schemas"]["StoresPoShipment"] | null;
@@ -8749,6 +8780,13 @@ export interface components {
              * @description GREATEST(ordered - received, 0) (numeric, returned as decimal string)
              */
             outstanding_quantity: string;
+            /** @description Part number, read live from where it was entered (see part_source); null = none recorded anywhere */
+            part_number: string | null;
+            /**
+             * @description Where the part number comes from: QUOTE (quote line), ENQUIRY (Sales enquiry line), SUPPLIER_QUOTE (supplier offer line), ENGINEER_REQUEST (engineer's material request), ITEM_MASTER (Item Master part number)
+             * @enum {string|null}
+             */
+            part_source: "QUOTE" | "ENQUIRY" | "SUPPLIER_QUOTE" | "ENGINEER_REQUEST" | "ITEM_MASTER" | null;
         };
         StoresGrnHeaderRow: {
             /** Format: uuid */
@@ -8794,6 +8832,10 @@ export interface components {
             released_at: string | null;
             /** @description true when POST /purchase-orders/:id/grns will accept a GRN (po_status ACKNOWLEDGED or SHIPPED) */
             can_receive: boolean;
+            /** @description 057: supplier's own reference from the latest PO acknowledgement (Purchase), read-only here */
+            supplier_reference: string | null;
+            /** @description 057: supplier quote number(s) the PO was raised from */
+            supplier_quote_refs: string[];
             acknowledgement: components["schemas"]["StoresPoAcknowledgement"] | null;
             /** @description Newest br06_shipments row (by shipped_at); null if none */
             latest_shipment: components["schemas"]["StoresPoShipment"] | null;
@@ -8827,6 +8869,10 @@ export interface components {
             supplier_name: string;
             job_number: string | null;
             sales_order_number: string | null;
+            /** @description 057: supplier's own reference from the latest PO acknowledgement (Purchase), read-only here */
+            supplier_reference: string | null;
+            /** @description 057: supplier quote number(s) the PO was raised from */
+            supplier_quote_refs: string[];
         };
         StoresGrnStatusCounts: {
             OPEN: number;
@@ -8939,6 +8985,13 @@ export interface components {
             quarantine_movement_ref: string | null;
             /** Format: uuid */
             return_movement_ref: string | null;
+            /** @description Part number, read live from where it was entered (see part_source); null = none recorded anywhere */
+            part_number: string | null;
+            /**
+             * @description Where the part number comes from: QUOTE (quote line), ENQUIRY (Sales enquiry line), SUPPLIER_QUOTE (supplier offer line), ENGINEER_REQUEST (engineer's material request), ITEM_MASTER (Item Master part number)
+             * @enum {string|null}
+             */
+            part_source: "QUOTE" | "ENQUIRY" | "SUPPLIER_QUOTE" | "ENGINEER_REQUEST" | "ITEM_MASTER" | null;
             /** @description br06_grn_line_media, oldest first (the post gate needs >= 1) */
             media: components["schemas"]["StoresGrnLineMedia"][];
             /** @description fdn_inventory_journal rows with reference_id = this line, oldest first */
@@ -8969,6 +9022,10 @@ export interface components {
             supplier_name: string;
             job_number: string | null;
             sales_order_number: string | null;
+            /** @description 057: supplier's own reference from the latest PO acknowledgement (Purchase), read-only here */
+            supplier_reference: string | null;
+            /** @description 057: supplier quote number(s) the PO was raised from */
+            supplier_quote_refs: string[];
             /** @description Ordered by PO line_no */
             lines: components["schemas"]["StoresGrnLine"][];
         };
@@ -9488,6 +9545,10 @@ export interface components {
             last_received_at: string | null;
             /** @description PO lines whose received quantity (summed over every GRN) is still below the ordered quantity (same as the Stores desk) */
             lines_outstanding: number;
+            /** @description 057: supplier's own reference from the latest PO acknowledgement */
+            supplier_reference: string | null;
+            /** @description 057: supplier quote number(s) the PO was raised from */
+            supplier_quote_refs: string[];
         };
         PurchasePoStatusCounts: {
             DRAFT: number;
@@ -9594,6 +9655,10 @@ export interface components {
             counts_by_movement_type: components["schemas"]["StockMovementCounts"];
         };
         StockItemRow: {
+            /** @description 057: Item Master manufacturer part number (search matches it too) */
+            part_number: string | null;
+            /** @description Manufacturer of part_number */
+            manufacturer: string | null;
             /** Format: uuid */
             id: string;
             /** @description 12 digits */
@@ -9621,6 +9686,10 @@ export interface components {
             tech_approved_by_name: string | null;
             /** @description Distinct assemblies whose LATEST BOM revision has this item */
             bom_usage_count: number;
+            /** @description Item HSN code as stored */
+            hsn_tax: string | null;
+            /** @description HSN is 4-8 digits (a product invoice refuses the item otherwise) */
+            hsn_valid: boolean;
         };
         StockMasterStatusCounts: {
             DRAFT: number;
@@ -9688,6 +9757,10 @@ export interface components {
             balances: components["schemas"]["StockBalance"][];
         };
         StockItemDetail: {
+            /** @description 057: Item Master manufacturer part number (search matches it too) */
+            part_number: string | null;
+            /** @description Manufacturer of part_number */
+            manufacturer: string | null;
             /** Format: uuid */
             id: string;
             /** @description 12 digits */
@@ -9715,8 +9788,11 @@ export interface components {
             tech_approved_by_name: string | null;
             /** @description Distinct assemblies whose LATEST BOM revision has this item */
             bom_usage_count: number;
-            criticality: string | null;
+            /** @description Item HSN code as stored */
             hsn_tax: string | null;
+            /** @description HSN is 4-8 digits (a product invoice refuses the item otherwise) */
+            hsn_valid: boolean;
+            criticality: string | null;
             /** Format: decimal */
             reorder_min_qty: string | null;
             lead_time_days: number | null;
@@ -9894,6 +9970,10 @@ export interface components {
             last_received_at: string | null;
             /** @description PO lines whose received quantity (summed over every GRN) is still below the ordered quantity (same as the Stores desk) */
             lines_outstanding: number;
+            /** @description 057: supplier's own reference from the latest PO acknowledgement */
+            supplier_reference: string | null;
+            /** @description 057: supplier quote number(s) the PO was raised from */
+            supplier_quote_refs: string[];
         };
         MgPoPage: {
             /** @description Rows matching the filters (all pages) */
@@ -10017,6 +10097,13 @@ export interface components {
              * @description GREATEST(quantity - received, 0)
              */
             outstanding_quantity: string;
+            /** @description Part number, read live from where it was entered (see part_source); null = none recorded anywhere */
+            part_number: string | null;
+            /**
+             * @description Where the part number comes from: QUOTE (quote line), ENQUIRY (Sales enquiry line), SUPPLIER_QUOTE (supplier offer line), ENGINEER_REQUEST (engineer's material request), ITEM_MASTER (Item Master part number)
+             * @enum {string|null}
+             */
+            part_source: "QUOTE" | "ENQUIRY" | "SUPPLIER_QUOTE" | "ENGINEER_REQUEST" | "ITEM_MASTER" | null;
         };
         MgPoDetail: {
             /** Format: uuid */
@@ -10044,6 +10131,10 @@ export interface components {
             /** Format: date-time */
             released_at: string | null;
             released_by_name: string | null;
+            /** @description 057: supplier's own reference from the latest PO acknowledgement */
+            supplier_reference: string | null;
+            /** @description 057: supplier quote number(s) the PO was raised from */
+            supplier_quote_refs: string[];
             acknowledgement: components["schemas"]["PurchaseOrderAcknowledgement"] | null;
             /** @description Newest first */
             shipments: components["schemas"]["PurchaseOrderShipment"][];
@@ -10393,6 +10484,13 @@ export interface components {
              * @description GREATEST(quantity - received, 0) (numeric, returned as decimal string)
              */
             outstanding_quantity: string;
+            /** @description Part number, read live from where it was entered (see part_source); null = none recorded anywhere */
+            part_number: string | null;
+            /**
+             * @description Where the part number comes from: QUOTE (quote line), ENQUIRY (Sales enquiry line), SUPPLIER_QUOTE (supplier offer line), ENGINEER_REQUEST (engineer's material request), ITEM_MASTER (Item Master part number)
+             * @enum {string|null}
+             */
+            part_source: "QUOTE" | "ENQUIRY" | "SUPPLIER_QUOTE" | "ENGINEER_REQUEST" | "ITEM_MASTER" | null;
         };
         PurchaseOrderReadDetail: {
             /** Format: uuid */
@@ -10435,6 +10533,10 @@ export interface components {
             created_by_name: string;
             /** @description employees.full_name of released_by_id */
             released_by_name: string | null;
+            /** @description 057: supplier's own reference from the latest PO acknowledgement */
+            supplier_reference: string | null;
+            /** @description 057: supplier quote number(s) the PO was raised from */
+            supplier_quote_refs: string[];
             acknowledgement: components["schemas"]["PurchaseOrderAcknowledgement"] | null;
             /** @description Newest first (shipped_at) */
             shipments: components["schemas"]["PurchaseOrderShipment"][];
@@ -10514,6 +10616,51 @@ export interface components {
             authorised_by_id: string;
             /** Format: date-time */
             authorised_at: string;
+        };
+        SalesSourcingPreflightRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            sales_order_line_id: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            quantity: string;
+            /** Format: uuid */
+            supplier_id: string | null;
+            supplier_name_snapshot: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            supplier_unit_price: string;
+            supplier_offer_evidence_uri: string;
+            comparison_evidence_uri: string;
+            selected_rank: number;
+            /** Format: uuid */
+            md_approved_by_id: string | null;
+            /** Format: date-time */
+            md_approved_at: string | null;
+            md_approval_evidence_uri: string | null;
+            /** @enum {string} */
+            authorisation_status: "APPROVED" | "CANCELLED";
+            /** Format: uuid */
+            authorised_by_id: string;
+            /** Format: date-time */
+            authorised_at: string;
+            line_no: number;
+            item_code: string | null;
+            /** @description The live (not cancelled) supplier PO this authorisation is on. */
+            po_id: string | null;
+            po_number: string | null;
+            po_status: string | null;
+            /** @description Why POST /sales-orders/:id/purchase-orders would refuse this authorisation now (same text); null = can be raised. */
+            raise_po_blocker: string | null;
+            /** @enum {string|null} */
+            blocker_kind: "ORDER" | "ACCEPTANCE" | "AUTHORISATION" | "ITEM" | "EXISTING_PO" | null;
         };
         CreateSalesOrderPoDto: {
             /** @description APPROVED sourcing authorisations of ONE Sales Order and ONE supplier */
@@ -10629,6132 +10776,6 @@ export interface components {
             accepted_quantity: number;
             rejected_quantity: number;
             held_quantity: number;
-        };
-        CustodyAckDto: {
-            condition_note?: string;
-        };
-        Br03CustodyAcknowledgementsRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            assignment_id: string;
-            /** Format: uuid */
-            unit_id: string;
-            /** Format: uuid */
-            engineer_id: string;
-            /** Format: date-time */
-            acknowledged_at: string;
-            condition_note: string | null;
-        };
-        AddJobPhotoDto: {
-            /** @enum {string} */
-            stage: "CUSTODY" | "REPAIR";
-            /**
-             * @default PHOTO
-             * @enum {string}
-             */
-            media_type: "PHOTO" | "VIDEO";
-            /** @example /api/uploads/0b9f… */
-            file_uri: string;
-            file_name: string;
-        };
-        JobPhotoCreated: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** @enum {string} */
-            stage: "CUSTODY" | "REPAIR";
-            /** @enum {string} */
-            media_type: "PHOTO" | "VIDEO";
-            file_uri: string;
-            file_name: string;
-            /** Format: uuid */
-            uploaded_by_id: string;
-            /** Format: date-time */
-            uploaded_at: string;
-        };
-        JobPhotoRow: {
-            /** @enum {string} */
-            stage: "UNIT" | "CUSTODY" | "INSPECTION" | "REPAIR";
-            /** Format: uuid */
-            id: string;
-            /** @description "/api/uploads/<id>" for a server upload: GET it with the bearer token */
-            file_uri: string;
-            file_name: string;
-            /** @enum {string} */
-            media_type: "PHOTO" | "VIDEO";
-            /** Format: uuid */
-            uploaded_by_id: string;
-            uploaded_by_name: string | null;
-            /** Format: date-time */
-            uploaded_at: string;
-            /**
-             * Format: uuid
-             * @description INSPECTION only: the report version
-             */
-            inspection_version_id: string | null;
-            /** @description false = the reference is not a server upload (never uploaded); nothing to show */
-            viewable: boolean;
-        };
-        Br03InspectionSessionsRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            assignment_id: string;
-            /** Format: uuid */
-            engineer_id: string;
-            /** Format: date-time */
-            started_at: string;
-            /** Format: date-time */
-            completed_at: string | null;
-            /** @enum {string} */
-            status: "ACTIVE" | "PAUSED" | "COMPLETED" | "INTERRUPTED";
-            interrupted_reason: string | null;
-        };
-        Br03VEngineerTimeTotalsRow: {
-            /** Format: uuid */
-            company_id: string | null;
-            /** Format: uuid */
-            job_id: string | null;
-            /** Format: uuid */
-            engineer_id: string | null;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            active_seconds: string | null;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            paused_seconds: string | null;
-            /** Format: date-time */
-            first_inspection_start: string | null;
-            /** Format: date-time */
-            last_inspection_finish: string | null;
-        };
-        InspectionSessionsResponse: {
-            /** @description Ordered by started_at */
-            sessions: components["schemas"]["Br03InspectionSessionsRow"][];
-            /** @description Per-engineer totals (view br03_v_engineer_time_totals) */
-            time_totals: components["schemas"]["Br03VEngineerTimeTotalsRow"][];
-        };
-        PauseSessionDto: {
-            pause_reason: string;
-            pause_category?: string;
-        };
-        Br03InspectionReportsRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            engineer_id: string;
-            current_version_no: number;
-            /** @enum {string} */
-            status: "DRAFT" | "SUBMITTED" | "RETURNED" | "ACCEPTED" | "AMENDMENT_REQUIRED";
-            latest_outcome: string | null;
-            /** Format: date-time */
-            created_at: string;
-            /** Format: date-time */
-            updated_at: string;
-        };
-        Br03InspectionReportVersionsRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            report_id: string;
-            version_no: number;
-            /** Format: uuid */
-            assignment_id: string;
-            /** Format: uuid */
-            engineer_id: string;
-            inspection_description: string;
-            /** @enum {string} */
-            outcome: "REPAIR_REQUIRED" | "NO_FAULT_FOUND" | "NOT_REPAIRABLE" | "EXTERNAL_REPAIR_REQUIRED" | "FURTHER_INSPECTION_REQUIRED";
-            /** Format: date-time */
-            submitted_at: string;
-            amendment_reason: string | null;
-            /** @enum {string} */
-            version_status: "SUBMITTED" | "ACCEPTED" | "RETURNED" | "SUPERSEDED";
-        };
-        Br03InspectionReviewsRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            version_id: string;
-            /** Format: uuid */
-            reviewer_id: string;
-            /** @enum {string} */
-            review_decision: "ACCEPT" | "RETURN";
-            review_comment: string | null;
-            /** Format: date-time */
-            reviewed_at: string;
-        };
-        InspectionReportDetail: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            engineer_id: string;
-            current_version_no: number;
-            /** @enum {string} */
-            status: "DRAFT" | "SUBMITTED" | "RETURNED" | "ACCEPTED" | "AMENDMENT_REQUIRED";
-            latest_outcome: string | null;
-            /** Format: date-time */
-            created_at: string;
-            /** Format: date-time */
-            updated_at: string;
-            /** @description Ordered by version_no */
-            versions: components["schemas"]["Br03InspectionReportVersionsRow"][];
-            /** @description Purchase ACCEPT/RETURN decisions on this report's versions, ordered by reviewed_at (G13). review_comment is always present on a RETURN. */
-            reviews: components["schemas"]["Br03InspectionReviewsRow"][];
-        };
-        Br03InspectionMediaRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            report_id: string;
-            /** Format: uuid */
-            version_id: string | null;
-            /** Format: uuid */
-            job_id: string;
-            /** @enum {string} */
-            media_type: "PHOTO" | "VIDEO";
-            file_uri: string;
-            file_name: string;
-            /** Format: uuid */
-            uploaded_by_id: string;
-            /** Format: date-time */
-            uploaded_at: string;
-            customer_visible: boolean;
-        };
-        AddInspectionMediaDto: {
-            /** @enum {string} */
-            media_type: "PHOTO" | "VIDEO";
-            file_uri: string;
-            file_name: string;
-            customer_visible?: boolean;
-        };
-        SubmitInspectionVersionDto: {
-            inspection_description: string;
-            /** @enum {string} */
-            outcome: "REPAIR_REQUIRED" | "NO_FAULT_FOUND" | "NOT_REPAIRABLE" | "EXTERNAL_REPAIR_REQUIRED" | "FURTHER_INSPECTION_REQUIRED";
-            amendment_reason?: string;
-        };
-        InspectionVersionResult: {
-            /** @description Report header after the change */
-            report: components["schemas"]["Br03InspectionReportsRow"];
-            /** @description The submitted / reviewed version */
-            version: components["schemas"]["Br03InspectionReportVersionsRow"];
-        };
-        ReviewInspectionDto: {
-            /** @enum {string} */
-            decision: "ACCEPT" | "RETURN";
-            comment?: string;
-        };
-        CreateMaterialRequestDto: {
-            /** @enum {string} */
-            priority: "NORMAL" | "URGENT" | "CRITICAL";
-            required_by_date?: string;
-            required_by_reason?: string;
-        };
-        Br03MaterialRequestsRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            inspection_version_id: string;
-            /** Format: uuid */
-            responsible_engineer_id: string;
-            request_number: string;
-            /** @enum {string} */
-            status: "DRAFT" | "SUBMITTED" | "PROCESSING" | "RETURNED" | "CHANGE_REQUESTED" | "WITHDRAWN" | "CLOSED";
-            /** @enum {string} */
-            priority: "NORMAL" | "URGENT" | "CRITICAL";
-            /**
-             * Format: date-time
-             * @description date column, serialised as ISO timestamp
-             */
-            required_by_date: string | null;
-            required_by_reason: string | null;
-            /** Format: date-time */
-            submitted_at: string | null;
-            /** Format: date-time */
-            self_edit_deadline_at: string | null;
-            /** Format: date-time */
-            purchase_processing_started_at: string | null;
-            /** Format: uuid */
-            purchase_started_by_id: string | null;
-            current_version_no: number;
-            /** Format: date-time */
-            closed_at: string | null;
-            /** Format: date-time */
-            created_at: string;
-        };
-        MaterialLineFulfilment: {
-            /** @description Ledger fdn_allocatable(company, item) right now: MAIN_STORE on hand minus active ledger reservations (the same read BR-04 stock checks / BR-05 rechecks use). Company-wide for the item, not reserved for this job. */
-            allocatable_now: number;
-            /** @description Σ COMMITTED BR-05 reservations for this line (stays counted after issue) */
-            reserved_quantity: number;
-            /** @description Σ BR-07 issued_quantity of the issues made from those reservations */
-            issued_quantity: number;
-            /** @description Σ BR-07 consumed_quantity of those issues */
-            consumed_quantity: number;
-            /** @description Σ BR-07 returned_quantity (verified returns) of those issues */
-            returned_quantity: number;
-        };
-        JobMaterialRequestLine: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            request_id: string;
-            /** Format: uuid */
-            item_bridge_id: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            quantity: string;
-            uom_snapshot: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            available_stock_snapshot: string | null;
-            preferred_manufacturer: string | null;
-            preferred_part_number: string | null;
-            preference_reason: string | null;
-            technical_note: string | null;
-            /** Format: date-time */
-            created_at: string;
-            /** @description br03_item_catalog_bridge.item_code */
-            item_code: string | null;
-            /** @description br03_item_catalog_bridge.item_name */
-            item_name: string | null;
-            fulfilment: components["schemas"]["MaterialLineFulfilment"];
-        };
-        Br03MaterialChangeRequestsRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            material_request_id: string;
-            /** Format: uuid */
-            requested_by_id: string;
-            change_reason: string;
-            /** @description JSON */
-            proposed_change: Record<string, never>;
-            /** @enum {string} */
-            review_status: "PENDING" | "ACCEPTED" | "REJECTED";
-            /** Format: uuid */
-            reviewed_by_id: string | null;
-            /** Format: date-time */
-            reviewed_at: string | null;
-            review_comment: string | null;
-        };
-        JobMaterialRequest: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            inspection_version_id: string;
-            /** Format: uuid */
-            responsible_engineer_id: string;
-            request_number: string;
-            /** @enum {string} */
-            status: "DRAFT" | "SUBMITTED" | "PROCESSING" | "RETURNED" | "CHANGE_REQUESTED" | "WITHDRAWN" | "CLOSED";
-            /** @enum {string} */
-            priority: "NORMAL" | "URGENT" | "CRITICAL";
-            /**
-             * Format: date-time
-             * @description date column, serialised as ISO timestamp
-             */
-            required_by_date: string | null;
-            required_by_reason: string | null;
-            /** Format: date-time */
-            submitted_at: string | null;
-            /** Format: date-time */
-            self_edit_deadline_at: string | null;
-            /** Format: date-time */
-            purchase_processing_started_at: string | null;
-            /** Format: uuid */
-            purchase_started_by_id: string | null;
-            current_version_no: number;
-            /** Format: date-time */
-            closed_at: string | null;
-            /** Format: date-time */
-            created_at: string;
-            /** @description Ordered by created_at */
-            lines: components["schemas"]["JobMaterialRequestLine"][];
-            /** @description Ordered by id */
-            change_requests: components["schemas"]["Br03MaterialChangeRequestsRow"][];
-        };
-        Br03MaterialRequestLinesRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            request_id: string;
-            /** Format: uuid */
-            item_bridge_id: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            quantity: string;
-            uom_snapshot: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            available_stock_snapshot: string | null;
-            preferred_manufacturer: string | null;
-            preferred_part_number: string | null;
-            preference_reason: string | null;
-            technical_note: string | null;
-            /** Format: date-time */
-            created_at: string;
-        };
-        MaterialRequestDetail: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            inspection_version_id: string;
-            /** Format: uuid */
-            responsible_engineer_id: string;
-            request_number: string;
-            /** @enum {string} */
-            status: "DRAFT" | "SUBMITTED" | "PROCESSING" | "RETURNED" | "CHANGE_REQUESTED" | "WITHDRAWN" | "CLOSED";
-            /** @enum {string} */
-            priority: "NORMAL" | "URGENT" | "CRITICAL";
-            /**
-             * Format: date-time
-             * @description date column, serialised as ISO timestamp
-             */
-            required_by_date: string | null;
-            required_by_reason: string | null;
-            /** Format: date-time */
-            submitted_at: string | null;
-            /** Format: date-time */
-            self_edit_deadline_at: string | null;
-            /** Format: date-time */
-            purchase_processing_started_at: string | null;
-            /** Format: uuid */
-            purchase_started_by_id: string | null;
-            current_version_no: number;
-            /** Format: date-time */
-            closed_at: string | null;
-            /** Format: date-time */
-            created_at: string;
-            lines: components["schemas"]["Br03MaterialRequestLinesRow"][];
-            change_requests: components["schemas"]["Br03MaterialChangeRequestsRow"][];
-        };
-        CatalogueItem: {
-            /**
-             * Format: uuid
-             * @description Send this as item_bridge_id when adding a line
-             */
-            item_bridge_id: string;
-            /** Format: uuid */
-            br01_item_id: string;
-            /** @description Bridge item code */
-            item_code: string;
-            /** @description Bridge item name */
-            item_name: string;
-            /** @description UOM the line will snapshot */
-            uom: string;
-            allows_fraction: boolean;
-            /** @description Decimal places a quantity may carry (0 = whole numbers) */
-            qty_precision: number;
-            /** @description fdn_item_master.item_code; null if the bridge points at no master row */
-            master_item_code: string | null;
-            master_standard_name: string | null;
-            /** @enum {string|null} */
-            master_status: "DRAFT" | "UNDER_REVIEW" | "APPROVED" | "ACTIVE" | "ON_HOLD" | "INACTIVE" | "SUPERSEDED" | null;
-        };
-        AddMaterialLineDto: {
-            item_bridge_id: string;
-            quantity: number;
-            preferred_manufacturer?: string;
-            preferred_part_number?: string;
-            preference_reason?: string;
-            technical_note?: string;
-        };
-        CreateChangeRequestDto: {
-            change_reason: string;
-            proposed_change: Record<string, never>;
-        };
-        ReviewChangeRequestDto: {
-            /** @enum {string} */
-            decision: "ACCEPTED" | "REJECTED";
-            comment?: string;
-        };
-        StockCheckDto: {
-            material_request_id: string;
-            /** @enum {string} */
-            check_context?: "MR_RECEIVED" | "ESTIMATE_PREPARATION" | "CUSTOMER_ORDER_RECHECK" | "ISSUE_RECHECK";
-            notes?: string;
-        };
-        Br04StockCheckLinesRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            stock_check_id: string;
-            /** Format: uuid */
-            material_request_line_id: string;
-            /** Format: uuid */
-            item_bridge_id: string;
-            uom_snapshot: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            required_quantity: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            store_on_hand: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            engineer_held: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            store_reserved: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            store_quarantined: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            store_other_holds: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            store_unaccepted: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            physical_total: string | null;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            available_to_allocate: string | null;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            shortage_quantity: string | null;
-            availability_status: string | null;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            wac_landed_unit_cost: string | null;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            latest_purchase_unit_cost: string | null;
-            inventory_valuation_ref: string | null;
-        };
-        StockCheckWithLines: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            material_request_id: string;
-            /** Format: uuid */
-            material_request_version_id: string;
-            /** Format: uuid */
-            checked_by_id: string;
-            /** Format: date-time */
-            checked_at: string;
-            /** @enum {string} */
-            check_context: "MR_RECEIVED" | "ESTIMATE_PREPARATION" | "CUSTOMER_ORDER_RECHECK" | "ISSUE_RECHECK";
-            warehouse_source_ref: string | null;
-            /** Format: date-time */
-            inventory_asof_at: string | null;
-            inventory_snapshot_reference: string | null;
-            notes: string | null;
-            is_current: boolean;
-            lines: components["schemas"]["Br04StockCheckLinesRow"][];
-        };
-        Br04ShortageSourcesRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            stock_check_line_id: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            shortage_quantity: string;
-            /** @enum {string} */
-            shortage_status: "OPEN" | "IN_RFQ" | "PRICE_AVAILABLE" | "UNAVAILABLE" | "CLOSED";
-            /** Format: uuid */
-            created_by_id: string;
-            /** Format: date-time */
-            created_at: string;
-        };
-        RfqLineDto: {
-            shortage_source_id: string;
-            technical_specification: string;
-            manufacturer_preference?: string;
-            preference_reason?: string;
-            desired_delivery_by?: string;
-        };
-        CreateRfqDto: {
-            notes?: string;
-            lines: components["schemas"]["RfqLineDto"][];
-        };
-        Br04RfqLinesRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            rfq_id: string;
-            line_no: number;
-            /** Format: uuid */
-            item_bridge_id: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            quantity: string;
-            uom: string;
-            technical_specification: string;
-            manufacturer_preference: string | null;
-            preference_reason: string | null;
-            /**
-             * Format: date-time
-             * @description date column, serialised as ISO timestamp
-             */
-            desired_delivery_by: string | null;
-        };
-        RfqWithLines: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            rfq_seq: string;
-            rfq_number: string | null;
-            revision_no: number;
-            /** @enum {string} */
-            rfq_status: "DRAFT" | "SENT" | "OFFERS_RECEIVED" | "COMPARED" | "CANCELLED" | "EXPIRED";
-            /** Format: uuid */
-            created_by_id: string;
-            /** Format: date-time */
-            created_at: string;
-            /** Format: date-time */
-            sent_at: string | null;
-            reason_for_change: string | null;
-            notes: string | null;
-            lines: components["schemas"]["Br04RfqLinesRow"][];
-        };
-        Br04RfqsRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            rfq_seq: string;
-            rfq_number: string | null;
-            revision_no: number;
-            /** @enum {string} */
-            rfq_status: "DRAFT" | "SENT" | "OFFERS_RECEIVED" | "COMPARED" | "CANCELLED" | "EXPIRED";
-            /** Format: uuid */
-            created_by_id: string;
-            /** Format: date-time */
-            created_at: string;
-            /** Format: date-time */
-            sent_at: string | null;
-            reason_for_change: string | null;
-            notes: string | null;
-        };
-        RfqLineWithItem: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            rfq_id: string;
-            line_no: number;
-            /** Format: uuid */
-            item_bridge_id: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            quantity: string;
-            uom: string;
-            technical_specification: string;
-            manufacturer_preference: string | null;
-            preference_reason: string | null;
-            /**
-             * Format: date-time
-             * @description date column, serialised as ISO timestamp
-             */
-            desired_delivery_by: string | null;
-            item_code: string | null;
-            item_name: string | null;
-        };
-        RfqLineSourceLink: {
-            /** Format: uuid */
-            rfq_line_id: string;
-            line_no: number;
-            /**
-             * Format: uuid
-             * @description br04_shortage_sources.id
-             */
-            shortage_source_id: string;
-            /** Format: decimal */
-            demand_quantity: string;
-            /** Format: uuid */
-            job_id: string;
-            /**
-             * Format: uuid
-             * @description br04_stock_check_lines.id
-             */
-            stock_check_line_id: string;
-            /**
-             * Format: uuid
-             * @description br04_stock_checks.id
-             */
-            stock_check_id: string;
-            /**
-             * Format: uuid
-             * @description br03_material_requests.id
-             */
-            material_request_id: string;
-            material_request_number: string;
-        };
-        Br04RfqSupplierInvitesRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            rfq_id: string;
-            /** Format: uuid */
-            supplier_master_id: string | null;
-            supplier_name_snapshot: string;
-            supplier_contact_snapshot: string | null;
-            /** @enum {string} */
-            invitation_status: "INVITED" | "SENT" | "RESPONDED" | "DECLINED" | "NO_RESPONSE";
-            /** Format: date-time */
-            created_at: string;
-        };
-        Br04SupplierOfferLinesRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            offer_version_id: string;
-            /** Format: uuid */
-            rfq_line_id: string;
-            offered_make: string | null;
-            offered_part_number: string | null;
-            /** @enum {string} */
-            product_condition: "NEW" | "REFURBISHED" | "OTHER";
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            offered_quantity: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            quoted_unit_price: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            quoted_discount: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            freight_packing_nonrecoverable: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            nonrecoverable_tax: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            recoverable_tax: string;
-            delivery_days: number | null;
-            /** @enum {string} */
-            technical_status: "PENDING" | "COMPLIANT" | "NONCOMPLIANT";
-            /** Format: uuid */
-            technical_checked_by_id: string | null;
-            /** Format: date-time */
-            technical_checked_at: string | null;
-            technical_reason: string | null;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            comparable_quantity: string | null;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            comparable_landed_cost: string | null;
-        };
-        RfqOfferWithLines: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            rfq_id: string;
-            /** Format: uuid */
-            supplier_invite_id: string;
-            supplier_quote_number: string | null;
-            currency_code: string;
-            payment_terms: string | null;
-            /**
-             * Format: date-time
-             * @description date column, serialised as ISO timestamp
-             */
-            validity_until: string | null;
-            /**
-             * Format: date-time
-             * @description date column, serialised as ISO timestamp
-             */
-            quote_date: string | null;
-            attachment_uri: string | null;
-            /** @enum {string} */
-            status: "RECEIVED" | "EXPIRED" | "REVALIDATION_REQUIRED" | "WITHDRAWN";
-            /** Format: uuid */
-            created_by_id: string;
-            /** Format: date-time */
-            created_at: string;
-            /**
-             * Format: uuid
-             * @description br04_supplier_offer_versions.id
-             */
-            version_id: string;
-            version_no: number;
-            comments: string | null;
-            lines: components["schemas"]["Br04SupplierOfferLinesRow"][];
-        };
-        RfqDetail: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            rfq_seq: string;
-            rfq_number: string | null;
-            revision_no: number;
-            /** @enum {string} */
-            rfq_status: "DRAFT" | "SENT" | "OFFERS_RECEIVED" | "COMPARED" | "CANCELLED" | "EXPIRED";
-            /** Format: uuid */
-            created_by_id: string;
-            /** Format: date-time */
-            created_at: string;
-            /** Format: date-time */
-            sent_at: string | null;
-            reason_for_change: string | null;
-            notes: string | null;
-            /** @description Ordered by line_no */
-            lines: components["schemas"]["RfqLineWithItem"][];
-            /**
-             * Format: uuid
-             * @description The job the RFQ was raised from (RFQs are per job)
-             */
-            job_id: string | null;
-            job_number: string | null;
-            /** @description Shortage -> stock-check line -> stock check -> material request, per line */
-            sources: components["schemas"]["RfqLineSourceLink"][];
-            invites: components["schemas"]["Br04RfqSupplierInvitesRow"][];
-            offers: components["schemas"]["RfqOfferWithLines"][];
-        };
-        SupplierInviteDto: {
-            supplier_name_snapshot: string;
-            supplier_contact_snapshot?: string;
-        };
-        OfferLineDto: {
-            rfq_line_id: string;
-            offered_make?: string;
-            offered_part_number?: string;
-            /** @enum {string} */
-            product_condition?: "NEW" | "REFURBISHED" | "OTHER";
-            offered_quantity: number;
-            quoted_unit_price: number;
-            quoted_discount?: number;
-            freight_packing_nonrecoverable?: number;
-            nonrecoverable_tax?: number;
-            recoverable_tax?: number;
-            delivery_days?: number;
-            comparable_quantity?: number;
-        };
-        RecordOfferDto: {
-            supplier_invite_id: string;
-            supplier_quote_number?: string;
-            currency_code?: string;
-            payment_terms?: string;
-            validity_until?: string;
-            quote_date?: string;
-            attachment_uri?: string;
-            delivery_terms?: string;
-            warranty_terms?: string;
-            comments?: string;
-            lines: components["schemas"]["OfferLineDto"][];
-        };
-        Br04SupplierOfferVersionsRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            offer_header_id: string;
-            version_no: number;
-            supplier_revision_reference: string | null;
-            /**
-             * Format: date-time
-             * @description date column, serialised as ISO timestamp
-             */
-            quoted_valid_until: string | null;
-            delivery_terms: string | null;
-            warranty_terms: string | null;
-            attachment_uri: string | null;
-            comments: string | null;
-            /** Format: uuid */
-            recorded_by_id: string;
-            /** Format: date-time */
-            recorded_at: string;
-        };
-        OfferRecorded: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            rfq_id: string;
-            /** Format: uuid */
-            supplier_invite_id: string;
-            supplier_quote_number: string | null;
-            currency_code: string;
-            payment_terms: string | null;
-            /**
-             * Format: date-time
-             * @description date column, serialised as ISO timestamp
-             */
-            validity_until: string | null;
-            /**
-             * Format: date-time
-             * @description date column, serialised as ISO timestamp
-             */
-            quote_date: string | null;
-            attachment_uri: string | null;
-            /** @enum {string} */
-            status: "RECEIVED" | "EXPIRED" | "REVALIDATION_REQUIRED" | "WITHDRAWN";
-            /** Format: uuid */
-            created_by_id: string;
-            /** Format: date-time */
-            created_at: string;
-            version: components["schemas"]["Br04SupplierOfferVersionsRow"];
-            lines: components["schemas"]["Br04SupplierOfferLinesRow"][];
-        };
-        MarkOfferValidityDto: {
-            valid: boolean;
-            reason?: string;
-        };
-        RepairQuoteLineDto: {
-            /** @enum {string} */
-            line_type: "REPAIR_SERVICE" | "MATERIAL" | "LABOUR" | "INSPECTION" | "TESTING" | "EXTERNAL" | "FREIGHT" | "OTHER";
-            line_description: string;
-            quantity: number;
-            uom: string;
-            net_unit_price_pre_tax: number;
-            scope_technically_indivisible?: boolean;
-            customer_selectable?: boolean;
-        };
-        CreateQuoteDto: {
-            /** @enum {string} */
-            quote_type: "ITEM" | "ASSEMBLED";
-            reference_offer_line_id?: string;
-            procurement_offer_line_id?: string;
-            tax_total?: number;
-            freight_charge?: number;
-            currency_code?: string;
-            valid_until?: string;
-            terms_snapshot?: string;
-            inspection_fee_pre_tax?: number;
-            inspection_fee_agreement_ref?: string;
-            lines: components["schemas"]["RepairQuoteLineDto"][];
-        };
-        Br04CustomerQuoteRevisionsRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            quote_id: string;
-            /** Format: uuid */
-            estimate_revision_id: string;
-            revision_no: number;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            original_authorised_pre_tax: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            revised_pre_tax: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            discount_percent: string | null;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            tax_total: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            freight_charge: string;
-            currency_code: string;
-            /**
-             * Format: date-time
-             * @description date column, serialised as ISO timestamp
-             */
-            valid_until: string | null;
-            terms_snapshot: string | null;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            inspection_fee_pre_tax: string;
-            inspection_fee_agreement_ref: string | null;
-            /** @enum {string} */
-            quote_status: "DRAFT" | "RELEASED_TO_SALES" | "SENT" | "ACCEPTED" | "REJECTED" | "EXPIRED" | "SUPERSEDED";
-            /** Format: uuid */
-            discount_requested_by_id: string | null;
-            /** Format: uuid */
-            higher_discount_approved_by_id: string | null;
-            /** Format: date-time */
-            higher_discount_approved_at: string | null;
-            higher_discount_reason: string | null;
-            /** Format: uuid */
-            created_by_id: string;
-            /** Format: date-time */
-            created_at: string;
-            revision_reason: string | null;
-            /** Format: uuid */
-            reference_offer_line_id: string | null;
-            /** Format: uuid */
-            procurement_offer_line_id: string | null;
-        };
-        Br04CustomerQuoteLinesRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            quote_revision_id: string;
-            line_no: number;
-            /** @enum {string} */
-            line_type: "REPAIR_SERVICE" | "MATERIAL" | "LABOUR" | "INSPECTION" | "TESTING" | "EXTERNAL" | "FREIGHT" | "OTHER";
-            line_description: string;
-            /** Format: uuid */
-            source_estimate_cost_line_id: string | null;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            quantity: string;
-            uom: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            net_unit_price_pre_tax: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            net_line_pre_tax: string | null;
-            scope_technically_indivisible: boolean;
-            customer_selectable: boolean;
-            /** Format: date-time */
-            created_at: string;
-        };
-        QuoteWithRevision: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            estimate_id: string;
-            quote_number: string;
-            /** Format: uuid */
-            created_by_id: string;
-            /** Format: date-time */
-            created_at: string;
-            /** @enum {string} */
-            quote_type: "ITEM" | "ASSEMBLED";
-            /** @description The revision created by this call */
-            revision: components["schemas"]["Br04CustomerQuoteRevisionsRow"];
-            /** @description Lines of that revision, ordered by line_no */
-            lines: components["schemas"]["Br04CustomerQuoteLinesRow"][];
-        };
-        Br04CustomerQuotesRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            estimate_id: string;
-            quote_number: string;
-            /** Format: uuid */
-            created_by_id: string;
-            /** Format: date-time */
-            created_at: string;
-            /** @enum {string} */
-            quote_type: "ITEM" | "ASSEMBLED";
-        };
-        QuoteRevisionWithLines: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            quote_id: string;
-            /** Format: uuid */
-            estimate_revision_id: string;
-            revision_no: number;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            original_authorised_pre_tax: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            revised_pre_tax: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            discount_percent: string | null;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            tax_total: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            freight_charge: string;
-            currency_code: string;
-            /**
-             * Format: date-time
-             * @description date column, serialised as ISO timestamp
-             */
-            valid_until: string | null;
-            terms_snapshot: string | null;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            inspection_fee_pre_tax: string;
-            inspection_fee_agreement_ref: string | null;
-            /** @enum {string} */
-            quote_status: "DRAFT" | "RELEASED_TO_SALES" | "SENT" | "ACCEPTED" | "REJECTED" | "EXPIRED" | "SUPERSEDED";
-            /** Format: uuid */
-            discount_requested_by_id: string | null;
-            /** Format: uuid */
-            higher_discount_approved_by_id: string | null;
-            /** Format: date-time */
-            higher_discount_approved_at: string | null;
-            higher_discount_reason: string | null;
-            /** Format: uuid */
-            created_by_id: string;
-            /** Format: date-time */
-            created_at: string;
-            revision_reason: string | null;
-            /** Format: uuid */
-            reference_offer_line_id: string | null;
-            /** Format: uuid */
-            procurement_offer_line_id: string | null;
-            /** @description Ordered by line_no */
-            lines: components["schemas"]["Br04CustomerQuoteLinesRow"][];
-            /**
-             * Format: uuid
-             * @description br04_quote_sales_handoffs.assigned_sales_id for this revision; null until it is released to Sales
-             */
-            assigned_sales_id: string | null;
-            /**
-             * Format: uuid
-             * @description br04_quote_sales_handoffs.released_by_purchase_id
-             */
-            released_to_sales_by_id: string | null;
-            /**
-             * Format: date-time
-             * @description br04_quote_sales_handoffs.released_at
-             */
-            released_to_sales_at: string | null;
-            /**
-             * Format: date-time
-             * @description changed_at of the BR04_QUOTE_SENT activity_audit_log row for this revision (entity_id = revision id); null until sent
-             */
-            sent_at: string | null;
-            /**
-             * Format: uuid
-             * @description actor_id of that BR04_QUOTE_SENT audit row (the Sales employee who sent it)
-             */
-            sent_by_id: string | null;
-            /** @description employees.full_name of sent_by_id */
-            sent_by_name: string | null;
-        };
-        QuoteDetail: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            estimate_id: string;
-            quote_number: string;
-            /** Format: uuid */
-            created_by_id: string;
-            /** Format: date-time */
-            created_at: string;
-            /** @enum {string} */
-            quote_type: "ITEM" | "ASSEMBLED";
-            /** @description Ordered by revision_no */
-            revisions: components["schemas"]["QuoteRevisionWithLines"][];
-        };
-        ReviseQuoteDto: {
-            revision_reason: string;
-            reference_offer_line_id?: string;
-            procurement_offer_line_id?: string;
-            tax_total?: number;
-            freight_charge?: number;
-            valid_until?: string;
-            terms_snapshot?: string;
-            inspection_fee_pre_tax?: number;
-            inspection_fee_agreement_ref?: string;
-            higher_discount_approved_by_id?: string;
-            higher_discount_reason?: string;
-            lines: components["schemas"]["RepairQuoteLineDto"][];
-        };
-        ReleaseToSalesDto: {
-            assigned_sales_id: string;
-        };
-        RepairQuoteResponseDto: {
-            br04_quote_revision_id: string;
-            /** @enum {string} */
-            response_type: "AWAITING_RESPONSE" | "ACCEPTED" | "COUNTER_OFFER" | "TECHNICAL_QUERY" | "PARTIAL_ACCEPTANCE" | "ON_HOLD" | "REJECTED" | "EXPIRED";
-            /** @enum {string} */
-            response_channel?: "EMAIL" | "WHATSAPP" | "CALL" | "IN_PERSON" | "OTHER";
-            customer_contact?: string;
-            response_notes?: string;
-            evidence_uri?: string;
-        };
-        Br05CustomerResponseEventsRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            quote_revision_id: string;
-            /** @enum {string} */
-            response_type: "AWAITING_RESPONSE" | "ACCEPTED" | "COUNTER_OFFER" | "TECHNICAL_QUERY" | "PARTIAL_ACCEPTANCE" | "ON_HOLD" | "REJECTED" | "EXPIRED";
-            /** @enum {string|null} */
-            response_channel: "EMAIL" | "WHATSAPP" | "CALL" | "IN_PERSON" | "OTHER" | null;
-            customer_contact: string | null;
-            response_notes: string | null;
-            evidence_uri: string | null;
-            /** Format: date-time */
-            responded_at: string;
-            /** Format: uuid */
-            recorded_by_id: string;
-        };
-        QuoteResponseRecorded: {
-            /**
-             * Format: uuid
-             * @description br05_quote_revision_refs.id (BR-05 bridge to the BR-04 quote revision)
-             */
-            quote_revision_ref_id: string;
-            response: components["schemas"]["Br05CustomerResponseEventsRow"];
-        };
-        QuoteResponseEvent: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            quote_revision_id: string;
-            /** @enum {string} */
-            response_type: "AWAITING_RESPONSE" | "ACCEPTED" | "COUNTER_OFFER" | "TECHNICAL_QUERY" | "PARTIAL_ACCEPTANCE" | "ON_HOLD" | "REJECTED" | "EXPIRED";
-            /** @enum {string|null} */
-            response_channel: "EMAIL" | "WHATSAPP" | "CALL" | "IN_PERSON" | "OTHER" | null;
-            customer_contact: string | null;
-            response_notes: string | null;
-            evidence_uri: string | null;
-            /** Format: date-time */
-            responded_at: string;
-            /** Format: uuid */
-            recorded_by_id: string;
-            /**
-             * Format: uuid
-             * @description br04_customer_quote_revisions.id the BR-05 ref points to (br05_quote_revision_refs.source_br04_quote_id)
-             */
-            source_br04_quote_revision_id: string;
-            /**
-             * Format: uuid
-             * @description br04_customer_quotes.id of that revision
-             */
-            quote_id: string;
-            /** @description br04_customer_quotes.quote_number */
-            quote_number: string;
-            /** @description br04_customer_quote_revisions.revision_no (0-based, as stored) */
-            revision_no: number;
-        };
-        CustomerAuthorityDto: {
-            /** @enum {string} */
-            authority_type: "CUSTOMER_PO" | "JOB_ORDER" | "EMAIL_AUTHORISATION";
-            customer_order_ref?: string;
-            customer_email_sender?: string;
-            customer_email_received_at?: string;
-            pre_tax_total?: number;
-            tax_total?: number;
-            payment_terms_snapshot?: string;
-        };
-        Br05CustomerOrdersRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            customer_id: string;
-            /** @enum {string} */
-            order_type: "CUSTOMER_PO" | "JOB_ORDER" | "EMAIL_AUTHORISATION";
-            customer_order_ref: string | null;
-            customer_email_sender: string | null;
-            /** Format: date-time */
-            customer_email_received_at: string | null;
-            /** Format: date-time */
-            received_at: string;
-            /** Format: uuid */
-            received_by_id: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            pre_tax_total: string | null;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            tax_total: string | null;
-            payment_terms_snapshot: string | null;
-            /** @enum {string} */
-            order_status: "RECEIVED" | "CLARIFICATION" | "VERIFIED" | "SUSPENDED" | "CANCELLED";
-            /** Format: uuid */
-            verified_by_id: string | null;
-            /** Format: date-time */
-            verified_at: string | null;
-            verification_notes: string | null;
-            /** Format: date-time */
-            created_at: string;
-        };
-        VerifyCustomerAuthorityDto: {
-            verification_notes?: string;
-        };
-        CreateOrderAllocationDto: {
-            order_id: string;
-            quote_revision_ref_id: string;
-            allocated_pre_tax: number;
-        };
-        Br05OrderJobAllocationsRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            order_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            accepted_quote_revision_id: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            allocated_pre_tax: string;
-            /** @description JSON */
-            approved_scope_snapshot: Record<string, never>;
-            /** @enum {string} */
-            allocation_status: "PROPOSED" | "VERIFIED" | "SUSPENDED" | "CANCELLED";
-            /** Format: date-time */
-            created_at: string;
-        };
-        OrderAllocation: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            order_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            accepted_quote_revision_id: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            allocated_pre_tax: string;
-            /** @description JSON */
-            approved_scope_snapshot: Record<string, never>;
-            /** @enum {string} */
-            allocation_status: "PROPOSED" | "VERIFIED" | "SUSPENDED" | "CANCELLED";
-            /** Format: date-time */
-            created_at: string;
-            /**
-             * Format: uuid
-             * @description br04_customer_quote_revisions.id the BR-05 ref points to (br05_quote_revision_refs.source_br04_quote_id)
-             */
-            source_br04_quote_revision_id: string;
-            /**
-             * Format: uuid
-             * @description br04_customer_quotes.id of that revision
-             */
-            quote_id: string;
-            /** @description br04_customer_quotes.quote_number */
-            quote_number: string;
-            /** @description br04_customer_quote_revisions.revision_no (0-based, as stored) */
-            revision_no: number;
-        };
-        AuthoriseJobDto: {
-            order_job_allocation_id: string;
-        };
-        Br05JobAuthorisationsRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            order_job_allocation_id: string;
-            /** Format: uuid */
-            authorised_by_id: string;
-            /** @enum {string} */
-            authorisation_kind: "CUSTOMER_PO" | "JOB_ORDER" | "EMAIL_AUTHORISATION";
-            /** @description JSON */
-            scope_snapshot: Record<string, never>;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            authorised_amount_pre_tax: string;
-            /** @enum {string} */
-            authorisation_status: "AUTHORISED" | "SUSPENDED" | "CANCELLED";
-            is_current: boolean;
-            /** Format: date-time */
-            authorised_at: string;
-            /** Format: date-time */
-            ended_at: string | null;
-        };
-        StockRecheckDto: {
-            material_request_id: string;
-        };
-        Br05StockRecheckLinesRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            stock_recheck_id: string;
-            /** Format: uuid */
-            material_request_line_id: string;
-            /** Format: uuid */
-            item_bridge_id: string;
-            /** Format: uuid */
-            source_br04_stock_check_line_id: string | null;
-            uom: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            required_quantity: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            store_physical_quantity: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            engineer_held_quantity: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            reserved_store_quantity: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            quarantined_store_quantity: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            other_holds_store_quantity: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            unaccepted_store_quantity: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            physical_total_quantity: string | null;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            available_store_quantity: string | null;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            shortage_quantity: string | null;
-            source_stock_version: string | null;
-        };
-        StockRecheckWithLines: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            job_authorisation_id: string;
-            /** Format: uuid */
-            checked_by_id: string;
-            /** Format: date-time */
-            checked_at: string;
-            inventory_source_ref: string | null;
-            /** Format: uuid */
-            source_br04_stock_check_id: string | null;
-            is_current: boolean;
-            lines: components["schemas"]["Br05StockRecheckLinesRow"][];
-        };
-        ReleaseJobDto: {
-            release_notes?: string;
-        };
-        Br05JobReleasesRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            job_authorisation_id: string;
-            /** Format: uuid */
-            stock_recheck_id: string;
-            /** Format: uuid */
-            released_by_id: string;
-            /** @enum {string} */
-            release_status: "RELEASED" | "ON_HOLD" | "CANCELLED";
-            release_notes: string | null;
-            /** Format: date-time */
-            released_at: string;
-        };
-        ReserveMaterialDto: {
-            stock_recheck_line_id: string;
-            reserved_quantity: number;
-        };
-        ReservationCommitted: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            job_release_id: string;
-            /** Format: uuid */
-            stock_recheck_line_id: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            reserved_quantity: string;
-            /** @enum {string} */
-            reservation_status: "PROPOSED" | "COMMITTED" | "RELEASED" | "CANCELLED";
-            inventory_reservation_ref: string | null;
-            /** Format: uuid */
-            created_by_id: string;
-            /** Format: date-time */
-            created_at: string;
-            /** Format: date-time */
-            committed_at: string | null;
-            /** @description Ledger allocatable qty after reserving */
-            allocatable_after: number;
-        };
-        Br05MaterialReservationsRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            job_release_id: string;
-            /** Format: uuid */
-            stock_recheck_line_id: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            reserved_quantity: string;
-            /** @enum {string} */
-            reservation_status: "PROPOSED" | "COMMITTED" | "RELEASED" | "CANCELLED";
-            inventory_reservation_ref: string | null;
-            /** Format: uuid */
-            created_by_id: string;
-            /** Format: date-time */
-            created_at: string;
-            /** Format: date-time */
-            committed_at: string | null;
-        };
-        IssueMaterialDto: {
-            br05_material_reservation_id: string;
-        };
-        MaterialIssued: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            br05_job_release_id: string;
-            /** Format: uuid */
-            br05_material_reservation_id: string;
-            /** Format: uuid */
-            inventory_reservation_id: string;
-            /** Format: uuid */
-            item_bridge_id: string;
-            /** Format: uuid */
-            item_id: string;
-            uom: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            issued_quantity: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            consumed_quantity: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            returned_quantity: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            return_pending_quantity: string;
-            /** Format: uuid */
-            issued_to_engineer_id: string;
-            /** Format: uuid */
-            assignment_id: string;
-            /** Format: uuid */
-            from_location_id: string;
-            /** Format: uuid */
-            to_location_id: string;
-            /** @enum {string} */
-            issue_status: "PENDING_POST" | "ISSUED" | "ACKNOWLEDGED";
-            /** Format: uuid */
-            issue_movement_ref: string | null;
-            /** Format: uuid */
-            issued_by_id: string;
-            /** Format: date-time */
-            created_at: string;
-            /** Format: date-time */
-            posted_at: string | null;
-            /** Format: uuid */
-            acknowledged_by_id: string | null;
-            /** Format: date-time */
-            acknowledged_at: string | null;
-            acknowledgement_note: string | null;
-            /**
-             * @description Status of the ledger reservation this issue fulfilled (normally CONSUMED)
-             * @enum {string|null}
-             */
-            ledger_reservation_status: "ACTIVE" | "RELEASED" | "CONSUMED" | "EXPIRED" | null;
-            /** @description Ledger allocatable qty after the issue */
-            allocatable_after: number;
-        };
-        Br07MaterialIssuesRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            br05_job_release_id: string;
-            /** Format: uuid */
-            br05_material_reservation_id: string;
-            /** Format: uuid */
-            inventory_reservation_id: string;
-            /** Format: uuid */
-            item_bridge_id: string;
-            /** Format: uuid */
-            item_id: string;
-            uom: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            issued_quantity: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            consumed_quantity: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            returned_quantity: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            return_pending_quantity: string;
-            /** Format: uuid */
-            issued_to_engineer_id: string;
-            /** Format: uuid */
-            assignment_id: string;
-            /** Format: uuid */
-            from_location_id: string;
-            /** Format: uuid */
-            to_location_id: string;
-            /** @enum {string} */
-            issue_status: "PENDING_POST" | "ISSUED" | "ACKNOWLEDGED";
-            /** Format: uuid */
-            issue_movement_ref: string | null;
-            /** Format: uuid */
-            issued_by_id: string;
-            /** Format: date-time */
-            created_at: string;
-            /** Format: date-time */
-            posted_at: string | null;
-            /** Format: uuid */
-            acknowledged_by_id: string | null;
-            /** Format: date-time */
-            acknowledged_at: string | null;
-            acknowledgement_note: string | null;
-        };
-        Br07MaterialConsumptionsRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            issue_id: string;
-            /** Format: uuid */
-            repair_session_id: string | null;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            quantity: string;
-            /** Format: uuid */
-            consumed_by_id: string;
-            note: string | null;
-            /** @enum {string} */
-            consumption_status: "PENDING_POST" | "POSTED";
-            /** Format: uuid */
-            movement_ref: string | null;
-            /** Format: date-time */
-            created_at: string;
-            /** Format: date-time */
-            posted_at: string | null;
-        };
-        Br07MaterialReturnsRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            issue_id: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            quantity: string;
-            return_reason: string | null;
-            /** Format: uuid */
-            requested_by_id: string;
-            /** Format: date-time */
-            requested_at: string;
-            /** @enum {string} */
-            return_status: "REQUESTED" | "VERIFIED" | "REJECTED";
-            /** Format: uuid */
-            verified_by_id: string | null;
-            /** Format: date-time */
-            verified_at: string | null;
-            verification_note: string | null;
-            /** Format: uuid */
-            movement_ref: string | null;
-            /** Format: date-time */
-            posted_at: string | null;
-        };
-        JobMaterialResponse: {
-            issues: components["schemas"]["Br07MaterialIssuesRow"][];
-            consumptions: components["schemas"]["Br07MaterialConsumptionsRow"][];
-            returns: components["schemas"]["Br07MaterialReturnsRow"][];
-        };
-        AcknowledgeIssueDto: {
-            note?: string;
-        };
-        ConsumeMaterialDto: {
-            quantity: number;
-            repair_session_id?: string;
-            note?: string;
-        };
-        ConsumptionResult: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            issue_id: string;
-            /** Format: uuid */
-            repair_session_id: string | null;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            quantity: string;
-            /** Format: uuid */
-            consumed_by_id: string;
-            note: string | null;
-            /** @enum {string} */
-            consumption_status: "PENDING_POST" | "POSTED";
-            /** Format: uuid */
-            movement_ref: string | null;
-            /** Format: date-time */
-            created_at: string;
-            /** Format: date-time */
-            posted_at: string | null;
-            /**
-             * Format: uuid
-             * @description Only on re-post of an already POSTED consumption
-             */
-            item_id?: string;
-            /** @description Only on re-post of an already POSTED consumption */
-            uom?: string;
-            /**
-             * Format: uuid
-             * @description Only on re-post of an already POSTED consumption
-             */
-            held_location_id?: string;
-        };
-        RequestReturnDto: {
-            quantity: number;
-            return_reason?: string;
-        };
-        VerifyReturnDto: {
-            /** @enum {string} */
-            decision: "VERIFY" | "REJECT";
-            note?: string;
-        };
-        ReturnVerified: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            issue_id: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            quantity: string;
-            return_reason: string | null;
-            /** Format: uuid */
-            requested_by_id: string;
-            /** Format: date-time */
-            requested_at: string;
-            /** @enum {string} */
-            return_status: "REQUESTED" | "VERIFIED" | "REJECTED";
-            /** Format: uuid */
-            verified_by_id: string | null;
-            /** Format: date-time */
-            verified_at: string | null;
-            verification_note: string | null;
-            /** Format: uuid */
-            movement_ref: string | null;
-            /** Format: date-time */
-            posted_at: string | null;
-            /** @description Present only when decision=VERIFY (stock moved ENGINEER_HELD → MAIN_STORE) */
-            allocatable_after?: number;
-        };
-        Br07RepairSessionsRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            assignment_id: string;
-            /** Format: uuid */
-            engineer_id: string;
-            /** Format: date-time */
-            started_at: string;
-            /** Format: date-time */
-            completed_at: string | null;
-            /** @enum {string} */
-            status: "ACTIVE" | "PAUSED" | "COMPLETED";
-        };
-        Br07VRepairTimeTotalsRow: {
-            /** Format: uuid */
-            job_id: string | null;
-            /** Format: uuid */
-            engineer_id: string | null;
-            /** Format: uuid */
-            session_id: string | null;
-            status: string | null;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            active_seconds: string | null;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            paused_seconds: string | null;
-        };
-        RepairSessionsResponse: {
-            /** @description Ordered by started_at */
-            sessions: components["schemas"]["Br07RepairSessionsRow"][];
-            time_totals: components["schemas"]["Br07VRepairTimeTotalsRow"][];
-        };
-        PauseRepairSessionDto: {
-            pause_reason: string;
-            pause_category?: string;
-        };
-        SubmitRepairReportDto: {
-            work_performed: string;
-            root_cause?: string;
-            parts_replaced_summary?: string;
-        };
-        Br07RepairReportsRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            engineer_id: string;
-            current_version_no: number;
-            /** @enum {string} */
-            status: "DRAFT" | "SUBMITTED";
-            /** Format: date-time */
-            created_at: string;
-            /** Format: date-time */
-            updated_at: string;
-        };
-        Br07RepairReportVersionsRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            report_id: string;
-            version_no: number;
-            /** Format: uuid */
-            engineer_id: string;
-            /** Format: uuid */
-            assignment_id: string;
-            work_performed: string;
-            root_cause: string | null;
-            parts_replaced_summary: string | null;
-            /** Format: date-time */
-            submitted_at: string;
-        };
-        TestSlaStarted: {
-            /** @example BR07_TEST_START */
-            event_code: string;
-            /** @enum {string} */
-            priority: "NORMAL" | "URGENT" | "CRITICAL";
-            /**
-             * @description "<target_amount> <target_unit>" from br07_test_sla_targets (unit WORKING_HOUR | WORKING_DAY); null if no target
-             * @example 4 WORKING_HOUR
-             */
-            target: string | null;
-            /**
-             * Format: date-time
-             * @description Due time from the company working calendar (WORKING_HOUR = working minutes excl. lunch/holidays; WORKING_DAY = same clock time next working day). Null only when it cannot be computed — see due_at_reason.
-             */
-            due_at: string | null;
-            /** @description Why due_at is null (null when due_at is set) */
-            due_at_reason: string | null;
-            /** Format: uuid */
-            sla_instance_id: string;
-            /** Format: date-time */
-            started_at: string;
-        };
-        RepairReportSubmitted: {
-            report: components["schemas"]["Br07RepairReportsRow"];
-            /** @description The version just submitted */
-            version: components["schemas"]["Br07RepairReportVersionsRow"];
-            test_sla: components["schemas"]["TestSlaStarted"];
-        };
-        RepairReportDetail: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            engineer_id: string;
-            current_version_no: number;
-            /** @enum {string} */
-            status: "DRAFT" | "SUBMITTED";
-            /** Format: date-time */
-            created_at: string;
-            /** Format: date-time */
-            updated_at: string;
-            /** @description Ordered by version_no */
-            versions: components["schemas"]["Br07RepairReportVersionsRow"][];
-        };
-        StartTestRunDto: {
-            test_procedure: string;
-        };
-        TestSlaClosed: {
-            /** @example BR07_TEST_START */
-            event_code: string;
-            /** @enum {string} */
-            priority: "NORMAL" | "URGENT" | "CRITICAL";
-            /**
-             * @description "<target_amount> <target_unit>" from br07_test_sla_targets (unit WORKING_HOUR | WORKING_DAY); null if no target
-             * @example 4 WORKING_HOUR
-             */
-            target: string | null;
-            /**
-             * Format: date-time
-             * @description Due time from the company working calendar (WORKING_HOUR = working minutes excl. lunch/holidays; WORKING_DAY = same clock time next working day). Null only when it cannot be computed — see due_at_reason.
-             */
-            due_at: string | null;
-            /** @description Why due_at is null (null when due_at is set) */
-            due_at_reason: string | null;
-            /** Format: uuid */
-            sla_instance_id: string;
-            /** Format: date-time */
-            started_at: string;
-            /** Format: date-time */
-            completed_at: string | null;
-            /**
-             * @description Stays OPEN while due_at is null
-             * @enum {string}
-             */
-            state: "OPEN" | "MET" | "BREACHED" | "PAUSED";
-            /**
-             * @description UNDETERMINED until working calendars exist (due_at null)
-             * @enum {string}
-             */
-            outcome: "OPEN" | "MET" | "BREACHED" | "PAUSED" | "UNDETERMINED";
-        };
-        TestRunStarted: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            repair_report_version_id: string;
-            cycle_no: number;
-            /** Format: uuid */
-            engineer_id: string;
-            /** Format: uuid */
-            assignment_id: string;
-            test_procedure: string;
-            /** Format: date-time */
-            started_at: string;
-            /** Format: date-time */
-            completed_at: string | null;
-            /** @enum {string|null} */
-            result: "PASS" | "FAIL" | null;
-            observations: string | null;
-            /** Format: uuid */
-            result_recorded_by_id: string | null;
-            /** Format: uuid */
-            sla_instance_id: string | null;
-            /** @description null if no open test-start SLA existed */
-            test_sla: components["schemas"]["TestSlaClosed"] | null;
-        };
-        Br07TestRunsRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            repair_report_version_id: string;
-            cycle_no: number;
-            /** Format: uuid */
-            engineer_id: string;
-            /** Format: uuid */
-            assignment_id: string;
-            test_procedure: string;
-            /** Format: date-time */
-            started_at: string;
-            /** Format: date-time */
-            completed_at: string | null;
-            /** @enum {string|null} */
-            result: "PASS" | "FAIL" | null;
-            observations: string | null;
-            /** Format: uuid */
-            result_recorded_by_id: string | null;
-            /** Format: uuid */
-            sla_instance_id: string | null;
-        };
-        Br07TestFailureReviewsRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            reviewed_test_run_id: string;
-            failed_cycles_at_review: number;
-            /** @enum {string} */
-            decision: "CONTINUE" | "STOP";
-            review_comment: string;
-            /** Format: uuid */
-            reviewed_by_id: string;
-            /** Format: date-time */
-            reviewed_at: string;
-        };
-        SlaInstancesRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            inward_id: string | null;
-            /** Format: uuid */
-            job_id: string | null;
-            /** Format: uuid */
-            assignment_id: string | null;
-            event_code: string;
-            /** Format: date-time */
-            started_at: string;
-            /** Format: date-time */
-            due_at: string | null;
-            /** Format: date-time */
-            completed_at: string | null;
-            approved_pause_minutes: number;
-            /** @enum {string} */
-            state: "OPEN" | "MET" | "BREACHED" | "PAUSED";
-            /** Format: date-time */
-            escalated_at: string | null;
-        };
-        TestSlaSummary: {
-            /** @example BR07_TEST_START */
-            event_code: string;
-            /** @enum {string} */
-            priority: "NORMAL" | "URGENT" | "CRITICAL";
-            /**
-             * @description "<target_amount> <target_unit>" from br07_test_sla_targets (unit WORKING_HOUR | WORKING_DAY); null if no target
-             * @example 4 WORKING_HOUR
-             */
-            target: string | null;
-            /**
-             * Format: date-time
-             * @description Due time from the company working calendar (WORKING_HOUR = working minutes excl. lunch/holidays; WORKING_DAY = same clock time next working day). Null only when it cannot be computed — see due_at_reason.
-             */
-            due_at: string | null;
-            /** @description Why due_at is null (null when due_at is set) */
-            due_at_reason: string | null;
-            instances: components["schemas"]["SlaInstancesRow"][];
-        };
-        TestRunsResponse: {
-            /** @description Ordered by cycle_no */
-            runs: components["schemas"]["Br07TestRunsRow"][];
-            failed_cycles: number;
-            /** @description True when a Purchase failure review must happen before the next test cycle */
-            purchase_review_required: boolean;
-            reviews: components["schemas"]["Br07TestFailureReviewsRow"][];
-            test_sla: components["schemas"]["TestSlaSummary"];
-        };
-        RecordTestResultDto: {
-            /** @enum {string} */
-            result: "PASS" | "FAIL";
-            observations?: string;
-        };
-        TestResultRecorded: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            repair_report_version_id: string;
-            cycle_no: number;
-            /** Format: uuid */
-            engineer_id: string;
-            /** Format: uuid */
-            assignment_id: string;
-            test_procedure: string;
-            /** Format: date-time */
-            started_at: string;
-            /** Format: date-time */
-            completed_at: string | null;
-            /** @enum {string|null} */
-            result: "PASS" | "FAIL" | null;
-            observations: string | null;
-            /** Format: uuid */
-            result_recorded_by_id: string | null;
-            /** Format: uuid */
-            sla_instance_id: string | null;
-            failed_cycles: number;
-            /** @description True when a Purchase failure review must happen before the next test cycle */
-            purchase_review_required: boolean;
-        };
-        FailureReviewDto: {
-            /** @enum {string} */
-            decision: "CONTINUE" | "STOP";
-            comment: string;
-        };
-        TechnicalHandoffDto: {
-            note?: string;
-        };
-        Br07TechnicalHandoffsRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            test_run_id: string;
-            /** Format: uuid */
-            engineer_id: string;
-            handoff_note: string | null;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            outstanding_engineer_held_qty: string;
-            /** Format: date-time */
-            handed_off_at: string;
-        };
-        DispatchReleaseDto: {
-            note?: string;
-        };
-        DispatchReleased: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            handoff_id: string;
-            /** Format: uuid */
-            released_by_id: string;
-            release_note: string | null;
-            /** Format: date-time */
-            released_at: string;
-            /** @description Snapshot of engineer-held material not yet consumed/returned (does NOT block release — open decision 4) */
-            outstanding_engineer_held_qty: number;
-        };
-        Br07DispatchReleasesRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            handoff_id: string;
-            /** Format: uuid */
-            released_by_id: string;
-            release_note: string | null;
-            /** Format: date-time */
-            released_at: string;
-        };
-        RepairStatusResponse: {
-            material: components["schemas"]["JobMaterialResponse"];
-            repair_sessions: components["schemas"]["RepairSessionsResponse"];
-            /** @description Header only (no versions); null if none yet */
-            repair_report: components["schemas"]["Br07RepairReportsRow"] | null;
-            tests: components["schemas"]["TestRunsResponse"];
-            handoffs: components["schemas"]["Br07TechnicalHandoffsRow"][];
-            dispatch_release: components["schemas"]["Br07DispatchReleasesRow"] | null;
-            /** @description Why the CALLER cannot start a repair session now (plain text), or null. Zero parts is allowed (038): only unacknowledged issued parts or reserved-but-unissued parts block the start. */
-            repair_start_blocker: string | null;
-        };
-        EntityProfileResponse: {
-            /** Format: uuid */
-            id: string;
-            entity_code: string;
-            name: string;
-            legal_name: string | null;
-            /** @example BIAPL */
-            doc_prefix: string | null;
-            gstin: string | null;
-            /** @example 29 */
-            state_code: string | null;
-            /** @example Karnataka */
-            state_name: string | null;
-            registered_address: string | null;
-            bank_account_name: string | null;
-            bank_name: string | null;
-            bank_account_no: string | null;
-            bank_ifsc: string | null;
-            bank_branch: string | null;
-            /**
-             * @description MSME Udyam registration (027). Stored only.
-             * @example UDYAM-KR-03-0012345
-             */
-            udyam_number: string | null;
-        };
-        EntityProfileDto: {
-            /** @example BIAPL */
-            doc_prefix?: string;
-            /** @example 29 */
-            state_code?: string;
-            /** @example 29ABCDE1234F1Z5 */
-            gstin?: string;
-            registered_address?: string;
-            bank_account_name?: string;
-            bank_name?: string;
-            bank_account_no?: string;
-            /** @example HDFC0001234 */
-            bank_ifsc?: string;
-            bank_branch?: string;
-        };
-        CreateDispatchBatchDto: {
-            customer_id: string;
-            /** @example Blue Dart */
-            carrier_name: string;
-            /** @description AWB / LR / vehicle number (can also be given at dispatch) */
-            carrier_reference?: string;
-            destination_address: string;
-            /** @description Jobs with a BR-07 dispatch release, all of this customer */
-            job_ids: string[];
-        };
-        Br08DispatchBatchJobsRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            batch_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            dispatch_release_id: string;
-            /** Format: uuid */
-            added_by_id: string;
-            /** Format: date-time */
-            added_at: string;
-        };
-        DispatchBatchCreated: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            customer_id: string;
-            /** @enum {string} */
-            batch_status: "DRAFT" | "DISPATCHED";
-            carrier_name: string;
-            carrier_reference: string | null;
-            destination_address: string;
-            /** Format: uuid */
-            created_by_id: string;
-            /** Format: date-time */
-            created_at: string;
-            /**
-             * Format: date-time
-             * @description date column, serialised as ISO timestamp
-             */
-            dispatch_date: string | null;
-            /** Format: uuid */
-            dispatched_by_id: string | null;
-            /** Format: date-time */
-            dispatched_at: string | null;
-            jobs: components["schemas"]["Br08DispatchBatchJobsRow"][];
-        };
-        DispatchBatchDto: {
-            carrier_reference?: string;
-        };
-        Br08DispatchBatchesRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            customer_id: string;
-            /** @enum {string} */
-            batch_status: "DRAFT" | "DISPATCHED";
-            carrier_name: string;
-            carrier_reference: string | null;
-            destination_address: string;
-            /** Format: uuid */
-            created_by_id: string;
-            /** Format: date-time */
-            created_at: string;
-            /**
-             * Format: date-time
-             * @description date column, serialised as ISO timestamp
-             */
-            dispatch_date: string | null;
-            /** Format: uuid */
-            dispatched_by_id: string | null;
-            /** Format: date-time */
-            dispatched_at: string | null;
-        };
-        Br08DeliveryChallansRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            batch_id: string;
-            challan_number: string;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            challan_seq: string;
-            fiscal_year: string;
-            /** @enum {string} */
-            challan_type: "JOB_WORK";
-            /**
-             * Format: date-time
-             * @description date column, serialised as ISO timestamp
-             */
-            challan_date: string;
-            /** @description JSON */
-            consignor_snapshot: Record<string, never>;
-            /** @description JSON */
-            consignee_snapshot: Record<string, never>;
-            /** @description JSON */
-            carrier_snapshot: Record<string, never>;
-            /** @description JSON */
-            lines_snapshot: Record<string, never>;
-            /** Format: uuid */
-            issued_by_id: string;
-            /** Format: date-time */
-            issued_at: string;
-        };
-        Dispatched: {
-            batch: components["schemas"]["Br08DispatchBatchesRow"];
-            /** @description Job Work challan, number <seq>/<PREFIX>/NA/<YYYY-YY> */
-            delivery_challan: components["schemas"]["Br08DeliveryChallansRow"];
-        };
-        ProofOfDeliveryDto: {
-            received_by_name: string;
-            /** @example 2026-11-07T15:20:00+05:30 */
-            received_at: string;
-            pod_document_uri?: string;
-            remarks?: string;
-        };
-        Br08DeliveryAcknowledgementsRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            batch_id: string;
-            received_by_name: string;
-            /** Format: date-time */
-            received_at: string;
-            /**
-             * Format: date-time
-             * @description date column, serialised as ISO timestamp
-             */
-            delivered_on: string;
-            pod_document_uri: string | null;
-            remarks: string | null;
-            /** Format: uuid */
-            recorded_by_id: string;
-            /** Format: date-time */
-            recorded_at: string;
-        };
-        DispatchBatchJob: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            batch_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            dispatch_release_id: string;
-            /** Format: uuid */
-            added_by_id: string;
-            /** Format: date-time */
-            added_at: string;
-            job_number: string;
-            job_status: string;
-            assembly_name: string;
-            serial_number: string | null;
-            /**
-             * Format: uuid
-             * @description Live invoice holding the job
-             */
-            invoice_id: string | null;
-            invoice_number: string | null;
-            /** @description Closed by a Sales no-charge waiver */
-            waived: boolean;
-        };
-        DispatchBatchDetail: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            customer_id: string;
-            /** @enum {string} */
-            batch_status: "DRAFT" | "DISPATCHED";
-            carrier_name: string;
-            carrier_reference: string | null;
-            destination_address: string;
-            /** Format: uuid */
-            created_by_id: string;
-            /** Format: date-time */
-            created_at: string;
-            /**
-             * Format: date-time
-             * @description date column, serialised as ISO timestamp
-             */
-            dispatch_date: string | null;
-            /** Format: uuid */
-            dispatched_by_id: string | null;
-            /** Format: date-time */
-            dispatched_at: string | null;
-            customer_name: string;
-            customer_code: string;
-            created_by_name: string | null;
-            dispatched_by_name: string | null;
-            jobs: components["schemas"]["DispatchBatchJob"][];
-            delivery_challan: components["schemas"]["Br08DeliveryChallansRow"] | null;
-            proof_of_delivery: components["schemas"]["Br08DeliveryAcknowledgementsRow"] | null;
-        };
-        InvoiceRequestDto: {
-            /** @description Dispatched jobs of ONE customer; each job on at most one live invoice */
-            job_ids: string[];
-            /** @description Payment terms for THIS invoice (days). Defaults to the customer's credit_days. */
-            credit_days?: number;
-            /**
-             * @description Preview: omitted = picked from the customer GSTIN (none -> CASH_BILL). Issue: omitted = TAX_INVOICE (a cash bill is always explicit). CASH_BILL = non-GST bill on the CB/<PREFIX>/<seq>/<YY-YY> series, refused for a customer that has a GSTIN.
-             * @enum {string}
-             */
-            bill_kind?: "TAX_INVOICE" | "CASH_BILL";
-        };
-        InvoicePreview: {
-            /** @description Always null in a preview (no number is consumed) */
-            invoice_number: string | null;
-            preview: boolean;
-            /**
-             * @description TAX_INVOICE (customer has a GSTIN) or CASH_BILL (non-GST: no GSTIN, no place of supply / tax regime, every tax amount 0, total = taxable value). A preview without `bill_kind` picks it from the customer GSTIN.
-             * @enum {string}
-             */
-            bill_kind: "TAX_INVOICE" | "CASH_BILL";
-            /**
-             * @description Server-derived from place of supply vs entity state; null on a CASH_BILL
-             * @enum {string|null}
-             */
-            tax_regime: "INTRA_STATE" | "INTER_STATE" | null;
-            /** Format: date */
-            invoice_date: string;
-            credit_days: number;
-            /** Format: date */
-            due_date: string;
-            supplier: {
-                [key: string]: unknown;
-            };
-            customer: {
-                [key: string]: unknown;
-            };
-            place_of_supply: {
-                [key: string]: unknown;
-            };
-            bank: {
-                [key: string]: unknown;
-            };
-            customer_order_refs: Record<string, never>[];
-            jobs: Record<string, never>[];
-            /** @description Same shape as br08_invoice_lines */
-            lines: Record<string, never>[];
-            sub_total_paise: number;
-            cgst_paise: number;
-            sgst_paise: number;
-            igst_paise: number;
-            total_paise: number;
-            /** @example Rupees One Thousand Sixty Two Only */
-            total_in_words: string;
-        };
-        InvoiceJob: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            invoice_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            dispatch_batch_id: string;
-            /** Format: uuid */
-            job_authorisation_id: string;
-            /** Format: uuid */
-            br04_quote_revision_id: string;
-            is_live: boolean;
-            job_number: string;
-            challan_number: Record<string, never>;
-        };
-        Br08InvoiceLinesRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            invoice_id: string;
-            line_no: number;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            source_quote_line_id: string;
-            line_type: string;
-            description: string;
-            hsn_sac: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            quantity: string;
-            uom: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            unit_price: string;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            taxable_paise: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            cgst_rate: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            sgst_rate: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            igst_rate: string;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            cgst_paise: string;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            sgst_paise: string;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            igst_paise: string;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            line_total_paise: string;
-        };
-        Br08InvoiceSalesLinesRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            invoice_id: string;
-            line_no: number;
-            /** Format: uuid */
-            sales_order_line_id: string;
-            /** Format: uuid */
-            item_id: string;
-            description: string;
-            hsn_sac: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            quantity: string;
-            uom: string;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            unit_price_paise: string;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            taxable_paise: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            cgst_rate: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            sgst_rate: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            igst_rate: string;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            cgst_paise: string;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            sgst_paise: string;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            igst_paise: string;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            line_total_paise: string;
-        };
-        SalesInvoiceSource: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            invoice_id: string;
-            /** Format: uuid */
-            sales_order_id: string;
-            invoice_trigger_snapshot: string;
-            idempotency_key: string;
-            /** Format: date-time */
-            created_at: string;
-            sales_order_number: string;
-        };
-        Br08PaymentAllocationsRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            receipt_id: string;
-            /** Format: uuid */
-            invoice_id: string;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            amount_paise: string;
-            /** @enum {string} */
-            allocation_kind: "ALLOCATION" | "CREDIT_NOTE_REVERSAL";
-            /** Format: uuid */
-            credit_note_id: string | null;
-            /** Format: uuid */
-            allocated_by_id: string;
-            /** Format: date-time */
-            allocated_at: string;
-        };
-        Br08CreditNotesRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            invoice_id: string;
-            /** Format: uuid */
-            customer_id: string;
-            credit_note_number: string;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            credit_note_seq: string;
-            fiscal_year: string;
-            /**
-             * Format: date-time
-             * @description date column, serialised as ISO timestamp
-             */
-            credit_note_date: string;
-            /** @enum {string} */
-            reason_code: "WARRANTY_FAILURE" | "INVOICE_CORRECTION" | "SALES_RETURN";
-            reason: string;
-            /** Format: uuid */
-            failed_job_id: string | null;
-            /**
-             * Format: date-time
-             * @description date column, serialised as ISO timestamp
-             */
-            warranty_start_date: string | null;
-            /**
-             * Format: date-time
-             * @description date column, serialised as ISO timestamp
-             */
-            warranty_end_date: string | null;
-            /** Format: uuid */
-            warranty_return_job_id: string | null;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            sub_total_paise: string;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            cgst_paise: string;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            sgst_paise: string;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            igst_paise: string;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            total_paise: string;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            payments_reversed_paise: string;
-            /** Format: uuid */
-            issued_by_id: string;
-            /** Format: date-time */
-            issued_at: string;
-        };
-        InvoiceDetail: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            customer_id: string;
-            invoice_number: string;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            invoice_seq: string;
-            fiscal_year: string;
-            /**
-             * Format: date-time
-             * @description date column, serialised as ISO timestamp
-             */
-            invoice_date: string;
-            credit_days: number;
-            /**
-             * Format: date-time
-             * @description date column, serialised as ISO timestamp
-             */
-            due_date: string;
-            supplier_legal_name: string;
-            supplier_gstin: string;
-            supplier_state_code: string;
-            supplier_state_name: string;
-            supplier_address: string;
-            customer_name: string;
-            customer_gstin: string | null;
-            customer_state_code: string | null;
-            customer_address: string | null;
-            place_of_supply_state_code: string | null;
-            place_of_supply_state_name: string | null;
-            /** @enum {string|null} */
-            tax_regime: "INTRA_STATE" | "INTER_STATE" | null;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            sub_total_paise: string;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            cgst_paise: string;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            sgst_paise: string;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            igst_paise: string;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            total_paise: string;
-            total_in_words: string;
-            /** @description JSON */
-            bank_snapshot: Record<string, never>;
-            /** @description JSON */
-            customer_order_refs: Record<string, never>;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            amount_paid_paise: string;
-            /** @enum {string} */
-            invoice_status: "ISSUED" | "PARTIALLY_PAID" | "PAID" | "CANCELLED";
-            /** Format: uuid */
-            issued_by_id: string;
-            /** Format: date-time */
-            issued_at: string;
-            /** Format: date-time */
-            cancelled_at: string | null;
-            /** Format: uuid */
-            cancelled_by_credit_note_id: string | null;
-            /** @enum {string} */
-            invoice_type: "REPAIR" | "PRODUCT_SALES";
-            /** @enum {string} */
-            bill_kind: "TAX_INVOICE" | "CASH_BILL";
-            /** @description Integer paise, returned as a decimal string (bigint) */
-            balance_paise: string;
-            jobs: components["schemas"]["InvoiceJob"][];
-            /** @description REPAIR invoices; empty for PRODUCT_SALES */
-            lines: components["schemas"]["Br08InvoiceLinesRow"][];
-            /** @description PRODUCT_SALES invoices (BR-11 Sales Order lines); empty for REPAIR */
-            sales_lines: components["schemas"]["Br08InvoiceSalesLinesRow"][];
-            sales_source: components["schemas"]["SalesInvoiceSource"] | null;
-            allocations: components["schemas"]["Br08PaymentAllocationsRow"][];
-            credit_note: components["schemas"]["Br08CreditNotesRow"] | null;
-        };
-        SalesInvoiceLineDto: {
-            sales_order_line_id: string;
-            /**
-             * @description Quantity to bill on this invoice (<= invoiceable under the configured trigger)
-             * @example 2
-             */
-            quantity: number;
-        };
-        SalesInvoiceRequestDto: {
-            sales_order_id: string;
-            /** @description Omit = every line's remaining invoiceable quantity. Prices/tax are never accepted. */
-            lines?: components["schemas"]["SalesInvoiceLineDto"][];
-            /** @description Payment terms for THIS invoice (days). Defaults to the customer's credit_days. */
-            credit_days?: number;
-            /**
-             * @description Preview: omitted = picked from the customer GSTIN (none -> CASH_BILL). Issue: omitted = TAX_INVOICE (a cash bill is always explicit). CASH_BILL = non-GST bill on the CB/<PREFIX>/<seq>/<YY-YY> series, refused for a customer that has a GSTIN.
-             * @enum {string}
-             */
-            bill_kind?: "TAX_INVOICE" | "CASH_BILL";
-        };
-        SalesInvoicePreview: {
-            /** @description Always null in a preview (no number is consumed) */
-            invoice_number: string | null;
-            preview: boolean;
-            /**
-             * @description TAX_INVOICE (customer has a GSTIN) or CASH_BILL (non-GST: no GSTIN, no place of supply / tax regime, every tax amount 0, total = taxable value). A preview without `bill_kind` picks it from the customer GSTIN.
-             * @enum {string}
-             */
-            bill_kind: "TAX_INVOICE" | "CASH_BILL";
-            /**
-             * @description Server-derived from place of supply vs entity state; null on a CASH_BILL
-             * @enum {string|null}
-             */
-            tax_regime: "INTRA_STATE" | "INTER_STATE" | null;
-            /** Format: date */
-            invoice_date: string;
-            credit_days: number;
-            /** Format: date */
-            due_date: string;
-            supplier: {
-                [key: string]: unknown;
-            };
-            customer: {
-                [key: string]: unknown;
-            };
-            place_of_supply: {
-                [key: string]: unknown;
-            };
-            bank: {
-                [key: string]: unknown;
-            };
-            customer_order_refs: Record<string, never>[];
-            jobs: Record<string, never>[];
-            /** @description Same shape as br08_invoice_lines */
-            lines: Record<string, never>[];
-            sub_total_paise: number;
-            cgst_paise: number;
-            sgst_paise: number;
-            igst_paise: number;
-            total_paise: number;
-            /** @example Rupees One Thousand Sixty Two Only */
-            total_in_words: string;
-            /** @enum {string} */
-            invoice_type: "PRODUCT_SALES";
-            /**
-             * @description Company invoice trigger (CLIENT-UNCONFIRMED config, 11C-07)
-             * @enum {string}
-             */
-            invoice_trigger: "ADVANCE" | "DISPATCH" | "DELIVERY";
-            /** Format: uuid */
-            sales_order_id: string;
-            sales_order_number: string;
-        };
-        Br08InvoicesRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            customer_id: string;
-            invoice_number: string;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            invoice_seq: string;
-            fiscal_year: string;
-            /**
-             * Format: date-time
-             * @description date column, serialised as ISO timestamp
-             */
-            invoice_date: string;
-            credit_days: number;
-            /**
-             * Format: date-time
-             * @description date column, serialised as ISO timestamp
-             */
-            due_date: string;
-            supplier_legal_name: string;
-            supplier_gstin: string;
-            supplier_state_code: string;
-            supplier_state_name: string;
-            supplier_address: string;
-            customer_name: string;
-            customer_gstin: string | null;
-            customer_state_code: string | null;
-            customer_address: string | null;
-            place_of_supply_state_code: string | null;
-            place_of_supply_state_name: string | null;
-            /** @enum {string|null} */
-            tax_regime: "INTRA_STATE" | "INTER_STATE" | null;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            sub_total_paise: string;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            cgst_paise: string;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            sgst_paise: string;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            igst_paise: string;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            total_paise: string;
-            total_in_words: string;
-            /** @description JSON */
-            bank_snapshot: Record<string, never>;
-            /** @description JSON */
-            customer_order_refs: Record<string, never>;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            amount_paid_paise: string;
-            /** @enum {string} */
-            invoice_status: "ISSUED" | "PARTIALLY_PAID" | "PAID" | "CANCELLED";
-            /** Format: uuid */
-            issued_by_id: string;
-            /** Format: date-time */
-            issued_at: string;
-            /** Format: date-time */
-            cancelled_at: string | null;
-            /** Format: uuid */
-            cancelled_by_credit_note_id: string | null;
-            /** @enum {string} */
-            invoice_type: "REPAIR" | "PRODUCT_SALES";
-            /** @enum {string} */
-            bill_kind: "TAX_INVOICE" | "CASH_BILL";
-        };
-        InvoicePrint: {
-            /**
-             * @description Render `document` once per label
-             * @example [
-             *       "ORIGINAL",
-             *       "DUPLICATE",
-             *       "TRIPLICATE"
-             *     ]
-             */
-            copies: string[];
-            /**
-             * @description Heading to print: TAX INVOICE, or CASH BILL for a non-GST bill
-             * @enum {string}
-             */
-            document_title: "TAX INVOICE" | "CASH BILL";
-            /** @description false for a CASH BILL: print no GSTIN / place-of-supply / CGST / SGST / IGST rows or columns (amount only) */
-            show_tax: boolean;
-            document: components["schemas"]["InvoiceDetail"];
-        };
-        CreditNoteDto: {
-            /** @enum {string} */
-            reason_code: "WARRANTY_FAILURE" | "INVOICE_CORRECTION";
-            reason: string;
-            /** @description WARRANTY_FAILURE: the job on this invoice that failed (3 months from its POD date) */
-            failed_job_id?: string;
-            /** @description BR-09 hook: the NEW warranty-return Job (BR-02 repeat link to the failed job) */
-            warranty_return_job_id?: string;
-        };
-        CreditNoteDetail: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            invoice_id: string;
-            /** Format: uuid */
-            customer_id: string;
-            credit_note_number: string;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            credit_note_seq: string;
-            fiscal_year: string;
-            /**
-             * Format: date-time
-             * @description date column, serialised as ISO timestamp
-             */
-            credit_note_date: string;
-            /** @enum {string} */
-            reason_code: "WARRANTY_FAILURE" | "INVOICE_CORRECTION" | "SALES_RETURN";
-            reason: string;
-            /** Format: uuid */
-            failed_job_id: string | null;
-            /**
-             * Format: date-time
-             * @description date column, serialised as ISO timestamp
-             */
-            warranty_start_date: string | null;
-            /**
-             * Format: date-time
-             * @description date column, serialised as ISO timestamp
-             */
-            warranty_end_date: string | null;
-            /** Format: uuid */
-            warranty_return_job_id: string | null;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            sub_total_paise: string;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            cgst_paise: string;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            sgst_paise: string;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            igst_paise: string;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            total_paise: string;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            payments_reversed_paise: string;
-            /** Format: uuid */
-            issued_by_id: string;
-            /** Format: date-time */
-            issued_at: string;
-            invoice_number: string;
-            /** @enum {string} */
-            invoice_type: "REPAIR" | "PRODUCT_SALES";
-            /** @description Customer name as printed on the invoice */
-            customer_name: string;
-            failed_job_number: string | null;
-            warranty_return_job_number: string | null;
-            issued_by_name: string | null;
-            /** @description Negative allocations returning paid amounts to their receipts */
-            payment_reversals: components["schemas"]["Br08PaymentAllocationsRow"][];
-        };
-        PaymentReceiptListRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            customer_id: string;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            amount_paise: string;
-            /**
-             * Format: date-time
-             * @description date column, serialised as ISO timestamp
-             */
-            received_on: string;
-            payment_mode: string;
-            payment_reference: string | null;
-            remarks: string | null;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            allocated_paise: string;
-            /** Format: uuid */
-            recorded_by_id: string;
-            /** Format: date-time */
-            recorded_at: string;
-            customer_name: string;
-            customer_code: string;
-            /** @description employees.full_name of recorded_by_id */
-            recorded_by_name: string | null;
-            /**
-             * Format: int64
-             * @description amount_paise - allocated_paise (not yet allocated to invoices)
-             */
-            unallocated_paise: string;
-            /**
-             * Format: int64
-             * @description sum of BR-11 advances (required_amount_paise) already confirmed against this receipt
-             */
-            advance_backed_paise: string;
-            /**
-             * Format: int64
-             * @description amount_paise - advance_backed_paise: what a further BR-11 advance confirmation can still count (br11_guard_payment_condition rule)
-             */
-            available_for_advance_paise: string;
-        };
-        PaymentReceiptListPage: {
-            /** @description received_on descending, newest recorded first */
-            rows: components["schemas"]["PaymentReceiptListRow"][];
-            total: number;
-            page: number;
-            page_size: number;
-        };
-        AllocationLineDto: {
-            invoice_id: string;
-            /**
-             * @description Integer paise
-             * @example 50000
-             */
-            amount_paise: number;
-        };
-        RecordPaymentDto: {
-            customer_id: string;
-            /**
-             * @description Integer paise received
-             * @example 106200
-             */
-            amount_paise: number;
-            /** @example 2026-11-05 */
-            received_on: string;
-            /** @example NEFT */
-            payment_mode: string;
-            /** @example UTR123456 */
-            payment_reference?: string;
-            remarks?: string;
-            /** @description Allocate now (optional; can allocate later) */
-            allocations?: components["schemas"]["AllocationLineDto"][];
-        };
-        ReceiptAllocation: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            receipt_id: string;
-            /** Format: uuid */
-            invoice_id: string;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            amount_paise: string;
-            /** @enum {string} */
-            allocation_kind: "ALLOCATION" | "CREDIT_NOTE_REVERSAL";
-            /** Format: uuid */
-            credit_note_id: string | null;
-            /** Format: uuid */
-            allocated_by_id: string;
-            /** Format: date-time */
-            allocated_at: string;
-            invoice_number: string;
-            invoice_status: string;
-            /** @description Integer paise, returned as a decimal string (bigint) */
-            total_paise: string;
-            /** @description Integer paise, returned as a decimal string (bigint) */
-            amount_paid_paise: string;
-            /** @enum {string} */
-            invoice_type: "REPAIR" | "PRODUCT_SALES";
-            allocated_by_name: string | null;
-        };
-        ReceiptDetail: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            customer_id: string;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            amount_paise: string;
-            /**
-             * Format: date-time
-             * @description date column, serialised as ISO timestamp
-             */
-            received_on: string;
-            payment_mode: string;
-            payment_reference: string | null;
-            remarks: string | null;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            allocated_paise: string;
-            /** Format: uuid */
-            recorded_by_id: string;
-            /** Format: date-time */
-            recorded_at: string;
-            customer_name: string;
-            customer_code: string;
-            recorded_by_name: string | null;
-            /** @description Integer paise, returned as a decimal string (bigint) */
-            unallocated_paise: string;
-            allocations: components["schemas"]["ReceiptAllocation"][];
-        };
-        AllocatePaymentDto: {
-            invoice_id: string;
-            /**
-             * @description Integer paise
-             * @example 50000
-             */
-            amount_paise: number;
-        };
-        WaiverDto: {
-            reason: string;
-        };
-        Br08JobWaiversRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            job_id: string;
-            reason: string;
-            /** Format: uuid */
-            waived_by_id: string;
-            /** Format: date-time */
-            waived_at: string;
-        };
-        WaiverResult: {
-            waiver: components["schemas"]["Br08JobWaiversRow"];
-            job: components["schemas"]["ServiceJobsRow"];
-        };
-        Br08VJobBillingRow: {
-            /** Format: uuid */
-            company_id: string | null;
-            /** Format: uuid */
-            job_id: string | null;
-            job_number: string | null;
-            job_status: string | null;
-            /** Format: date-time */
-            closed_at: string | null;
-            /** Format: uuid */
-            dispatch_batch_id: string | null;
-            batch_status: string | null;
-            challan_number: string | null;
-            /**
-             * Format: date-time
-             * @description date column, serialised as ISO timestamp
-             */
-            dispatch_date: string | null;
-            /**
-             * Format: date-time
-             * @description date column, serialised as ISO timestamp
-             */
-            delivered_on: string | null;
-            /** Format: uuid */
-            invoice_id: string | null;
-            invoice_number: string | null;
-            invoice_status: string | null;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            total_paise: string | null;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            amount_paid_paise: string | null;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            balance_paise: string | null;
-            /**
-             * Format: date-time
-             * @description date column, serialised as ISO timestamp
-             */
-            due_date: string | null;
-            /** Format: uuid */
-            waiver_id: string | null;
-        };
-        ReadyJobRow: {
-            /** Format: uuid */
-            job_id: string;
-            job_number: string;
-            job_status: string;
-            /** @enum {string} */
-            priority: "NORMAL" | "URGENT" | "CRITICAL";
-            /** Format: uuid */
-            customer_id: string;
-            customer_name: string;
-            customer_code: string;
-            /** @description Customer billing address (prefills the batch destination) */
-            billing_address: string | null;
-            jin_number: string;
-            assembly_name: string;
-            serial_number: string | null;
-            observed_make: string | null;
-            observed_model: string | null;
-            /**
-             * Format: date-time
-             * @description BR-07 dispatch release time
-             */
-            released_at: string;
-            release_note: string | null;
-            released_by_name: string | null;
-            /** @description A Sales no-charge waiver exists (the job is already CLOSED) */
-            waived: boolean;
-        };
-        ReadyJobsPage: {
-            /** @description Customer name, then release time (oldest first) */
-            rows: components["schemas"]["ReadyJobRow"][];
-            total: number;
-            page: number;
-            page_size: number;
-        };
-        BatchJobBrief: {
-            /** Format: uuid */
-            job_id: string;
-            job_number: string;
-            /**
-             * Format: uuid
-             * @description Live invoice holding the job
-             */
-            invoice_id: string | null;
-            invoice_number: string | null;
-            waived: boolean;
-        };
-        BatchListRow: {
-            /** Format: uuid */
-            id: string;
-            /** @enum {string} */
-            batch_status: "DRAFT" | "DISPATCHED";
-            /** @enum {string} */
-            stage: "DRAFT" | "DISPATCHED" | "DELIVERED";
-            /** Format: uuid */
-            customer_id: string;
-            customer_name: string;
-            customer_code: string;
-            carrier_name: string;
-            carrier_reference: string | null;
-            destination_address: string;
-            /** Format: date-time */
-            created_at: string;
-            created_by_name: string | null;
-            /** Format: date */
-            dispatch_date: string | null;
-            /** Format: date-time */
-            dispatched_at: string | null;
-            dispatched_by_name: string | null;
-            /** Format: uuid */
-            challan_id: string | null;
-            challan_number: string | null;
-            /** Format: date */
-            delivered_on: string | null;
-            received_by_name: string | null;
-            jobs_count: number;
-            /** @description Jobs on a live invoice */
-            invoiced_jobs: number;
-            /** @description Jobs closed by a no-charge waiver */
-            waived_jobs: number;
-            jobs: components["schemas"]["BatchJobBrief"][];
-        };
-        BatchListPage: {
-            /** @description Newest created first */
-            rows: components["schemas"]["BatchListRow"][];
-            total: number;
-            page: number;
-            page_size: number;
-            /** @description Batches per stage over company + search (+ customer / job) only; zeros included */
-            counts_by_stage: {
-                [key: string]: number;
-            };
-        };
-        RepairInvoiceQueueRow: {
-            /** Format: uuid */
-            batch_id: string;
-            /** @enum {string} */
-            stage: "DISPATCHED" | "DELIVERED";
-            challan_number: string;
-            /** Format: date */
-            dispatch_date: string;
-            /** Format: date */
-            delivered_on: string | null;
-            /** Format: uuid */
-            customer_id: string;
-            customer_name: string;
-            customer_code: string;
-            /** @description Customer has a GSTIN (false = a non-GST cash bill) */
-            customer_has_gstin: boolean;
-            /**
-             * @description What the preview will pick from the customer GSTIN
-             * @enum {string}
-             */
-            suggested_bill_kind: "TAX_INVOICE" | "CASH_BILL";
-            customer_credit_days: number;
-            jobs_count: number;
-            /** @description Jobs with no live invoice and no waiver */
-            jobs_to_invoice: number;
-            jobs: components["schemas"]["BatchJobBrief"][];
-        };
-        RepairInvoiceQueuePage: {
-            /** @description Oldest dispatch first */
-            rows: components["schemas"]["RepairInvoiceQueueRow"][];
-            total: number;
-            page: number;
-            page_size: number;
-        };
-        InvoiceRegisterRow: {
-            /** Format: uuid */
-            id: string;
-            invoice_number: string;
-            /** @enum {string} */
-            invoice_type: "REPAIR" | "PRODUCT_SALES";
-            /** @enum {string} */
-            bill_kind: "TAX_INVOICE" | "CASH_BILL";
-            /** @enum {string} */
-            invoice_status: "ISSUED" | "PARTIALLY_PAID" | "PAID" | "CANCELLED";
-            /** Format: date */
-            invoice_date: string;
-            /** Format: date */
-            due_date: string;
-            credit_days: number;
-            /** Format: date-time */
-            issued_at: string;
-            /** Format: uuid */
-            customer_id: string;
-            /** @description Customer name as printed on the invoice */
-            customer_name: string;
-            customer_code: string;
-            /** @description Integer paise as a decimal string (bigint) */
-            total_paise: string;
-            /** @description Integer paise as a decimal string (bigint) */
-            amount_paid_paise: string;
-            /** @description Integer paise as a decimal string (bigint); 0 on a cancelled invoice */
-            balance_paise: string;
-            /** @description Balance due and the due date (company calendar) has passed */
-            overdue: boolean;
-            /** @description Repair jobs on the invoice (empty for product invoices) */
-            job_numbers: string[];
-            challan_numbers: string[];
-            /** @description PRODUCT_SALES: the BR-11 sales order */
-            sales_order_number: string | null;
-            /**
-             * Format: uuid
-             * @description The credit note that cancelled the invoice
-             */
-            credit_note_id: string | null;
-            credit_note_number: string | null;
-        };
-        InvoiceRegisterPage: {
-            /** @description Newest issued first */
-            rows: components["schemas"]["InvoiceRegisterRow"][];
-            total: number;
-            page: number;
-            page_size: number;
-            /** @description Invoices per status over company + search + type / bill kind / customer (not status / open); zeros included */
-            counts_by_status: {
-                [key: string]: number;
-            };
-        };
-        WorkingCalendarDayRulesRow: {
-            /** Format: uuid */
-            calendar_id: string;
-            iso_dow: number;
-            /** Format: time */
-            start_local: string;
-            /** Format: time */
-            end_local: string;
-            /** Format: time */
-            break_start_local: string | null;
-            /** Format: time */
-            break_end_local: string | null;
-        };
-        CalendarHolidaysRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            calendar_id: string;
-            /**
-             * Format: date-time
-             * @description date column, serialised as ISO timestamp
-             */
-            holiday_date: string;
-            description: string | null;
-            /** Format: uuid */
-            created_by_id: string | null;
-            /** Format: date-time */
-            created_at: string;
-        };
-        CalendarResponse: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            timezone: string;
-            working_dow: number[];
-            /** Format: time */
-            start_local: string;
-            /** Format: time */
-            end_local: string;
-            is_active: boolean;
-            calendar_name: string | null;
-            /** Format: date-time */
-            created_at: string;
-            /** @description Authoritative per-weekday hours (ISO 1=Mon..7=Sun) */
-            day_rules: components["schemas"]["WorkingCalendarDayRulesRow"][];
-            /** @description All configured holidays, by date */
-            holidays: components["schemas"]["CalendarHolidaysRow"][];
-        };
-        WorkingTimeResponse: {
-            /** Format: date-time */
-            from: string;
-            minutes: number | null;
-            days: number | null;
-            /**
-             * Format: date-time
-             * @description Null if the company has no active calendar
-             */
-            due_at: string | null;
-        };
-        AddHolidayDto: {
-            /**
-             * @description Local calendar date (YYYY-MM-DD)
-             * @example 2026-12-25
-             */
-            holiday_date: string;
-            /** @example Christmas */
-            description: string;
-        };
-        CompanyPolicyConfigRow: {
-            /** Format: uuid */
-            company_id: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            max_discount_percent: string | null;
-            customer_return_window_days: number | null;
-            supplier_return_window_min_days: number | null;
-            supplier_return_window_max_days: number | null;
-            /** @enum {string|null} */
-            return_freight_payer: "CUSTOMER" | "COMPANY" | null;
-            quote_followup_days: number | null;
-            rma_turnaround_target_working_days: number | null;
-            /** @enum {string|null} */
-            customer_return_authority_role: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN" | null;
-            /** @enum {string|null} */
-            supplier_refund_authority_role: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN" | null;
-            /** @enum {string|null} */
-            kpi_signoff_authority_role: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN" | null;
-            note: string | null;
-            /** Format: uuid */
-            updated_by_id: string | null;
-            /** Format: date-time */
-            updated_at: string;
-            /** @enum {string|null} */
-            supplier_return_authority_role: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN" | null;
-            /** @enum {string|null} */
-            cross_company_custody_authority_role: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN" | null;
-            canonical_supplier_master_live: boolean | null;
-            /** @enum {string|null} */
-            supplier_writeoff_authority_role: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN" | null;
-            /** @enum {string|null} */
-            customer_approval_authority_role: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN" | null;
-            notifications_enabled: boolean;
-            po_followup_days: number;
-            grn_followup_days: number;
-            payment_reminder_days: number;
-            notification_email_from: string | null;
-            notification_email_from_name: string | null;
-            notification_whatsapp_sender: string | null;
-            notification_sms_sender_id: string | null;
-        };
-        CompanyConfigResponse: {
-            policy: components["schemas"]["CompanyPolicyConfigRow"] | null;
-            /**
-             * @description The BR-04 discount threshold in force (config, else 10)
-             * @example 5
-             */
-            effective_max_discount_percent: string;
-            /** @description Fields a server rule reads */
-            enforced: string[];
-            /** @description Fields recorded for reference only: no workflow consumes them yet */
-            stored_only: string[];
-        };
-        CompanyPolicyDto: {
-            /**
-             * @description ENFORCED (BR-04): a quote revision more than this % below the original authorised price needs a named approver + reason. null = 10% (pre-026 default).
-             * @example 5
-             */
-            max_discount_percent?: number | null;
-            /**
-             * @description Stored only (no return workflow yet)
-             * @example 15
-             */
-            customer_return_window_days?: number | null;
-            /**
-             * @description Stored only (BR-13 does not enforce a universal supplier window, 13A-04)
-             * @example 15
-             */
-            supplier_return_window_min_days?: number | null;
-            /**
-             * @description Stored only (BR-13 does not enforce a universal supplier window, 13A-04)
-             * @example 20
-             */
-            supplier_return_window_max_days?: number | null;
-            /**
-             * @description Stored only
-             * @enum {string|null}
-             */
-            return_freight_payer?: "CUSTOMER" | "COMPANY" | null;
-            /**
-             * @description Stored only (no follow-up reminders yet)
-             * @example 5
-             */
-            quote_followup_days?: number | null;
-            /** @description Stored only. RMA turnaround target in working days; unset until the client fixes one. */
-            rma_turnaround_target_working_days?: number | null;
-            /**
-             * @description Stored only: customer return (RMA) authoriser
-             * @enum {string|null}
-             */
-            customer_return_authority_role?: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN" | null;
-            /**
-             * @description BR-13 (032): AP officer -- registers supplier invoices and posts vendor credits / supplier refunds (BR-08 supplier-AP adapter). Unset = BLOCKED
-             * @enum {string|null}
-             */
-            supplier_refund_authority_role?: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN" | null;
-            /**
-             * @description Stored only: management KPI sign-off (no KPI validation workflow)
-             * @enum {string|null}
-             */
-            kpi_signoff_authority_role?: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN" | null;
-            /**
-             * @description BR-13 (032): supplier return authoriser (never the registrant). Unset = authorisation BLOCKED
-             * @enum {string|null}
-             */
-            supplier_return_authority_role?: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN" | null;
-            /** @description BR-13 (032): CLIENT-UNCONFIRMED -- the canonical Supplier Master is live. Not true = formal supplier claim and AP requests BLOCKED (drafts on the PO supplier snapshot only) */
-            canonical_supplier_master_live?: boolean | null;
-            /**
-             * @description BR-13 (032): CLIENT-UNCONFIRMED -- supplier write-off / partial-settlement approver. Unset = PARTIAL_SETTLEMENT BLOCKED
-             * @enum {string|null}
-             */
-            supplier_writeoff_authority_role?: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN" | null;
-            /**
-             * @description BR-12 (029): approver of a cross-company return custody exception. CLIENT-UNCONFIRMED: unset = cross-company receipts BLOCKED
-             * @enum {string|null}
-             */
-            cross_company_custody_authority_role?: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN" | null;
-            /**
-             * @description Master data (036): approves new customers (Sales creates them). CLIENT-UNCONFIRMED (BR-01 D02): unset = customer approval BLOCKED
-             * @enum {string|null}
-             */
-            customer_approval_authority_role?: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN" | null;
-            note?: string;
-        };
-        RegisterCaseDto: {
-            customer_id: string;
-            /** @enum {string} */
-            complaint_type: "WARRANTY_ENQUIRY" | "REPEAT_FAILURE" | "SERVICE_COMPLAINT" | "DELIVERY_ISSUE";
-            /** @enum {string} */
-            channel: "EMAIL" | "WHATSAPP" | "PHONE" | "CUSTOMER_PORTAL" | "WALK_IN" | "OTHER";
-            contact_name: string;
-            /** @description Phone / email of the complainant */
-            contact_detail: string;
-            fault_description: string;
-            /** @enum {string} */
-            priority?: "NORMAL" | "URGENT" | "CRITICAL";
-            /** @description Original Job ID if known; otherwise leave empty and Purchase matches it later */
-            original_job_id?: string;
-            /** @description Customer's own reference (DC no., old job no.) when the original job is unknown */
-            customer_reference?: string;
-        };
-        CaseRepeatJob: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            case_id: string;
-            /** Format: uuid */
-            repeat_job_id: string;
-            /** Format: uuid */
-            linked_by_id: string;
-            /** Format: date-time */
-            linked_at: string;
-            job_number: string;
-            job_status: string;
-            /** @example R01 */
-            repeat_ref: string;
-            repeat_number: number;
-            /** Format: uuid */
-            previous_job_id: string | null;
-        };
-        Br09TechnicalAssessmentsRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            case_id: string;
-            /** Format: uuid */
-            repeat_job_id: string;
-            /** @enum {string} */
-            outcome: "REPEAT_FAULT" | "DIFFERENT_FAULT" | "USER_DAMAGE" | "NFF" | "NOT_REPAIRABLE" | "EXTERNAL_EVALUATION";
-            findings: string;
-            root_cause_category: string | null;
-            root_cause: string | null;
-            /** Format: uuid */
-            assessed_by_id: string;
-            /** Format: date-time */
-            assessed_at: string;
-        };
-        Br09ClaimDecisionsRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            case_id: string;
-            /** @enum {string} */
-            resolution: "WARRANTY_REPAIR" | "PAID_REPAIR" | "GOODWILL" | "REPLACEMENT" | "REFUND_REVIEW" | "REJECTED" | "INFORMATION_ONLY";
-            decision_reason: string;
-            /** Format: uuid */
-            decided_by_id: string;
-            decided_role_code: string;
-            warranty_status_at_decision: string;
-            is_current: boolean;
-            /** Format: date-time */
-            decided_at: string;
-        };
-        Br09GoodwillApprovalsRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            decision_id: string;
-            /** @enum {string} */
-            outcome: "APPROVED" | "REJECTED";
-            note: string;
-            /** Format: uuid */
-            approved_by_id: string;
-            approver_role_code: string;
-            /** Format: date-time */
-            approved_at: string;
-        };
-        Br09CreditNoteRequestsRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            case_id: string;
-            /** Format: uuid */
-            decision_id: string;
-            /** Format: uuid */
-            invoice_id: string;
-            /** Format: uuid */
-            failed_job_id: string;
-            /** @enum {string} */
-            request_status: "REQUESTED" | "FULFILLED" | "DECLINED";
-            /** Format: uuid */
-            requested_by_id: string;
-            /** Format: date-time */
-            requested_at: string;
-            /** Format: uuid */
-            br08_credit_note_id: string | null;
-            /** Format: uuid */
-            resolved_by_id: string | null;
-            /** Format: date-time */
-            resolved_at: string | null;
-            decline_reason: string | null;
-        };
-        Br09CustomerCommunicationsRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            case_id: string;
-            /** @enum {string} */
-            comm_type: "ACKNOWLEDGEMENT" | "STATUS_UPDATE" | "DECISION" | "RESOLUTION";
-            /** @enum {string} */
-            channel: "EMAIL" | "WHATSAPP" | "PHONE" | "CUSTOMER_PORTAL" | "WALK_IN" | "OTHER";
-            summary: string;
-            /** Format: uuid */
-            sent_by_id: string;
-            /** Format: date-time */
-            sent_at: string;
-        };
-        Br09CaseSlaRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            case_id: string;
-            /** @enum {string} */
-            event_code: "ACKNOWLEDGEMENT" | "INITIAL_ASSESSMENT" | "RESOLUTION";
-            /** Format: date-time */
-            started_at: string;
-            /** Format: date-time */
-            due_at: string | null;
-            /** Format: date-time */
-            completed_at: string | null;
-            /** @enum {string} */
-            state: "OPEN" | "MET" | "BREACHED" | "NO_TARGET";
-        };
-        Br09CaseFeedbackRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            case_id: string;
-            rating: number | null;
-            comment: string | null;
-            /** Format: uuid */
-            recorded_by_id: string;
-            /** Format: date-time */
-            recorded_at: string;
-        };
-        Br09CaseEvidenceRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            case_id: string;
-            /** Format: uuid */
-            claim_decision_id: string | null;
-            /** @enum {string} */
-            evidence_type: "CUSTOMER_PHOTO" | "CUSTOMER_VIDEO" | "CUSTOMER_EMAIL" | "ORIGINAL_INVOICE" | "DELIVERY_POD" | "TEST_RECORD";
-            file_uri: string;
-            file_name: string;
-            description: string | null;
-            /** @enum {string} */
-            submitted_by_kind: "CUSTOMER" | "STAFF";
-            /** Format: date-time */
-            received_at: string;
-            /** Format: uuid */
-            recorded_by_id: string;
-            /** Format: date-time */
-            recorded_at: string;
-        };
-        Br09RefundReplacementReviewsRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            decision_id: string;
-            /** @enum {string} */
-            outcome: "APPROVED" | "REJECTED";
-            note: string;
-            /** Format: uuid */
-            reviewed_by_id: string;
-            reviewer_role_code: string;
-            /** Format: date-time */
-            reviewed_at: string;
-        };
-        CaseDetail: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            case_number: string;
-            /** Format: uuid */
-            customer_id: string;
-            /** @enum {string} */
-            complaint_type: "WARRANTY_ENQUIRY" | "REPEAT_FAILURE" | "SERVICE_COMPLAINT" | "DELIVERY_ISSUE";
-            /** @enum {string} */
-            channel: "EMAIL" | "WHATSAPP" | "PHONE" | "CUSTOMER_PORTAL" | "WALK_IN" | "OTHER";
-            contact_name: string;
-            contact_detail: string;
-            fault_description: string;
-            /** @enum {string} */
-            priority: "NORMAL" | "URGENT" | "CRITICAL";
-            customer_reference: string | null;
-            /** Format: uuid */
-            original_job_id: string | null;
-            /** Format: uuid */
-            original_invoice_id: string | null;
-            /**
-             * Format: date-time
-             * @description date column, serialised as ISO timestamp
-             */
-            original_pod_date: string | null;
-            /**
-             * Format: date-time
-             * @description date column, serialised as ISO timestamp
-             */
-            warranty_end_date: string | null;
-            /** @enum {string} */
-            warranty_status: "IN_WARRANTY" | "OUT_OF_WARRANTY" | "UNKNOWN";
-            /** Format: uuid */
-            matched_by_id: string | null;
-            /** Format: date-time */
-            matched_at: string | null;
-            /** @enum {string} */
-            case_status: "REGISTERED" | "UNDER_REVIEW" | "DECIDED" | "CLOSED" | "ON_HOLD" | "CANCELLED";
-            /** Format: uuid */
-            assigned_to_id: string | null;
-            /** Format: date-time */
-            review_started_at: string | null;
-            /** Format: uuid */
-            registered_by_id: string;
-            /** Format: date-time */
-            registered_at: string;
-            /** Format: uuid */
-            closed_by_id: string | null;
-            /** Format: date-time */
-            closed_at: string | null;
-            closure_disposition: string | null;
-            closure_reason: string | null;
-            /** @enum {string|null} */
-            hold_from_status: "REGISTERED" | "UNDER_REVIEW" | null;
-            hold_reason: string | null;
-            /** Format: uuid */
-            held_by_id: string | null;
-            /** Format: date-time */
-            held_at: string | null;
-            /** Format: uuid */
-            last_resumed_by_id: string | null;
-            /** Format: date-time */
-            last_resumed_at: string | null;
-            /** Format: uuid */
-            cancelled_by_id: string | null;
-            /** Format: date-time */
-            cancelled_at: string | null;
-            cancel_reason: string | null;
-            customer_name: string | null;
-            customer_code: string | null;
-            /** @description id, job_number, status, closed_at, assembly_name, serial_number, challan_number, dispatch_date */
-            original_job: {
-                [key: string]: unknown;
-            } | null;
-            /** @description Employee id -> full name for every actor id on the case (own company only) */
-            employee_names: {
-                [key: string]: string;
-            };
-            /** @description id, invoice_number, invoice_status, total_paise */
-            original_invoice: {
-                [key: string]: unknown;
-            } | null;
-            /** @description Why the case cannot be closed yet (null = closable or closed) */
-            closure_blocker: string | null;
-            repeat_jobs: components["schemas"]["CaseRepeatJob"][];
-            technical_assessments: components["schemas"]["Br09TechnicalAssessmentsRow"][];
-            decisions: components["schemas"]["Br09ClaimDecisionsRow"][];
-            goodwill_approvals: components["schemas"]["Br09GoodwillApprovalsRow"][];
-            credit_note_requests: components["schemas"]["Br09CreditNoteRequestsRow"][];
-            communications: components["schemas"]["Br09CustomerCommunicationsRow"][];
-            sla: components["schemas"]["Br09CaseSlaRow"][];
-            feedback: components["schemas"]["Br09CaseFeedbackRow"] | null;
-            evidence: components["schemas"]["Br09CaseEvidenceRow"][];
-            refund_replacement_reviews: components["schemas"]["Br09RefundReplacementReviewsRow"][];
-        };
-        Br09SupportCasesRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            case_number: string;
-            /** Format: uuid */
-            customer_id: string;
-            /** @enum {string} */
-            complaint_type: "WARRANTY_ENQUIRY" | "REPEAT_FAILURE" | "SERVICE_COMPLAINT" | "DELIVERY_ISSUE";
-            /** @enum {string} */
-            channel: "EMAIL" | "WHATSAPP" | "PHONE" | "CUSTOMER_PORTAL" | "WALK_IN" | "OTHER";
-            contact_name: string;
-            contact_detail: string;
-            fault_description: string;
-            /** @enum {string} */
-            priority: "NORMAL" | "URGENT" | "CRITICAL";
-            customer_reference: string | null;
-            /** Format: uuid */
-            original_job_id: string | null;
-            /** Format: uuid */
-            original_invoice_id: string | null;
-            /**
-             * Format: date-time
-             * @description date column, serialised as ISO timestamp
-             */
-            original_pod_date: string | null;
-            /**
-             * Format: date-time
-             * @description date column, serialised as ISO timestamp
-             */
-            warranty_end_date: string | null;
-            /** @enum {string} */
-            warranty_status: "IN_WARRANTY" | "OUT_OF_WARRANTY" | "UNKNOWN";
-            /** Format: uuid */
-            matched_by_id: string | null;
-            /** Format: date-time */
-            matched_at: string | null;
-            /** @enum {string} */
-            case_status: "REGISTERED" | "UNDER_REVIEW" | "DECIDED" | "CLOSED" | "ON_HOLD" | "CANCELLED";
-            /** Format: uuid */
-            assigned_to_id: string | null;
-            /** Format: date-time */
-            review_started_at: string | null;
-            /** Format: uuid */
-            registered_by_id: string;
-            /** Format: date-time */
-            registered_at: string;
-            /** Format: uuid */
-            closed_by_id: string | null;
-            /** Format: date-time */
-            closed_at: string | null;
-            closure_disposition: string | null;
-            closure_reason: string | null;
-            /** @enum {string|null} */
-            hold_from_status: "REGISTERED" | "UNDER_REVIEW" | null;
-            hold_reason: string | null;
-            /** Format: uuid */
-            held_by_id: string | null;
-            /** Format: date-time */
-            held_at: string | null;
-            /** Format: uuid */
-            last_resumed_by_id: string | null;
-            /** Format: date-time */
-            last_resumed_at: string | null;
-            /** Format: uuid */
-            cancelled_by_id: string | null;
-            /** Format: date-time */
-            cancelled_at: string | null;
-            cancel_reason: string | null;
-        };
-        MatchOriginalJobDto: {
-            original_job_id: string;
-        };
-        StartReviewDto: {
-            /** @description Purchase employee to own the case (defaults to the caller) */
-            assigned_to_id?: string;
-        };
-        CommunicationDto: {
-            /** @enum {string} */
-            kind: "ACKNOWLEDGEMENT" | "RETURN_INSTRUCTIONS" | "REJECTION" | "OUTCOME" | "REFUND_STATUS" | "REPLACEMENT_TRACKING" | "CLOSURE" | "OTHER";
-            /** @enum {string} */
-            channel: "EMAIL" | "WHATSAPP" | "PHONE" | "WEB" | "OTHER";
-            recipient: string;
-            summary: string;
-            evidence_uri?: string;
-        };
-        LinkRepeatJobToCaseDto: {
-            /** @description A job already linked via POST /jobs/:id/repeat-link (BR-02) */
-            repeat_job_id: string;
-        };
-        TechnicalAssessmentDto: {
-            repeat_job_id: string;
-            /** @enum {string} */
-            outcome: "REPEAT_FAULT" | "DIFFERENT_FAULT" | "USER_DAMAGE" | "NFF" | "NOT_REPAIRABLE" | "EXTERNAL_EVALUATION";
-            findings: string;
-            /** @description Free category for RCA analytics (categories not yet fixed by client) */
-            root_cause_category?: string;
-            root_cause?: string;
-        };
-        ClaimDecisionDto: {
-            /** @enum {string} */
-            resolution: "WARRANTY_REPAIR" | "PAID_REPAIR" | "GOODWILL" | "REPLACEMENT" | "REFUND_REVIEW" | "REJECTED" | "INFORMATION_ONLY";
-            decision_reason: string;
-        };
-        GoodwillApprovalDto: {
-            /** @enum {string} */
-            outcome: "APPROVED" | "REJECTED";
-            note: string;
-        };
-        RefundReplacementReviewDto: {
-            /** @enum {string} */
-            outcome: "APPROVED" | "REJECTED";
-            note: string;
-        };
-        CaseEvidenceDto: {
-            /** @enum {string} */
-            evidence_type: "CUSTOMER_PHOTO" | "CUSTOMER_VIDEO" | "CUSTOMER_EMAIL" | "ORIGINAL_INVOICE" | "DELIVERY_POD" | "TEST_RECORD";
-            /** @example s3://evidence/case-123/photo1.jpg */
-            file_uri: string;
-            /** @example photo1.jpg */
-            file_name: string;
-            description?: string;
-            /** @enum {string} */
-            submitted_by_kind: "CUSTOMER" | "STAFF";
-            /** @description When the evidence was received (default now; never in the future) */
-            received_at?: string;
-            /** @description Optional: the claim decision this evidence supports (same case) */
-            claim_decision_id?: string;
-        };
-        CaseReasonDto: {
-            reason: string;
-        };
-        CloseCaseDto: {
-            closure_reason: string;
-        };
-        FeedbackDto: {
-            rating?: number;
-            comment?: string;
-        };
-        CreditNoteFulfilled: {
-            request: components["schemas"]["Br09CreditNoteRequestsRow"];
-            credit_note: components["schemas"]["Br08CreditNotesRow"];
-        };
-        DeclineCreditNoteDto: {
-            reason: string;
-        };
-        Br09VRepeatFailuresRow: {
-            /** Format: uuid */
-            company_id: string | null;
-            /** Format: uuid */
-            original_job_id: string | null;
-            original_job_number: string | null;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            repeat_count: string | null;
-            latest_repeat_number: number | null;
-            repeat_job_numbers: string[] | null;
-            assessment_outcomes: string[] | null;
-        };
-        Br09VRootCauseRow: {
-            /** Format: uuid */
-            company_id: string | null;
-            outcome: string | null;
-            root_cause_category: string | null;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            assessments: string | null;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            cases: string | null;
-        };
-        Br09VGoodwillRow: {
-            /** Format: uuid */
-            company_id: string | null;
-            /** Format: uuid */
-            case_id: string | null;
-            case_number: string | null;
-            /** Format: uuid */
-            decision_id: string | null;
-            /** Format: date-time */
-            decided_at: string | null;
-            is_current: boolean | null;
-            warranty_status: string | null;
-            goodwill_outcome: string | null;
-            /** Format: uuid */
-            approved_by_id: string | null;
-            /** Format: date-time */
-            approved_at: string | null;
-        };
-        Br09VFeedbackRow: {
-            /** Format: uuid */
-            company_id: string | null;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            responses: string | null;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            rated: string | null;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            average_rating: string | null;
-        };
-        SupportAnalytics: {
-            cases_by_status: Record<string, never>[];
-            repeat_failures: components["schemas"]["Br09VRepeatFailuresRow"][];
-            root_cause: components["schemas"]["Br09VRootCauseRow"][];
-            goodwill: components["schemas"]["Br09VGoodwillRow"][];
-            feedback: components["schemas"]["Br09VFeedbackRow"] | null;
-            sla: Record<string, never>[];
-        };
-        SupportAuthorityStatus: {
-            /** @enum {string} */
-            decision_kind: "CLAIM_DECISION" | "GOODWILL_APPROVAL" | "REFUND_REPLACEMENT_REVIEW" | "REPLACEMENT_APPROVAL";
-            approver_role_code: string | null;
-            /** @example CLIENT-UNCONFIRMED (decisions blocked) */
-            status: string;
-            note: string | null;
-            /** Format: date-time */
-            updated_at: string | null;
-        };
-        Br09SlaTargetsRow: {
-            /** Format: uuid */
-            company_id: string;
-            /** @enum {string} */
-            priority: "NORMAL" | "URGENT" | "CRITICAL";
-            /** @enum {string} */
-            event_code: "ACKNOWLEDGEMENT" | "INITIAL_ASSESSMENT" | "RESOLUTION";
-            target_amount: number;
-            /** @enum {string} */
-            target_unit: "WORKING_HOUR" | "WORKING_DAY";
-            /** Format: uuid */
-            updated_by_id: string | null;
-            /** Format: date-time */
-            updated_at: string;
-        };
-        Br09Config: {
-            authorities: components["schemas"]["SupportAuthorityStatus"][];
-            sla_targets: components["schemas"]["Br09SlaTargetsRow"][];
-        };
-        AuthorityConfigDto: {
-            /** @enum {string} */
-            decision_kind: "CLAIM_DECISION" | "GOODWILL_APPROVAL" | "REFUND_REPLACEMENT_REVIEW" | "REPLACEMENT_APPROVAL";
-            /**
-             * @description null = unassign (decisions blocked again)
-             * @enum {string|null}
-             */
-            approver_role_code?: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN" | null;
-            note?: string;
-        };
-        SlaTargetDto: {
-            /** @enum {string} */
-            priority: "NORMAL" | "URGENT" | "CRITICAL";
-            /** @enum {string} */
-            event_code: "ACKNOWLEDGEMENT" | "INITIAL_ASSESSMENT" | "RESOLUTION";
-            target_amount: number;
-            /** @enum {string} */
-            target_unit: "WORKING_HOUR" | "WORKING_DAY";
-        };
-        SupportCaseListRow: {
-            /** Format: uuid */
-            id: string;
-            case_number: string;
-            /** @enum {string} */
-            case_status: "REGISTERED" | "UNDER_REVIEW" | "DECIDED" | "CLOSED" | "ON_HOLD" | "CANCELLED";
-            complaint_type: string;
-            channel: string;
-            /** @enum {string} */
-            priority: "NORMAL" | "URGENT" | "CRITICAL";
-            /** Format: uuid */
-            customer_id: string;
-            customer_name: string;
-            customer_code: string;
-            contact_name: string;
-            fault_description: string;
-            customer_reference: string | null;
-            /** Format: uuid */
-            original_job_id: string | null;
-            original_job_number: string | null;
-            /** @enum {string} */
-            warranty_status: "IN_WARRANTY" | "OUT_OF_WARRANTY" | "UNKNOWN";
-            /** Format: date */
-            warranty_end_date: string | null;
-            /** Format: date-time */
-            registered_at: string;
-            registered_by_name: string | null;
-            assigned_to_name: string | null;
-            repeat_jobs: number;
-            /** @description Resolution of the current claim decision */
-            current_resolution: string | null;
-            /** @description Credit-note requests still REQUESTED (waiting for Finance) */
-            open_credit_note_requests: number;
-            /** @description Why the case cannot close yet (null when closed / cancelled) */
-            closure_blocker: string | null;
-        };
-        SupportCaseListPage: {
-            /** @description Open cases first (by priority), then newest registered */
-            rows: components["schemas"]["SupportCaseListRow"][];
-            total: number;
-            page: number;
-            page_size: number;
-            /** @description Cases per status over company + search only; zeros included */
-            counts_by_status: {
-                [key: string]: number;
-            };
-        };
-        CustomerJobRow: {
-            /** Format: uuid */
-            job_id: string;
-            job_number: string;
-            job_status: string;
-            assembly_name: string;
-            serial_number: string | null;
-            challan_number: string;
-            /** Format: date */
-            dispatch_date: string;
-            /**
-             * Format: date
-             * @description Proof-of-delivery date (warranty starts here)
-             */
-            delivered_on: string | null;
-            /** @description Warranty term (assembly term, else 3 months) */
-            warranty_months: number;
-            /** Format: date */
-            warranty_end_date: string | null;
-            /**
-             * @description Advisory, from today; UNKNOWN until a proof of delivery exists
-             * @enum {string}
-             */
-            warranty_status: "IN_WARRANTY" | "OUT_OF_WARRANTY" | "UNKNOWN";
-            /** @description R01, R02 … when this job is itself a repeat return */
-            repeat_ref: string | null;
-        };
-        CustomerJobsPage: {
-            /** @description Newest dispatch first */
-            rows: components["schemas"]["CustomerJobRow"][];
-            total: number;
-            page: number;
-            page_size: number;
-        };
-        RepeatCandidateRow: {
-            /** Format: uuid */
-            job_id: string;
-            job_number: string;
-            job_status: string;
-            jin_number: string;
-            assembly_name: string;
-            serial_number: string | null;
-            /** Format: date-time */
-            created_at: string;
-            /** @description R01 … when already linked as a repeat return */
-            repeat_ref: string | null;
-            /** @description Original job of that repeat link */
-            repeat_of_job_number: string | null;
-            /**
-             * @description ATTACH = already a repeat of the case original (POST /support-cases/:id/repeat-jobs); LINK_AND_ATTACH = not a repeat yet (POST /jobs/:id/repeat-link first); OTHER_ORIGINAL = a repeat of a different job (cannot join this case)
-             * @enum {string}
-             */
-            action: "ATTACH" | "LINK_AND_ATTACH" | "OTHER_ORIGINAL";
-        };
-        RepeatCandidatesPage: {
-            /** @description Newest job first */
-            rows: components["schemas"]["RepeatCandidateRow"][];
-            total: number;
-            page: number;
-            page_size: number;
-        };
-        CnRequestRow: {
-            /** Format: uuid */
-            id: string;
-            /** @enum {string} */
-            request_status: "REQUESTED" | "FULFILLED" | "DECLINED";
-            /** Format: date-time */
-            requested_at: string;
-            requested_by_name: string | null;
-            /** Format: date-time */
-            resolved_at: string | null;
-            resolved_by_name: string | null;
-            decline_reason: string | null;
-            /** Format: uuid */
-            case_id: string;
-            case_number: string;
-            customer_name: string;
-            /** @description Resolution of the decision that raised the request */
-            resolution: string | null;
-            /** Format: uuid */
-            invoice_id: string;
-            invoice_number: string;
-            invoice_status: string;
-            /** @description Integer paise as a decimal string */
-            invoice_total_paise: string;
-            failed_job_number: string;
-            /** Format: uuid */
-            credit_note_id: string | null;
-            credit_note_number: string | null;
-        };
-        CnRequestPage: {
-            /** @description REQUESTED first, then newest */
-            rows: components["schemas"]["CnRequestRow"][];
-            total: number;
-            page: number;
-            page_size: number;
-            /** @description Requests per status over company + search; zeros included */
-            counts_by_status: {
-                [key: string]: number;
-            };
-        };
-        EngineerAssessmentRow: {
-            /** Format: uuid */
-            case_id: string;
-            case_number: string;
-            /** @enum {string} */
-            case_status: "REGISTERED" | "UNDER_REVIEW" | "DECIDED" | "CLOSED" | "ON_HOLD" | "CANCELLED";
-            complaint_type: string;
-            fault_description: string;
-            customer_name: string;
-            /** Format: uuid */
-            repeat_job_id: string;
-            job_number: string;
-            repeat_ref: string | null;
-            original_job_number: string | null;
-            assembly_name: string;
-            serial_number: string | null;
-            assessments: number;
-            latest_outcome: string | null;
-            /** Format: date-time */
-            linked_at: string;
-        };
-        EngineerAssessmentsPage: {
-            /** @description Not yet assessed first, then oldest link */
-            rows: components["schemas"]["EngineerAssessmentRow"][];
-            total: number;
-            page: number;
-            page_size: number;
-        };
-        ReportScope: {
-            company_ids: string[];
-            /** @enum {string} */
-            row_scope: "COMPANY" | "CUSTOMERS" | "JOBS" | "SELF";
-            /** @example [
-             *       "R_PURCHASE_EXEC"
-             *     ] */
-            via_roles: string[];
-            /** @description true only with an ACTIVE PII_CUSTOMER VIEW grant on every company in scope; otherwise customer name/GSTIN are masked */
-            pii_unmasked: boolean;
-        };
-        ReadinessItem: {
-            item: string;
-            /**
-             * @description Why a metric is null/partial -- never a silent zero
-             * @example PENDING_CONFIG
-             */
-            status: string;
-            note: string;
-        };
-        ReportResponse: {
-            report_code: string;
-            title: string;
-            data_class: string;
-            /** @enum {string} */
-            kpi_status: "DRAFT" | "VALIDATED";
-            /** Format: date-time */
-            as_of: string;
-            period: {
-                from?: string;
-                to?: string;
-            };
-            scope: components["schemas"]["ReportScope"];
-            summary: {
-                [key: string]: unknown;
-            };
-            readiness: components["schemas"]["ReadinessItem"][];
-            /** @description KPI formula definitions (traceability, T16) */
-            formulas: {
-                [key: string]: string;
-            };
-            /** @description Drill-down rows (Job ID level where applicable) */
-            rows: Record<string, never>[];
-        };
-        Br10RoleCatalogueRow: {
-            role_code: string;
-            title: string;
-            default_scope: string;
-            purpose: string;
-            /** @enum {string|null} */
-            maps_to_role_code: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN" | null;
-            is_provisional: boolean;
-        };
-        Br10PermissionMatrixRow: {
-            role_code: string;
-            /** @enum {string} */
-            data_class: "OPERATIONS" | "PROCUREMENT" | "MARGIN_PROFIT" | "RECEIVABLES" | "RECEIVABLE_STATUS" | "ENGINEER_PERFORMANCE" | "AUDIT" | "CONFIG" | "PII_CUSTOMER";
-            /** @enum {string} */
-            row_scope: "COMPANY" | "ASSIGNED_OR_CUSTOMER" | "ASSIGNED_CUSTOMER" | "ASSIGNED_JOBS" | "SELF" | "GRANTED_COMPANIES" | "NONE";
-            allowed_actions: string[];
-            /** @enum {string} */
-            grant_type: "ROLE_DEFAULT" | "RESTRICTED" | "DENIED";
-            note: string | null;
-        };
-        Br10ReportCatalogueRow: {
-            report_code: string;
-            title: string;
-            /** @enum {string} */
-            data_class: "OPERATIONS" | "PROCUREMENT" | "MARGIN_PROFIT" | "RECEIVABLES" | "RECEIVABLE_STATUS" | "ENGINEER_PERFORMANCE" | "AUDIT" | "CONFIG" | "PII_CUSTOMER";
-            description: string;
-            /** @enum {string} */
-            kpi_status: "DRAFT" | "VALIDATED";
-        };
-        Br10ColumnMasksRow: {
-            report_code: string;
-            column_name: string;
-            /** @enum {string} */
-            applies_to: "EXPORT" | "ALWAYS" | "PII";
-            /** @enum {string} */
-            mask_rule: "REDACT" | "PARTIAL";
-            note: string | null;
-        };
-        Br10Catalogue: {
-            roles: components["schemas"]["Br10RoleCatalogueRow"][];
-            permission_matrix: components["schemas"]["Br10PermissionMatrixRow"][];
-            reports: components["schemas"]["Br10ReportCatalogueRow"][];
-            column_masks: components["schemas"]["Br10ColumnMasksRow"][];
-        };
-        Br10RoleBindingsRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            employee_id: string;
-            role_code: string;
-            /** @enum {string} */
-            status: "INACTIVE" | "ACTIVE" | "REVOKED";
-            note: string | null;
-            /** Format: uuid */
-            created_by_id: string;
-            /** Format: date-time */
-            created_at: string;
-            /** Format: uuid */
-            activated_by_id: string | null;
-            /** Format: date-time */
-            activated_at: string | null;
-            /** Format: uuid */
-            revoked_by_id: string | null;
-            /** Format: date-time */
-            revoked_at: string | null;
-        };
-        Br10ReportGrantsRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            employee_id: string;
-            report_code: string;
-            /** @enum {string} */
-            action: "VIEW" | "EXPORT";
-            /** Format: uuid */
-            target_company_id: string;
-            required_approvals: string[];
-            /** @enum {string} */
-            status: "INACTIVE" | "ACTIVE" | "REVOKED";
-            note: string | null;
-            /** Format: uuid */
-            created_by_id: string;
-            /** Format: date-time */
-            created_at: string;
-            /** Format: date-time */
-            activated_at: string | null;
-            /** Format: uuid */
-            revoked_by_id: string | null;
-            /** Format: date-time */
-            revoked_at: string | null;
-        };
-        Br10SalesCustomerAssignmentsRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            employee_id: string;
-            /** Format: uuid */
-            customer_id: string;
-            /** @enum {string} */
-            status: "INACTIVE" | "ACTIVE" | "REVOKED";
-            /** Format: uuid */
-            created_by_id: string;
-            /** Format: date-time */
-            created_at: string;
-            /** Format: uuid */
-            activated_by_id: string | null;
-            /** Format: date-time */
-            activated_at: string | null;
-            /** Format: uuid */
-            revoked_by_id: string | null;
-            /** Format: date-time */
-            revoked_at: string | null;
-        };
-        MyAccess: {
-            bindings: components["schemas"]["Br10RoleBindingsRow"][];
-            grants: components["schemas"]["Br10ReportGrantsRow"][];
-            sales_customer_assignments: components["schemas"]["Br10SalesCustomerAssignmentsRow"][];
-        };
-        Br10CompanyRow: {
-            /** Format: uuid */
-            id: string;
-            /** @example BLR */
-            entity_code: string;
-            name: string;
-        };
-        Br10EmployeeRow: {
-            /** Format: uuid */
-            id: string;
-            employee_code: string;
-            full_name: string;
-            /** @enum {string} */
-            role_code: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN";
-            /** @description R_* role codes whose maps_to_role_code is this employee's role_code (the only ones the DB lets you bind) */
-            bindable_role_codes: string[];
-        };
-        Br10BindingListRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            employee_id: string;
-            role_code: string;
-            /** @enum {string} */
-            status: "INACTIVE" | "ACTIVE" | "REVOKED";
-            note: string | null;
-            /** Format: uuid */
-            created_by_id: string;
-            /** Format: date-time */
-            created_at: string;
-            /** Format: uuid */
-            activated_by_id: string | null;
-            /** Format: date-time */
-            activated_at: string | null;
-            /** Format: uuid */
-            revoked_by_id: string | null;
-            /** Format: date-time */
-            revoked_at: string | null;
-            employee_code: string;
-            employee_name: string;
-            /** @enum {string} */
-            employee_role_code: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN";
-            employee_is_active: boolean;
-            /** @description employees.full_name of created_by_id */
-            created_by_name: string;
-            activated_by_name: string | null;
-            revoked_by_name: string | null;
-        };
-        CreateBindingDto: {
-            employee_id: string;
-            /** @enum {string} */
-            role_code: "R_PURCHASE_EXEC" | "R_SALES_EXEC" | "R_SERVICE_ENG" | "R_MGMT_COMPANY" | "R_MGMT_GROUP" | "R_FINANCE_EXEC" | "R_AUDITOR" | "R_TECH_ADMIN";
-            note?: string;
-        };
-        Br10GrantApprovalsRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            grant_id: string;
-            /** @enum {string} */
-            approval_kind: "STANDARD" | "FINANCIAL" | "CROSS_COMPANY";
-            /** Format: uuid */
-            approver_company_id: string;
-            /** Format: uuid */
-            approved_by_id: string;
-            approver_role_code: string;
-            /** Format: date-time */
-            approved_at: string;
-        };
-        Br10GrantListRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            employee_id: string;
-            report_code: string;
-            /** @enum {string} */
-            action: "VIEW" | "EXPORT";
-            /** Format: uuid */
-            target_company_id: string;
-            required_approvals: string[];
-            /** @enum {string} */
-            status: "INACTIVE" | "ACTIVE" | "REVOKED";
-            note: string | null;
-            /** Format: uuid */
-            created_by_id: string;
-            /** Format: date-time */
-            created_at: string;
-            /** Format: date-time */
-            activated_at: string | null;
-            /** Format: uuid */
-            revoked_by_id: string | null;
-            /** Format: date-time */
-            revoked_at: string | null;
-            approvals: components["schemas"]["Br10GrantApprovalsRow"][] | null;
-            /** @description employees.employee_code of the grantee */
-            employee_code: string;
-            /** @description employees.full_name of the grantee */
-            employee_name: string;
-            /** @description legal_entities.entity_code of target_company_id (the data owner) */
-            target_company_code: string;
-            /**
-             * @description br10_report_catalogue.data_class of report_code
-             * @enum {string}
-             */
-            data_class: "OPERATIONS" | "PROCUREMENT" | "MARGIN_PROFIT" | "RECEIVABLES" | "RECEIVABLE_STATUS" | "ENGINEER_PERFORMANCE" | "AUDIT" | "CONFIG" | "PII_CUSTOMER";
-        };
-        Br10PendingApprovalRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            employee_id: string;
-            report_code: string;
-            /** @enum {string} */
-            action: "VIEW" | "EXPORT";
-            /** Format: uuid */
-            target_company_id: string;
-            required_approvals: string[];
-            /** @enum {string} */
-            status: "INACTIVE" | "ACTIVE" | "REVOKED";
-            note: string | null;
-            /** Format: uuid */
-            created_by_id: string;
-            /** Format: date-time */
-            created_at: string;
-            /** Format: date-time */
-            activated_at: string | null;
-            /** Format: uuid */
-            revoked_by_id: string | null;
-            /** Format: date-time */
-            revoked_at: string | null;
-            approvals: components["schemas"]["Br10GrantApprovalsRow"][] | null;
-            /** @description employees.employee_code of the grantee */
-            employee_code: string;
-            /** @description employees.full_name of the grantee */
-            employee_name: string;
-            /** @description legal_entities.entity_code of target_company_id (the data owner) */
-            target_company_code: string;
-            /**
-             * @description br10_report_catalogue.data_class of report_code
-             * @enum {string}
-             */
-            data_class: "OPERATIONS" | "PROCUREMENT" | "MARGIN_PROFIT" | "RECEIVABLES" | "RECEIVABLE_STATUS" | "ENGINEER_PERFORMANCE" | "AUDIT" | "CONFIG" | "PII_CUSTOMER";
-            /** @description Approval kinds the CALLER can record on this grant right now (same rules as the br10_guard_approval trigger): required, not yet recorded, caller is not the grantee and has not already approved it; STANDARD = SYSTEM_ADMIN of the grantee company; FINANCIAL / CROSS_COMPANY = the configured authoriser role of the data-owner company (FINANCIAL never SYSTEM_ADMIN). Never empty in this list. */
-            can_approve_kinds: ("STANDARD" | "FINANCIAL" | "CROSS_COMPANY")[];
-        };
-        CreateGrantDto: {
-            employee_id: string;
-            /**
-             * @description PII_CUSTOMER = entitlement to see customer name/GSTIN unmasked (VIEW on screen, EXPORT in exports)
-             * @enum {string}
-             */
-            report_code: "SERVICE_PIPELINE" | "QUALITY_WARRANTY" | "SLA_MONITOR" | "PROCUREMENT_SUMMARY" | "INVENTORY_POSITION" | "RECEIVABLES_AGING" | "RECEIVABLE_STATUS" | "JOB_PROFITABILITY" | "ENGINEER_PERFORMANCE" | "ACCESS_AUDIT" | "PII_CUSTOMER";
-            /**
-             * @description VIEW and EXPORT are separate grants
-             * @enum {string}
-             */
-            action: "VIEW" | "EXPORT";
-            /** @description Data-owner company (default: the employee's own). Different = cross-company grant. */
-            target_company_id?: string;
-            note?: string;
-        };
-        ApproveGrantDto: {
-            /** @enum {string} */
-            approval_kind: "STANDARD" | "FINANCIAL" | "CROSS_COMPANY";
-        };
-        GrantWithApprovals: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            employee_id: string;
-            report_code: string;
-            /** @enum {string} */
-            action: "VIEW" | "EXPORT";
-            /** Format: uuid */
-            target_company_id: string;
-            required_approvals: string[];
-            /** @enum {string} */
-            status: "INACTIVE" | "ACTIVE" | "REVOKED";
-            note: string | null;
-            /** Format: uuid */
-            created_by_id: string;
-            /** Format: date-time */
-            created_at: string;
-            /** Format: date-time */
-            activated_at: string | null;
-            /** Format: uuid */
-            revoked_by_id: string | null;
-            /** Format: date-time */
-            revoked_at: string | null;
-            approvals: components["schemas"]["Br10GrantApprovalsRow"][] | null;
-        };
-        CreateSalesAssignmentDto: {
-            employee_id: string;
-            customer_id: string;
-        };
-        AuthorityStatus: {
-            /** @enum {string} */
-            authority_kind: "FINANCIAL_GRANT" | "CROSS_COMPANY_GRANT";
-            approver_role_code: string | null;
-            /** @example CLIENT-UNCONFIRMED (restricted grants blocked) */
-            status: string;
-            note: string | null;
-            /** Format: date-time */
-            updated_at: string | null;
-        };
-        AuthorityDto: {
-            /** @enum {string} */
-            authority_kind: "FINANCIAL_GRANT" | "CROSS_COMPANY_GRANT";
-            /**
-             * @description null = unassign (restricted grants blocked again)
-             * @enum {string|null}
-             */
-            approver_role_code?: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN" | null;
-            note?: string;
-        };
-        Br11CompanyPoliciesRow: {
-            /** Format: uuid */
-            company_id: string;
-            /** @enum {string|null} */
-            invoice_trigger: "ADVANCE" | "DISPATCH" | "DELIVERY" | "MILESTONE" | null;
-            requires_full_payment_for_closure: boolean | null;
-            note: string | null;
-            /** Format: uuid */
-            updated_by_id: string;
-            /** Format: date-time */
-            updated_at: string;
-            /** @enum {string|null} */
-            advance_policy: "NONE" | "PER_ORDER" | null;
-        };
-        Br08GstRateConfigRow: {
-            /** Format: uuid */
-            id: string;
-            /** @enum {string|null} */
-            quote_line_type: "REPAIR_SERVICE" | "MATERIAL" | "LABOUR" | "INSPECTION" | "TESTING" | "EXTERNAL" | "FREIGHT" | "OTHER" | "PRODUCT_SALE" | null;
-            hsn_sac: string | null;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            cgst_rate: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            sgst_rate: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            igst_rate: string;
-            is_active: boolean;
-            /** Format: date-time */
-            created_at: string;
-        };
-        SalesConfigBlocked: {
-            /** @description true until an invoice trigger (not MILESTONE) AND a PRODUCT_SALE GST rate are configured */
-            product_invoicing: boolean;
-            /** @description true until requires_full_payment_for_closure is configured */
-            order_closure: boolean;
-        };
-        SalesConfigResponse: {
-            policy: components["schemas"]["Br11CompanyPoliciesRow"] | null;
-            product_gst_rate: components["schemas"]["Br08GstRateConfigRow"] | null;
-            blocked: components["schemas"]["SalesConfigBlocked"];
-            note: string;
-        };
-        SalesPolicyDto: {
-            /**
-             * @description 11C-07 product invoice trigger. null = unconfigured = product invoicing BLOCKED. MILESTONE has no schedule model and stays blocked.
-             * @enum {string|null}
-             */
-            invoice_trigger?: "ADVANCE" | "DISPATCH" | "DELIVERY" | "MILESTONE" | null;
-            /** @description 11C-09 full payment before closure. null = unconfigured = closure BLOCKED. */
-            requires_full_payment_for_closure?: boolean | null;
-            /**
-             * @description 11B-02 company advance policy (026). NONE = an order with no recorded payment terms needs no advance; terms recorded on an order still apply. null / PER_ORDER = terms must be recorded before reservation / sourcing.
-             * @enum {string|null}
-             */
-            advance_policy?: "NONE" | "PER_ORDER" | null;
-            note?: string;
-        };
-        EnquiryLineDto: {
-            product_description: string;
-            /** @description Item Master id if already identified. Leave it out for a NEW PART: Purchase links it to the Item Master later. */
-            item_id?: string;
-            /** @description Part number as the customer gave it (new parts) */
-            part_number?: string;
-            /** @description Make / manufacturer (new parts) */
-            manufacturer?: string;
-            /** @example 5 */
-            requested_qty: number;
-            /** @example NOS */
-            uom: string;
-            /** @enum {string} */
-            desired_condition?: "NEW" | "REFURBISHED" | "REPAIRED" | "OTHER";
-            notes?: string;
-        };
-        CreateEnquiryDto: {
-            customer_id: string;
-            /** @enum {string} */
-            enquiry_channel: "EMAIL" | "WHATSAPP" | "PHONE" | "WEBSITE" | "WALK_IN" | "REFERRAL" | "OTHER";
-            enquiry_details: string;
-            /** @description Email / chat export / call note (11A-02: retain source evidence) */
-            source_evidence_uri?: string;
-            lines: components["schemas"]["EnquiryLineDto"][];
-        };
-        EnquiryLineDetail: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            enquiry_id: string;
-            line_no: number;
-            product_description: string;
-            /** Format: uuid */
-            item_id: string | null;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            requested_qty: string;
-            uom: string;
-            /** @enum {string|null} */
-            desired_condition: "NEW" | "REFURBISHED" | "REPAIRED" | "OTHER" | null;
-            notes: string | null;
-            part_number: string | null;
-            manufacturer: string | null;
-            /**
-             * Format: uuid
-             * @description Item Master item Purchase linked a new part to (053)
-             */
-            formalised_item_id: string | null;
-            /**
-             * Format: uuid
-             * @description item_id, else formalised_item_id
-             */
-            resolved_item_id: string | null;
-            /** @description true = a new part not in the Item Master yet (Purchase links it) */
-            provisional: boolean;
-            resolved_item_code: string | null;
-            resolved_item_name: string | null;
-            resolved_item_status: string | null;
-        };
-        Br11SaleQuotationsRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            quote_number: string;
-            /** Format: uuid */
-            customer_id: string;
-            /** Format: uuid */
-            enquiry_id: string;
-            /** Format: uuid */
-            created_by_id: string;
-            /** Format: date-time */
-            created_at: string;
-        };
-        EnquiryDetail: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            enquiry_number: string;
-            /** Format: uuid */
-            customer_id: string;
-            /** @enum {string} */
-            enquiry_channel: "EMAIL" | "WHATSAPP" | "PHONE" | "WEBSITE" | "WALK_IN" | "REFERRAL" | "OTHER";
-            enquiry_details: string;
-            source_evidence_uri: string | null;
-            /** @enum {string} */
-            status: "RECEIVED" | "QUOTED" | "CANCELLED";
-            /** Format: uuid */
-            sales_owner_id: string;
-            /** Format: uuid */
-            cancelled_by_id: string | null;
-            cancel_reason: string | null;
-            /** Format: date-time */
-            created_at: string;
-            lines: components["schemas"]["EnquiryLineDetail"][];
-            quotes: components["schemas"]["Br11SaleQuotationsRow"][];
-        };
-        Br11SalesEnquiriesRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            enquiry_number: string;
-            /** Format: uuid */
-            customer_id: string;
-            /** @enum {string} */
-            enquiry_channel: "EMAIL" | "WHATSAPP" | "PHONE" | "WEBSITE" | "WALK_IN" | "REFERRAL" | "OTHER";
-            enquiry_details: string;
-            source_evidence_uri: string | null;
-            /** @enum {string} */
-            status: "RECEIVED" | "QUOTED" | "CANCELLED";
-            /** Format: uuid */
-            sales_owner_id: string;
-            /** Format: uuid */
-            cancelled_by_id: string | null;
-            cancel_reason: string | null;
-            /** Format: date-time */
-            created_at: string;
-        };
-        ReasonDto: {
-            reason: string;
-        };
-        CreateSalesQuoteDto: {
-            /**
-             * @description Quote valid until (company-local date)
-             * @example 2026-12-15
-             */
-            validity_until: string;
-            /** @description Accepted payment terms text, e.g. "30 days credit" or "50% advance" */
-            payment_terms?: string;
-            delivery_terms?: string;
-            warranty_terms?: string;
-            /** @description Tax declaration text (11A-07); the tax invoice computes GST server-side */
-            tax_terms?: string;
-            /** @enum {string} */
-            currency_code?: "INR";
-            enquiry_id: string;
-        };
-        CustomerContext: {
-            /** Format: uuid */
-            id: string;
-            customer_code: string;
-            customer_name: string;
-            trade_name: string | null;
-            contact_person: string | null;
-            mobile: string | null;
-            whatsapp: string | null;
-            email: string | null;
-            billing_address: string | null;
-            gstin: string | null;
-            state_code: string | null;
-            state_name: string | null;
-            /** @description customers.status (PENDING_APPROVAL / APPROVED / …) */
-            status: string;
-            credit_days: number;
-        };
-        QuoteEnquiryLine: {
-            /** Format: uuid */
-            id: string;
-            line_no: number;
-            product_description: string;
-            /** Format: uuid */
-            item_id: string | null;
-            item_code: string | null;
-            item_name: string | null;
-            item_status: string | null;
-            item_uom: string | null;
-            /** @description decimal string */
-            requested_qty: string;
-            uom: string;
-            /** @enum {string|null} */
-            desired_condition: "NEW" | "REFURBISHED" | "REPAIRED" | "OTHER" | null;
-            notes: string | null;
-            /** @description Part number Sales typed (new parts) */
-            part_number: string | null;
-            /** @description Make Sales typed (new parts) */
-            manufacturer: string | null;
-            /** @description true = a new part Purchase has not linked to the Item Master yet */
-            provisional: boolean;
-            /** @description the latest revision already has a line for this item */
-            priced: boolean;
-        };
-        QuoteEnquiryContext: {
-            /** Format: uuid */
-            id: string;
-            enquiry_number: string;
-            enquiry_channel: string;
-            enquiry_details: string;
-            /** Format: uuid */
-            sales_owner_id: string;
-            /** Format: date-time */
-            created_at: string;
-            lines: components["schemas"]["QuoteEnquiryLine"][];
-        };
-        QuoteLineWithAvailability: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            revision_id: string;
-            line_no: number;
-            /** Format: uuid */
-            item_id: string;
-            description_snapshot: string;
-            manufacturer_snapshot: string | null;
-            part_number_snapshot: string | null;
-            specification_snapshot: string | null;
-            /** @enum {string} */
-            product_condition: "NEW" | "REFURBISHED" | "REPAIRED" | "OTHER";
-            warranty_snapshot: string | null;
-            alternative_label: string | null;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            qty: string;
-            uom: string;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            unit_price_paise: string;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            list_unit_price_paise: string | null;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            line_total_paise: string | null;
-            /** Format: date-time */
-            created_at: string;
-            /** @description Current ledger allocatable for the item -- indicative only, nothing is reserved (11A-06) */
-            ledger_allocatable_qty: string;
-        };
-        Br11QuoteDispatchEventsRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            revision_id: string;
-            /** @enum {string} */
-            channel: "EMAIL" | "WHATSAPP" | "PDF_PRINT" | "OTHER";
-            recipient_snapshot: string;
-            document_evidence_uri: string | null;
-            /** Format: uuid */
-            sent_by_id: string;
-            /** Format: date-time */
-            sent_at: string;
-        };
-        Br11CustomerQuoteResponsesRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            revision_id: string;
-            /** @enum {string} */
-            response_kind: "ENQUIRY" | "NEGOTIATING" | "ACCEPTED" | "PART_ACCEPTED" | "REJECTED" | "NO_RESPONSE";
-            notes: string | null;
-            response_evidence_uri: string | null;
-            /** Format: uuid */
-            recorded_by_id: string;
-            /** Format: date-time */
-            received_at: string;
-        };
-        QuoteRevisionDetail: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            quote_id: string;
-            revision_no: number;
-            /** @enum {string} */
-            revision_status: "DRAFT" | "ISSUED" | "CANCELLED";
-            currency_code: string;
-            /**
-             * Format: date-time
-             * @description date column, serialised as ISO timestamp
-             */
-            validity_until: string;
-            payment_terms_snapshot: string | null;
-            delivery_terms_snapshot: string | null;
-            warranty_terms_snapshot: string | null;
-            tax_terms_snapshot: string | null;
-            revision_reason: string | null;
-            /** Format: uuid */
-            created_by_id: string;
-            /** Format: uuid */
-            released_by_id: string | null;
-            /** Format: date-time */
-            released_at: string | null;
-            /** Format: date-time */
-            created_at: string;
-            lines: components["schemas"]["QuoteLineWithAvailability"][];
-            dispatch_events: components["schemas"]["Br11QuoteDispatchEventsRow"][];
-            customer_responses: components["schemas"]["Br11CustomerQuoteResponsesRow"][];
-        };
-        SalesQuoteDetail: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            quote_number: string;
-            /** Format: uuid */
-            customer_id: string;
-            /** Format: uuid */
-            enquiry_id: string;
-            /** Format: uuid */
-            created_by_id: string;
-            /** Format: date-time */
-            created_at: string;
-            /** @description The customer as the master holds it now (live, not a copy) */
-            customer: components["schemas"]["CustomerContext"] | null;
-            /** @description The enquiry this quote prices, with its lines */
-            enquiry: components["schemas"]["QuoteEnquiryContext"] | null;
-            availability_note: string;
-            revisions: components["schemas"]["QuoteRevisionDetail"][];
-        };
-        CreateRevisionDto: {
-            /**
-             * @description Quote valid until (company-local date)
-             * @example 2026-12-15
-             */
-            validity_until: string;
-            /** @description Accepted payment terms text, e.g. "30 days credit" or "50% advance" */
-            payment_terms?: string;
-            delivery_terms?: string;
-            warranty_terms?: string;
-            /** @description Tax declaration text (11A-07); the tax invoice computes GST server-side */
-            tax_terms?: string;
-            /** @enum {string} */
-            currency_code?: "INR";
-            /** @description Required for every revision after the first */
-            revision_reason: string;
-        };
-        QuoteLineDto: {
-            /** @description Saleable product from the Item Master (APPROVED/ACTIVE required at issue, 11A-04) */
-            item_id: string;
-            /** @description Defaults to the Item Master standard name */
-            description?: string;
-            manufacturer?: string;
-            part_number?: string;
-            specification?: string;
-            /** @enum {string} */
-            product_condition: "NEW" | "REFURBISHED" | "REPAIRED" | "OTHER";
-            warranty?: string;
-            /** @description 11A-10: clearly-labelled alternative offer, e.g. "Alt A" */
-            alternative_label?: string;
-            /** @example 4 */
-            qty: number;
-            /**
-             * @description Final customer unit price, pre-tax, integer paise (typed by Purchase)
-             * @example 125000
-             */
-            unit_price_paise: number;
-            /** @description Optional list price (paise) to show a discount; >= unit price. No discount band is enforced (11A-05 pending). */
-            list_unit_price_paise?: number;
-        };
-        Br11QuoteLinesRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            revision_id: string;
-            line_no: number;
-            /** Format: uuid */
-            item_id: string;
-            description_snapshot: string;
-            manufacturer_snapshot: string | null;
-            part_number_snapshot: string | null;
-            specification_snapshot: string | null;
-            /** @enum {string} */
-            product_condition: "NEW" | "REFURBISHED" | "REPAIRED" | "OTHER";
-            warranty_snapshot: string | null;
-            alternative_label: string | null;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            qty: string;
-            uom: string;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            unit_price_paise: string;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            list_unit_price_paise: string | null;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            line_total_paise: string | null;
-            /** Format: date-time */
-            created_at: string;
-        };
-        QuoteDispatchDto: {
-            /** @enum {string} */
-            channel: "EMAIL" | "WHATSAPP" | "PDF_PRINT" | "OTHER";
-            /** @example buyer@customer.example */
-            recipient: string;
-            document_evidence_uri?: string;
-        };
-        QuoteResponseDto: {
-            /** @enum {string} */
-            response_kind: "ENQUIRY" | "NEGOTIATING" | "ACCEPTED" | "PART_ACCEPTED" | "REJECTED" | "NO_RESPONSE";
-            notes?: string;
-            response_evidence_uri?: string;
-        };
-        OrderLineDto: {
-            quote_line_id: string;
-            /**
-             * @description <= quoted qty (11B-03: only accepted lines/quantities)
-             * @example 4
-             */
-            accepted_qty: number;
-        };
-        CreateSalesOrderDto: {
-            /** @description The ISSUED, current, unexpired quote revision the customer accepted */
-            quote_revision_id: string;
-            /** @example PO-4471 */
-            customer_order_reference?: string;
-            lines: components["schemas"]["OrderLineDto"][];
-        };
-        Br11VSalesOrderLinesRow: {
-            /** Format: uuid */
-            company_id: string | null;
-            /** Format: uuid */
-            sales_order_id: string | null;
-            sales_order_number: string | null;
-            order_status: string | null;
-            /** Format: uuid */
-            sales_order_line_id: string | null;
-            line_no: number | null;
-            /** Format: uuid */
-            item_id: string | null;
-            description_snapshot: string | null;
-            uom: string | null;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            accepted_qty: string | null;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            unit_price_paise: string | null;
-            line_status: string | null;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            reservation_pending_qty: string | null;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            reserved_qty: string | null;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            sourcing_authorised_qty: string | null;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            shipped_qty: string | null;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            delivered_qty: string | null;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            invoiced_qty: string | null;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            outstanding_delivery_qty: string | null;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            short_closed_qty: string | null;
-        };
-        Br11OrderAuthorisationEventsRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            sales_order_id: string;
-            /** @enum {string} */
-            source_kind: "CUSTOMER_PO" | "ORDER_CONFIRMATION" | "EMAIL_AUTHORISATION";
-            source_reference: string | null;
-            customer_email_sender: string | null;
-            /** Format: date-time */
-            received_at: string;
-            evidence_uri: string;
-            /** @enum {string} */
-            verified_status: "PENDING" | "VERIFIED" | "REJECTED";
-            /** Format: uuid */
-            recorded_by_id: string;
-            /** Format: uuid */
-            verified_by_id: string | null;
-            /** Format: date-time */
-            verified_at: string | null;
-            /** Format: date-time */
-            created_at: string;
-        };
-        Br11OrderPaymentConditionsRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            sales_order_id: string;
-            /** @enum {string} */
-            advance_kind: "NOT_REQUIRED" | "FIXED_AMOUNT" | "PERCENTAGE" | "FULL";
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            required_amount_paise: string | null;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            required_percent: string | null;
-            accepted_terms_evidence_uri: string;
-            /** Format: uuid */
-            recorded_by_id: string;
-            /** Format: date-time */
-            recorded_at: string;
-            /** Format: uuid */
-            br08_receipt_id: string | null;
-            finance_confirmation_reference: string | null;
-            /** Format: uuid */
-            finance_confirmed_by_id: string | null;
-            /** Format: date-time */
-            finance_confirmed_at: string | null;
-        };
-        Br11InventoryReservationRequestsRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            sales_order_line_id: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            requested_qty: string;
-            client_idempotency_key: string;
-            /** Format: uuid */
-            ledger_reservation_id: string | null;
-            /** @enum {string} */
-            state: "REQUESTED" | "CONFIRMED" | "FAILED" | "RELEASED" | "CONSUMED";
-            error_message: string | null;
-            /** Format: uuid */
-            requested_by_id: string;
-            /** Format: date-time */
-            confirmed_at: string | null;
-            /** Format: date-time */
-            closed_at: string | null;
-            /** Format: date-time */
-            created_at: string;
-        };
-        Br11OutwardBatchesRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            outward_number: string | null;
-            /** Format: uuid */
-            customer_id: string;
-            /** @enum {string} */
-            dispatch_mode: "COURIER" | "CUSTOMER_PICKUP" | "OWN_TRANSPORT" | "OTHER";
-            dispatch_mode_note: string | null;
-            recipient_name: string;
-            destination_address: string;
-            carrier_name: string | null;
-            tracking_reference: string | null;
-            /** @enum {string} */
-            status: "DRAFT" | "DISPATCHED" | "CANCELLED";
-            /** Format: uuid */
-            created_by_id: string;
-            /** Format: uuid */
-            dispatched_by_id: string | null;
-            /** Format: date-time */
-            dispatched_at: string | null;
-            /** Format: date-time */
-            cancelled_at: string | null;
-            /** Format: date-time */
-            created_at: string;
-        };
-        Br11SalesChangeRequestsRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            sales_order_id: string;
-            /** Format: uuid */
-            sales_order_line_id: string | null;
-            /** @enum {string} */
-            change_kind: "PRICE" | "QTY" | "CANCELLATION" | "SUBSTITUTION" | "BACKORDER_REMOVAL" | "DELIVERY_DATE" | "OTHER";
-            reason: string;
-            customer_evidence_uri: string | null;
-            technical_approval_evidence_uri: string | null;
-            financial_impact_description: string | null;
-            /** @enum {string} */
-            decision: "PENDING" | "APPROVED" | "REJECTED";
-            decision_note: string | null;
-            /** Format: uuid */
-            requested_by_id: string;
-            /** Format: uuid */
-            decided_by_id: string | null;
-            /** Format: date-time */
-            decided_at: string | null;
-            /** Format: date-time */
-            created_at: string;
-        };
-        Br11SalesOrderClosureReviewsRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            sales_order_id: string;
-            closure_reason: string;
-            delivery_verified: boolean;
-            billing_verified: boolean;
-            payment_required: boolean;
-            payment_verified: boolean;
-            /** @description JSON */
-            finance_evidence: Record<string, never>;
-            /** Format: uuid */
-            reviewed_by_id: string;
-            /** Format: date-time */
-            reviewed_at: string;
-        };
-        OrderInvoiceRef: {
-            /** Format: uuid */
-            invoice_id: string;
-            invoice_number: string;
-            invoice_status: string;
-            /** Format: date-time */
-            invoice_date: string;
-            /** @description Integer paise, returned as a decimal string (bigint) */
-            total_paise: string;
-            /** @description Integer paise, returned as a decimal string (bigint) */
-            amount_paid_paise: string;
-        };
-        SalesOrderDetail: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            sales_order_number: string | null;
-            /** Format: uuid */
-            customer_id: string;
-            /** Format: uuid */
-            quote_id: string;
-            /** Format: uuid */
-            quote_revision_id: string;
-            customer_order_reference: string | null;
-            payment_terms_snapshot: string | null;
-            delivery_terms_snapshot: string | null;
-            /** @enum {string} */
-            status: "DRAFT" | "VERIFIED" | "PART_DELIVERED" | "DELIVERED" | "CANCELLED" | "CLOSED";
-            /** Format: uuid */
-            created_by_id: string;
-            /** Format: uuid */
-            verified_by_id: string | null;
-            /** Format: date-time */
-            verified_at: string | null;
-            /** Format: date-time */
-            cancelled_at: string | null;
-            /** Format: date-time */
-            closed_at: string | null;
-            /** Format: date-time */
-            created_at: string;
-            /** @description The customer as the master holds it now (live, not a copy) */
-            customer: components["schemas"]["CustomerContext"] | null;
-            /** @description 053: the customer's newest response on the quote revision is ACCEPTED / PART_ACCEPTED (a supplier PO needs it) */
-            customer_accepted: boolean;
-            /** @description Per line: accepted / reserved / sourced / shipped / delivered / invoiced */
-            lines: components["schemas"]["Br11VSalesOrderLinesRow"][];
-            authorisations: components["schemas"]["Br11OrderAuthorisationEventsRow"][];
-            payment_terms: components["schemas"]["Br11OrderPaymentConditionsRow"] | null;
-            reservations: components["schemas"]["Br11InventoryReservationRequestsRow"][];
-            outward_batches: components["schemas"]["Br11OutwardBatchesRow"][];
-            change_requests: components["schemas"]["Br11SalesChangeRequestsRow"][];
-            closure_review: components["schemas"]["Br11SalesOrderClosureReviewsRow"] | null;
-            /** @description BR-08 PRODUCT_SALES invoices (BR-08 is the owner) */
-            invoices: components["schemas"]["OrderInvoiceRef"][];
-        };
-        Br11SalesOrdersRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            sales_order_number: string | null;
-            /** Format: uuid */
-            customer_id: string;
-            /** Format: uuid */
-            quote_id: string;
-            /** Format: uuid */
-            quote_revision_id: string;
-            customer_order_reference: string | null;
-            payment_terms_snapshot: string | null;
-            delivery_terms_snapshot: string | null;
-            /** @enum {string} */
-            status: "DRAFT" | "VERIFIED" | "PART_DELIVERED" | "DELIVERED" | "CANCELLED" | "CLOSED";
-            /** Format: uuid */
-            created_by_id: string;
-            /** Format: uuid */
-            verified_by_id: string | null;
-            /** Format: date-time */
-            verified_at: string | null;
-            /** Format: date-time */
-            cancelled_at: string | null;
-            /** Format: date-time */
-            closed_at: string | null;
-            /** Format: date-time */
-            created_at: string;
-        };
-        OrderAuthorisationDto: {
-            /** @enum {string} */
-            source_kind: "CUSTOMER_PO" | "ORDER_CONFIRMATION" | "EMAIL_AUTHORISATION";
-            /** @description Required for CUSTOMER_PO (the PO number) */
-            source_reference?: string;
-            /** @description Required for EMAIL_AUTHORISATION */
-            customer_email_sender?: string;
-            /** @example 2026-11-12T10:30:00+05:30 */
-            received_at: string;
-            evidence_uri: string;
-        };
-        VerifyOrderDto: {
-            /** @description The PENDING authorisation evidence Purchase checked against the quote + customer */
-            authorisation_event_id: string;
-        };
-        PaymentTermsDto: {
-            /**
-             * @description 11B-02 (NOT APPROVED as a policy): the terms THIS order was accepted on. No blanket advance.
-             * @enum {string}
-             */
-            advance_kind: "NOT_REQUIRED" | "FIXED_AMOUNT" | "PERCENTAGE" | "FULL";
-            /** @description Advance amount the accepted terms require (integer paise). Required unless NOT_REQUIRED (then omit it). */
-            required_amount_paise?: number;
-            /** @description PERCENTAGE only (required then): the % stated in the terms (recorded, not used to compute) */
-            required_percent?: number;
-            accepted_terms_evidence_uri: string;
-        };
-        ConfirmAdvanceDto: {
-            /** @description BR-08 payment receipt (same customer) that satisfies the advance */
-            br08_receipt_id: string;
-            finance_confirmation_reference: string;
-        };
-        ReserveDto: {
-            /**
-             * @description Reserved against the real ledger (fdn_reserve). One outward line later ships this whole reservation.
-             * @example 4
-             */
-            qty: number;
-        };
-        ReservationResult: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            sales_order_line_id: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            requested_qty: string;
-            client_idempotency_key: string;
-            /** Format: uuid */
-            ledger_reservation_id: string | null;
-            /** @enum {string} */
-            state: "REQUESTED" | "CONFIRMED" | "FAILED" | "RELEASED" | "CONSUMED";
-            error_message: string | null;
-            /** Format: uuid */
-            requested_by_id: string;
-            /** Format: date-time */
-            confirmed_at: string | null;
-            /** Format: date-time */
-            closed_at: string | null;
-            /** Format: date-time */
-            created_at: string;
-            /** @description Ledger allocatable after the reservation */
-            allocatable_after?: number;
-        };
-        OutwardLineDto: {
-            /** @description A ledger-CONFIRMED BR-11 reservation (its whole quantity ships on this line) */
-            reservation_request_id: string;
-        };
-        CreateOutwardDto: {
-            customer_id: string;
-            /** @enum {string} */
-            dispatch_mode: "COURIER" | "CUSTOMER_PICKUP" | "OWN_TRANSPORT" | "OTHER";
-            /** @description Required for OTHER (controlled Other, 11C-03) */
-            dispatch_mode_note?: string;
-            recipient_name: string;
-            destination_address: string;
-            /** @description Required for COURIER */
-            carrier_name?: string;
-            tracking_reference?: string;
-            lines: components["schemas"]["OutwardLineDto"][];
-        };
-        Br11PackingEvidenceRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            outward_line_id: string;
-            /** @enum {string} */
-            evidence_kind: "PHOTO" | "VIDEO" | "PACKING_LIST" | "SERIAL_LABEL" | "OTHER";
-            file_uri: string;
-            file_name: string;
-            /** Format: uuid */
-            captured_by_id: string;
-            /** Format: date-time */
-            captured_at: string;
-        };
-        Br11DeliveryEvidenceRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            outward_line_id: string;
-            /** @enum {string} */
-            delivery_status: "DELIVERED" | "FAILED" | "DAMAGED";
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            delivered_qty: string;
-            received_by_name: string | null;
-            /** Format: date-time */
-            delivered_at: string | null;
-            pod_uri: string | null;
-            remarks: string | null;
-            /** Format: uuid */
-            recorded_by_id: string;
-            /** Format: date-time */
-            created_at: string;
-        };
-        OutwardLineDetail: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            outward_batch_id: string;
-            /** Format: uuid */
-            sales_order_line_id: string;
-            /** Format: uuid */
-            reservation_request_id: string;
-            /** Format: uuid */
-            item_id: string;
-            uom: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            outward_qty: string;
-            /** @enum {string} */
-            status: "DRAFT" | "PICKED" | "DISPATCHED" | "DELIVERED";
-            verification_note: string | null;
-            serial_numbers: string[] | null;
-            /** Format: uuid */
-            pick_confirmed_by_id: string | null;
-            /** Format: date-time */
-            pick_confirmed_at: string | null;
-            /** Format: uuid */
-            inventory_issue_ref: string | null;
-            /** Format: date-time */
-            created_at: string;
-            packing_evidence: components["schemas"]["Br11PackingEvidenceRow"][];
-            delivery_evidence: components["schemas"]["Br11DeliveryEvidenceRow"][];
-        };
-        Br11CarrierTrackingEventsRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            outward_batch_id: string;
-            status_note: string;
-            provider_event_ref: string | null;
-            /** Format: date-time */
-            occurred_at: string;
-            /** Format: uuid */
-            recorded_by_id: string;
-            /** Format: date-time */
-            created_at: string;
-        };
-        OutwardDetail: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            outward_number: string | null;
-            /** Format: uuid */
-            customer_id: string;
-            /** @enum {string} */
-            dispatch_mode: "COURIER" | "CUSTOMER_PICKUP" | "OWN_TRANSPORT" | "OTHER";
-            dispatch_mode_note: string | null;
-            recipient_name: string;
-            destination_address: string;
-            carrier_name: string | null;
-            tracking_reference: string | null;
-            /** @enum {string} */
-            status: "DRAFT" | "DISPATCHED" | "CANCELLED";
-            /** Format: uuid */
-            created_by_id: string;
-            /** Format: uuid */
-            dispatched_by_id: string | null;
-            /** Format: date-time */
-            dispatched_at: string | null;
-            /** Format: date-time */
-            cancelled_at: string | null;
-            /** Format: date-time */
-            created_at: string;
-            lines: components["schemas"]["OutwardLineDetail"][];
-            tracking_events: components["schemas"]["Br11CarrierTrackingEventsRow"][];
-        };
-        PackingEvidenceDto: {
-            /** @enum {string} */
-            evidence_kind: "PHOTO" | "VIDEO" | "PACKING_LIST" | "SERIAL_LABEL" | "OTHER";
-            file_uri: string;
-            file_name: string;
-        };
-        PickDto: {
-            /** @description Item / part / quantity verification performed (11C-02) */
-            verification_note: string;
-            /** @description Required (one per unit) when the item is serial-tracked */
-            serial_numbers?: string[];
-        };
-        Br11OutwardLinesRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            outward_batch_id: string;
-            /** Format: uuid */
-            sales_order_line_id: string;
-            /** Format: uuid */
-            reservation_request_id: string;
-            /** Format: uuid */
-            item_id: string;
-            uom: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            outward_qty: string;
-            /** @enum {string} */
-            status: "DRAFT" | "PICKED" | "DISPATCHED" | "DELIVERED";
-            verification_note: string | null;
-            serial_numbers: string[] | null;
-            /** Format: uuid */
-            pick_confirmed_by_id: string | null;
-            /** Format: date-time */
-            pick_confirmed_at: string | null;
-            /** Format: uuid */
-            inventory_issue_ref: string | null;
-            /** Format: date-time */
-            created_at: string;
-        };
-        DispatchOutwardDto: {
-            tracking_reference?: string;
-        };
-        TrackingEventDto: {
-            status_note: string;
-            provider_event_ref?: string;
-            occurred_at: string;
-        };
-        DeliveryEvidenceDto: {
-            /** @enum {string} */
-            delivery_status: "DELIVERED" | "FAILED" | "DAMAGED";
-            /** @description DELIVERED (required): quantity confirmed by the POD (> 0, <= shipped). FAILED / DAMAGED: omit or 0. */
-            delivered_qty?: number;
-            /** @description DELIVERED: required */
-            received_by_name?: string;
-            /** @description DELIVERED: required */
-            delivered_at?: string;
-            /** @description DELIVERED (required): line-specific POD / customer receipt (11C-04) */
-            pod_uri?: string;
-            /** @description Required for FAILED / DAMAGED */
-            remarks?: string;
-        };
-        ChangeRequestDto: {
-            /** @description Omit for a whole-order change */
-            sales_order_line_id?: string;
-            /** @enum {string} */
-            change_kind: "PRICE" | "QTY" | "CANCELLATION" | "SUBSTITUTION" | "BACKORDER_REMOVAL" | "DELIVERY_DATE" | "OTHER";
-            reason: string;
-            customer_evidence_uri?: string;
-            /** @description SUBSTITUTION: engineer / technical suitability evidence (11B-09) */
-            technical_approval_evidence_uri?: string;
-            financial_impact_description?: string;
-        };
-        DecideChangeRequestDto: {
-            /** @enum {string} */
-            decision: "APPROVED" | "REJECTED";
-            decision_note?: string;
-        };
-        ChangeDecisionResult: {
-            change_request: components["schemas"]["Br11SalesChangeRequestsRow"];
-            order: components["schemas"]["SalesOrderDetail"];
-        };
-        ShortCloseLineDto: {
-            /** @description Why the rest will not be delivered (e.g. lost in transit, customer accepted the shortfall). */
-            reason: string;
-        };
-        CloseOrderDto: {
-            closure_reason: string;
         };
         ReturnLineInputDto: {
             /**
@@ -17310,6 +11331,9 @@ export interface components {
             /** @enum {string} */
             decision: "APPROVED" | "REJECTED" | "HOLD";
         };
+        ReasonDto: {
+            reason: string;
+        };
         EvidenceDto: {
             /** @enum {string} */
             evidence_kind: "CUSTOMER_PHOTO" | "RECEIPT_PHOTO" | "PART_LABEL" | "DELIVERY_POD" | "INVOICE" | "TEST_REPORT" | "OTHER";
@@ -17321,6 +11345,15 @@ export interface components {
              * @description Required for RECEIPT_PHOTO (the receipt line it shows)
              */
             receipt_line_id?: string;
+        };
+        ReturnCommunicationDto: {
+            /** @enum {string} */
+            kind: "ACKNOWLEDGEMENT" | "RETURN_INSTRUCTIONS" | "REJECTION" | "OUTCOME" | "REFUND_STATUS" | "REPLACEMENT_TRACKING" | "CLOSURE" | "OTHER";
+            /** @enum {string} */
+            channel: "EMAIL" | "WHATSAPP" | "PHONE" | "WEB" | "OTHER";
+            recipient: string;
+            summary: string;
+            evidence_uri?: string;
         };
         CustodyExceptionDto: {
             /**
@@ -18454,6 +12487,10 @@ export interface components {
             document_uri: string;
         };
         SupplierInvoiceView: {
+            /** @description 057: the PO's supplier reference (acknowledgement, Purchase), read-only */
+            po_supplier_reference: string | null;
+            /** @description 057: supplier quote number(s) the PO was raised from */
+            po_supplier_quote_refs: string[];
             /** Format: uuid */
             id: string;
             /** Format: uuid */
@@ -18487,6 +12524,11 @@ export interface components {
             refunded_paise: string;
         };
         SupplierApInboxRow: {
+            /** @description 057: the PO's supplier reference (acknowledgement, Purchase), read-only */
+            po_supplier_reference: string | null;
+            /** @description 057: supplier quote number(s) the PO was raised from */
+            po_supplier_quote_refs: string[];
+            po_number: string;
             /** Format: uuid */
             id: string;
             /** Format: uuid */
@@ -18531,6 +12573,6270 @@ export interface components {
              * @example 2026-11-30
              */
             posted_on: string;
+        };
+        RegisterCaseDto: {
+            customer_id: string;
+            /** @enum {string} */
+            complaint_type: "WARRANTY_ENQUIRY" | "REPEAT_FAILURE" | "SERVICE_COMPLAINT" | "DELIVERY_ISSUE";
+            /** @enum {string} */
+            channel: "EMAIL" | "WHATSAPP" | "PHONE" | "CUSTOMER_PORTAL" | "WALK_IN" | "OTHER";
+            contact_name: string;
+            /** @description Phone / email of the complainant */
+            contact_detail: string;
+            fault_description: string;
+            /** @enum {string} */
+            priority?: "NORMAL" | "URGENT" | "CRITICAL";
+            /** @description Original Job ID if known; otherwise leave empty and Purchase matches it later */
+            original_job_id?: string;
+            /** @description Customer's own reference (DC no., old job no.) when the original job is unknown */
+            customer_reference?: string;
+        };
+        CaseRepeatJob: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            case_id: string;
+            /** Format: uuid */
+            repeat_job_id: string;
+            /** Format: uuid */
+            linked_by_id: string;
+            /** Format: date-time */
+            linked_at: string;
+            job_number: string;
+            job_status: string;
+            /** @example R01 */
+            repeat_ref: string;
+            repeat_number: number;
+            /** Format: uuid */
+            previous_job_id: string | null;
+        };
+        Br09TechnicalAssessmentsRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            case_id: string;
+            /** Format: uuid */
+            repeat_job_id: string;
+            /** @enum {string} */
+            outcome: "REPEAT_FAULT" | "DIFFERENT_FAULT" | "USER_DAMAGE" | "NFF" | "NOT_REPAIRABLE" | "EXTERNAL_EVALUATION";
+            findings: string;
+            root_cause_category: string | null;
+            root_cause: string | null;
+            /** Format: uuid */
+            assessed_by_id: string;
+            /** Format: date-time */
+            assessed_at: string;
+        };
+        Br09ClaimDecisionsRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            case_id: string;
+            /** @enum {string} */
+            resolution: "WARRANTY_REPAIR" | "PAID_REPAIR" | "GOODWILL" | "REPLACEMENT" | "REFUND_REVIEW" | "REJECTED" | "INFORMATION_ONLY";
+            decision_reason: string;
+            /** Format: uuid */
+            decided_by_id: string;
+            decided_role_code: string;
+            warranty_status_at_decision: string;
+            is_current: boolean;
+            /** Format: date-time */
+            decided_at: string;
+        };
+        Br09GoodwillApprovalsRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            decision_id: string;
+            /** @enum {string} */
+            outcome: "APPROVED" | "REJECTED";
+            note: string;
+            /** Format: uuid */
+            approved_by_id: string;
+            approver_role_code: string;
+            /** Format: date-time */
+            approved_at: string;
+        };
+        Br09CreditNoteRequestsRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            case_id: string;
+            /** Format: uuid */
+            decision_id: string;
+            /** Format: uuid */
+            invoice_id: string;
+            /** Format: uuid */
+            failed_job_id: string;
+            /** @enum {string} */
+            request_status: "REQUESTED" | "FULFILLED" | "DECLINED";
+            /** Format: uuid */
+            requested_by_id: string;
+            /** Format: date-time */
+            requested_at: string;
+            /** Format: uuid */
+            br08_credit_note_id: string | null;
+            /** Format: uuid */
+            resolved_by_id: string | null;
+            /** Format: date-time */
+            resolved_at: string | null;
+            decline_reason: string | null;
+        };
+        Br09CustomerCommunicationsRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            case_id: string;
+            /** @enum {string} */
+            comm_type: "ACKNOWLEDGEMENT" | "STATUS_UPDATE" | "DECISION" | "RESOLUTION";
+            /** @enum {string} */
+            channel: "EMAIL" | "WHATSAPP" | "PHONE" | "CUSTOMER_PORTAL" | "WALK_IN" | "OTHER";
+            summary: string;
+            /** Format: uuid */
+            sent_by_id: string;
+            /** Format: date-time */
+            sent_at: string;
+        };
+        Br09CaseSlaRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            case_id: string;
+            /** @enum {string} */
+            event_code: "ACKNOWLEDGEMENT" | "INITIAL_ASSESSMENT" | "RESOLUTION";
+            /** Format: date-time */
+            started_at: string;
+            /** Format: date-time */
+            due_at: string | null;
+            /** Format: date-time */
+            completed_at: string | null;
+            /** @enum {string} */
+            state: "OPEN" | "MET" | "BREACHED" | "NO_TARGET";
+        };
+        Br09CaseFeedbackRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            case_id: string;
+            rating: number | null;
+            comment: string | null;
+            /** Format: uuid */
+            recorded_by_id: string;
+            /** Format: date-time */
+            recorded_at: string;
+        };
+        Br09CaseEvidenceRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            case_id: string;
+            /** Format: uuid */
+            claim_decision_id: string | null;
+            /** @enum {string} */
+            evidence_type: "CUSTOMER_PHOTO" | "CUSTOMER_VIDEO" | "CUSTOMER_EMAIL" | "ORIGINAL_INVOICE" | "DELIVERY_POD" | "TEST_RECORD";
+            file_uri: string;
+            file_name: string;
+            description: string | null;
+            /** @enum {string} */
+            submitted_by_kind: "CUSTOMER" | "STAFF";
+            /** Format: date-time */
+            received_at: string;
+            /** Format: uuid */
+            recorded_by_id: string;
+            /** Format: date-time */
+            recorded_at: string;
+        };
+        Br09RefundReplacementReviewsRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            decision_id: string;
+            /** @enum {string} */
+            outcome: "APPROVED" | "REJECTED";
+            note: string;
+            /** Format: uuid */
+            reviewed_by_id: string;
+            reviewer_role_code: string;
+            /** Format: date-time */
+            reviewed_at: string;
+        };
+        CaseDetail: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            case_number: string;
+            /** Format: uuid */
+            customer_id: string;
+            /** @enum {string} */
+            complaint_type: "WARRANTY_ENQUIRY" | "REPEAT_FAILURE" | "SERVICE_COMPLAINT" | "DELIVERY_ISSUE";
+            /** @enum {string} */
+            channel: "EMAIL" | "WHATSAPP" | "PHONE" | "CUSTOMER_PORTAL" | "WALK_IN" | "OTHER";
+            contact_name: string;
+            contact_detail: string;
+            fault_description: string;
+            /** @enum {string} */
+            priority: "NORMAL" | "URGENT" | "CRITICAL";
+            customer_reference: string | null;
+            /** Format: uuid */
+            original_job_id: string | null;
+            /** Format: uuid */
+            original_invoice_id: string | null;
+            /**
+             * Format: date-time
+             * @description date column, serialised as ISO timestamp
+             */
+            original_pod_date: string | null;
+            /**
+             * Format: date-time
+             * @description date column, serialised as ISO timestamp
+             */
+            warranty_end_date: string | null;
+            /** @enum {string} */
+            warranty_status: "IN_WARRANTY" | "OUT_OF_WARRANTY" | "UNKNOWN";
+            /** Format: uuid */
+            matched_by_id: string | null;
+            /** Format: date-time */
+            matched_at: string | null;
+            /** @enum {string} */
+            case_status: "REGISTERED" | "UNDER_REVIEW" | "DECIDED" | "CLOSED" | "ON_HOLD" | "CANCELLED";
+            /** Format: uuid */
+            assigned_to_id: string | null;
+            /** Format: date-time */
+            review_started_at: string | null;
+            /** Format: uuid */
+            registered_by_id: string;
+            /** Format: date-time */
+            registered_at: string;
+            /** Format: uuid */
+            closed_by_id: string | null;
+            /** Format: date-time */
+            closed_at: string | null;
+            closure_disposition: string | null;
+            closure_reason: string | null;
+            /** @enum {string|null} */
+            hold_from_status: "REGISTERED" | "UNDER_REVIEW" | null;
+            hold_reason: string | null;
+            /** Format: uuid */
+            held_by_id: string | null;
+            /** Format: date-time */
+            held_at: string | null;
+            /** Format: uuid */
+            last_resumed_by_id: string | null;
+            /** Format: date-time */
+            last_resumed_at: string | null;
+            /** Format: uuid */
+            cancelled_by_id: string | null;
+            /** Format: date-time */
+            cancelled_at: string | null;
+            cancel_reason: string | null;
+            customer_name: string | null;
+            customer_code: string | null;
+            /** @description id, job_number, status, closed_at, assembly_name, serial_number, challan_number, dispatch_date */
+            original_job: {
+                [key: string]: unknown;
+            } | null;
+            /** @description Employee id -> full name for every actor id on the case (own company only) */
+            employee_names: {
+                [key: string]: string;
+            };
+            /** @description id, invoice_number, invoice_status, total_paise */
+            original_invoice: {
+                [key: string]: unknown;
+            } | null;
+            /** @description Why the case cannot be closed yet (null = closable or closed) */
+            closure_blocker: string | null;
+            repeat_jobs: components["schemas"]["CaseRepeatJob"][];
+            technical_assessments: components["schemas"]["Br09TechnicalAssessmentsRow"][];
+            decisions: components["schemas"]["Br09ClaimDecisionsRow"][];
+            goodwill_approvals: components["schemas"]["Br09GoodwillApprovalsRow"][];
+            credit_note_requests: components["schemas"]["Br09CreditNoteRequestsRow"][];
+            communications: components["schemas"]["Br09CustomerCommunicationsRow"][];
+            sla: components["schemas"]["Br09CaseSlaRow"][];
+            feedback: components["schemas"]["Br09CaseFeedbackRow"] | null;
+            evidence: components["schemas"]["Br09CaseEvidenceRow"][];
+            refund_replacement_reviews: components["schemas"]["Br09RefundReplacementReviewsRow"][];
+        };
+        Br09SupportCasesRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            case_number: string;
+            /** Format: uuid */
+            customer_id: string;
+            /** @enum {string} */
+            complaint_type: "WARRANTY_ENQUIRY" | "REPEAT_FAILURE" | "SERVICE_COMPLAINT" | "DELIVERY_ISSUE";
+            /** @enum {string} */
+            channel: "EMAIL" | "WHATSAPP" | "PHONE" | "CUSTOMER_PORTAL" | "WALK_IN" | "OTHER";
+            contact_name: string;
+            contact_detail: string;
+            fault_description: string;
+            /** @enum {string} */
+            priority: "NORMAL" | "URGENT" | "CRITICAL";
+            customer_reference: string | null;
+            /** Format: uuid */
+            original_job_id: string | null;
+            /** Format: uuid */
+            original_invoice_id: string | null;
+            /**
+             * Format: date-time
+             * @description date column, serialised as ISO timestamp
+             */
+            original_pod_date: string | null;
+            /**
+             * Format: date-time
+             * @description date column, serialised as ISO timestamp
+             */
+            warranty_end_date: string | null;
+            /** @enum {string} */
+            warranty_status: "IN_WARRANTY" | "OUT_OF_WARRANTY" | "UNKNOWN";
+            /** Format: uuid */
+            matched_by_id: string | null;
+            /** Format: date-time */
+            matched_at: string | null;
+            /** @enum {string} */
+            case_status: "REGISTERED" | "UNDER_REVIEW" | "DECIDED" | "CLOSED" | "ON_HOLD" | "CANCELLED";
+            /** Format: uuid */
+            assigned_to_id: string | null;
+            /** Format: date-time */
+            review_started_at: string | null;
+            /** Format: uuid */
+            registered_by_id: string;
+            /** Format: date-time */
+            registered_at: string;
+            /** Format: uuid */
+            closed_by_id: string | null;
+            /** Format: date-time */
+            closed_at: string | null;
+            closure_disposition: string | null;
+            closure_reason: string | null;
+            /** @enum {string|null} */
+            hold_from_status: "REGISTERED" | "UNDER_REVIEW" | null;
+            hold_reason: string | null;
+            /** Format: uuid */
+            held_by_id: string | null;
+            /** Format: date-time */
+            held_at: string | null;
+            /** Format: uuid */
+            last_resumed_by_id: string | null;
+            /** Format: date-time */
+            last_resumed_at: string | null;
+            /** Format: uuid */
+            cancelled_by_id: string | null;
+            /** Format: date-time */
+            cancelled_at: string | null;
+            cancel_reason: string | null;
+        };
+        MatchOriginalJobDto: {
+            original_job_id: string;
+        };
+        StartReviewDto: {
+            /** @description Purchase employee to own the case (defaults to the caller) */
+            assigned_to_id?: string;
+        };
+        CommunicationDto: {
+            /** @enum {string} */
+            comm_type: "ACKNOWLEDGEMENT" | "STATUS_UPDATE" | "DECISION" | "RESOLUTION";
+            /** @enum {string} */
+            channel: "EMAIL" | "WHATSAPP" | "PHONE" | "CUSTOMER_PORTAL" | "WALK_IN" | "OTHER";
+            summary: string;
+        };
+        LinkRepeatJobToCaseDto: {
+            /** @description A job already linked via POST /jobs/:id/repeat-link (BR-02) */
+            repeat_job_id: string;
+        };
+        TechnicalAssessmentDto: {
+            repeat_job_id: string;
+            /** @enum {string} */
+            outcome: "REPEAT_FAULT" | "DIFFERENT_FAULT" | "USER_DAMAGE" | "NFF" | "NOT_REPAIRABLE" | "EXTERNAL_EVALUATION";
+            findings: string;
+            /** @description Free category for RCA analytics (categories not yet fixed by client) */
+            root_cause_category?: string;
+            root_cause?: string;
+        };
+        ClaimDecisionDto: {
+            /** @enum {string} */
+            resolution: "WARRANTY_REPAIR" | "PAID_REPAIR" | "GOODWILL" | "REPLACEMENT" | "REFUND_REVIEW" | "REJECTED" | "INFORMATION_ONLY";
+            decision_reason: string;
+        };
+        GoodwillApprovalDto: {
+            /** @enum {string} */
+            outcome: "APPROVED" | "REJECTED";
+            note: string;
+        };
+        RefundReplacementReviewDto: {
+            /** @enum {string} */
+            outcome: "APPROVED" | "REJECTED";
+            note: string;
+        };
+        CaseEvidenceDto: {
+            /** @enum {string} */
+            evidence_type: "CUSTOMER_PHOTO" | "CUSTOMER_VIDEO" | "CUSTOMER_EMAIL" | "ORIGINAL_INVOICE" | "DELIVERY_POD" | "TEST_RECORD";
+            /** @example s3://evidence/case-123/photo1.jpg */
+            file_uri: string;
+            /** @example photo1.jpg */
+            file_name: string;
+            description?: string;
+            /** @enum {string} */
+            submitted_by_kind: "CUSTOMER" | "STAFF";
+            /** @description When the evidence was received (default now; never in the future) */
+            received_at?: string;
+            /** @description Optional: the claim decision this evidence supports (same case) */
+            claim_decision_id?: string;
+        };
+        CaseReasonDto: {
+            reason: string;
+        };
+        CloseCaseDto: {
+            closure_reason: string;
+        };
+        FeedbackDto: {
+            rating?: number;
+            comment?: string;
+        };
+        Br08CreditNotesRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            invoice_id: string;
+            /** Format: uuid */
+            customer_id: string;
+            credit_note_number: string;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            credit_note_seq: string;
+            fiscal_year: string;
+            /**
+             * Format: date-time
+             * @description date column, serialised as ISO timestamp
+             */
+            credit_note_date: string;
+            /** @enum {string} */
+            reason_code: "WARRANTY_FAILURE" | "INVOICE_CORRECTION" | "SALES_RETURN";
+            reason: string;
+            /** Format: uuid */
+            failed_job_id: string | null;
+            /**
+             * Format: date-time
+             * @description date column, serialised as ISO timestamp
+             */
+            warranty_start_date: string | null;
+            /**
+             * Format: date-time
+             * @description date column, serialised as ISO timestamp
+             */
+            warranty_end_date: string | null;
+            /** Format: uuid */
+            warranty_return_job_id: string | null;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            sub_total_paise: string;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            cgst_paise: string;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            sgst_paise: string;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            igst_paise: string;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            total_paise: string;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            payments_reversed_paise: string;
+            /** Format: uuid */
+            issued_by_id: string;
+            /** Format: date-time */
+            issued_at: string;
+        };
+        CreditNoteFulfilled: {
+            request: components["schemas"]["Br09CreditNoteRequestsRow"];
+            credit_note: components["schemas"]["Br08CreditNotesRow"];
+        };
+        DeclineCreditNoteDto: {
+            reason: string;
+        };
+        Br09VRepeatFailuresRow: {
+            /** Format: uuid */
+            company_id: string | null;
+            /** Format: uuid */
+            original_job_id: string | null;
+            original_job_number: string | null;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            repeat_count: string | null;
+            latest_repeat_number: number | null;
+            repeat_job_numbers: string[] | null;
+            assessment_outcomes: string[] | null;
+        };
+        Br09VRootCauseRow: {
+            /** Format: uuid */
+            company_id: string | null;
+            outcome: string | null;
+            root_cause_category: string | null;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            assessments: string | null;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            cases: string | null;
+        };
+        Br09VGoodwillRow: {
+            /** Format: uuid */
+            company_id: string | null;
+            /** Format: uuid */
+            case_id: string | null;
+            case_number: string | null;
+            /** Format: uuid */
+            decision_id: string | null;
+            /** Format: date-time */
+            decided_at: string | null;
+            is_current: boolean | null;
+            warranty_status: string | null;
+            goodwill_outcome: string | null;
+            /** Format: uuid */
+            approved_by_id: string | null;
+            /** Format: date-time */
+            approved_at: string | null;
+        };
+        Br09VFeedbackRow: {
+            /** Format: uuid */
+            company_id: string | null;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            responses: string | null;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            rated: string | null;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            average_rating: string | null;
+        };
+        SupportAnalytics: {
+            cases_by_status: Record<string, never>[];
+            repeat_failures: components["schemas"]["Br09VRepeatFailuresRow"][];
+            root_cause: components["schemas"]["Br09VRootCauseRow"][];
+            goodwill: components["schemas"]["Br09VGoodwillRow"][];
+            feedback: components["schemas"]["Br09VFeedbackRow"] | null;
+            sla: Record<string, never>[];
+        };
+        SupportAuthorityStatus: {
+            /** @enum {string} */
+            decision_kind: "CLAIM_DECISION" | "GOODWILL_APPROVAL" | "REFUND_REPLACEMENT_REVIEW" | "REPLACEMENT_APPROVAL";
+            approver_role_code: string | null;
+            /** @example CLIENT-UNCONFIRMED (decisions blocked) */
+            status: string;
+            note: string | null;
+            /** Format: date-time */
+            updated_at: string | null;
+        };
+        Br09SlaTargetsRow: {
+            /** Format: uuid */
+            company_id: string;
+            /** @enum {string} */
+            priority: "NORMAL" | "URGENT" | "CRITICAL";
+            /** @enum {string} */
+            event_code: "ACKNOWLEDGEMENT" | "INITIAL_ASSESSMENT" | "RESOLUTION";
+            target_amount: number;
+            /** @enum {string} */
+            target_unit: "WORKING_HOUR" | "WORKING_DAY";
+            /** Format: uuid */
+            updated_by_id: string | null;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        Br09Config: {
+            authorities: components["schemas"]["SupportAuthorityStatus"][];
+            sla_targets: components["schemas"]["Br09SlaTargetsRow"][];
+        };
+        AuthorityConfigDto: {
+            /** @enum {string} */
+            decision_kind: "CLAIM_DECISION" | "GOODWILL_APPROVAL" | "REFUND_REPLACEMENT_REVIEW" | "REPLACEMENT_APPROVAL";
+            /**
+             * @description null = unassign (decisions blocked again)
+             * @enum {string|null}
+             */
+            approver_role_code?: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN" | null;
+            note?: string;
+        };
+        SlaTargetDto: {
+            /** @enum {string} */
+            priority: "NORMAL" | "URGENT" | "CRITICAL";
+            /** @enum {string} */
+            event_code: "ACKNOWLEDGEMENT" | "INITIAL_ASSESSMENT" | "RESOLUTION";
+            target_amount: number;
+            /** @enum {string} */
+            target_unit: "WORKING_HOUR" | "WORKING_DAY";
+        };
+        SupportCaseListRow: {
+            /** Format: uuid */
+            id: string;
+            case_number: string;
+            /** @enum {string} */
+            case_status: "REGISTERED" | "UNDER_REVIEW" | "DECIDED" | "CLOSED" | "ON_HOLD" | "CANCELLED";
+            complaint_type: string;
+            channel: string;
+            /** @enum {string} */
+            priority: "NORMAL" | "URGENT" | "CRITICAL";
+            /** Format: uuid */
+            customer_id: string;
+            customer_name: string;
+            customer_code: string;
+            contact_name: string;
+            fault_description: string;
+            customer_reference: string | null;
+            /** Format: uuid */
+            original_job_id: string | null;
+            original_job_number: string | null;
+            /** @enum {string} */
+            warranty_status: "IN_WARRANTY" | "OUT_OF_WARRANTY" | "UNKNOWN";
+            /** Format: date */
+            warranty_end_date: string | null;
+            /** Format: date-time */
+            registered_at: string;
+            registered_by_name: string | null;
+            assigned_to_name: string | null;
+            repeat_jobs: number;
+            /** @description Resolution of the current claim decision */
+            current_resolution: string | null;
+            /** @description Credit-note requests still REQUESTED (waiting for Finance) */
+            open_credit_note_requests: number;
+            /** @description Why the case cannot close yet (null when closed / cancelled) */
+            closure_blocker: string | null;
+        };
+        SupportCaseListPage: {
+            /** @description Open cases first (by priority), then newest registered */
+            rows: components["schemas"]["SupportCaseListRow"][];
+            total: number;
+            page: number;
+            page_size: number;
+            /** @description Cases per status over company + search only; zeros included */
+            counts_by_status: {
+                [key: string]: number;
+            };
+        };
+        CustomerJobRow: {
+            /** Format: uuid */
+            job_id: string;
+            job_number: string;
+            job_status: string;
+            assembly_name: string;
+            serial_number: string | null;
+            challan_number: string;
+            /** Format: date */
+            dispatch_date: string;
+            /**
+             * Format: date
+             * @description Proof-of-delivery date (warranty starts here)
+             */
+            delivered_on: string | null;
+            /** @description Warranty term (assembly term, else 3 months) */
+            warranty_months: number;
+            /** Format: date */
+            warranty_end_date: string | null;
+            /**
+             * @description Advisory, from today; UNKNOWN until a proof of delivery exists
+             * @enum {string}
+             */
+            warranty_status: "IN_WARRANTY" | "OUT_OF_WARRANTY" | "UNKNOWN";
+            /** @description R01, R02 … when this job is itself a repeat return */
+            repeat_ref: string | null;
+        };
+        CustomerJobsPage: {
+            /** @description Newest dispatch first */
+            rows: components["schemas"]["CustomerJobRow"][];
+            total: number;
+            page: number;
+            page_size: number;
+        };
+        RepeatCandidateRow: {
+            /** Format: uuid */
+            job_id: string;
+            job_number: string;
+            job_status: string;
+            jin_number: string;
+            assembly_name: string;
+            serial_number: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** @description R01 … when already linked as a repeat return */
+            repeat_ref: string | null;
+            /** @description Original job of that repeat link */
+            repeat_of_job_number: string | null;
+            /**
+             * @description ATTACH = already a repeat of the case original (POST /support-cases/:id/repeat-jobs); LINK_AND_ATTACH = not a repeat yet (POST /jobs/:id/repeat-link first); OTHER_ORIGINAL = a repeat of a different job (cannot join this case)
+             * @enum {string}
+             */
+            action: "ATTACH" | "LINK_AND_ATTACH" | "OTHER_ORIGINAL";
+        };
+        RepeatCandidatesPage: {
+            /** @description Newest job first */
+            rows: components["schemas"]["RepeatCandidateRow"][];
+            total: number;
+            page: number;
+            page_size: number;
+        };
+        CnRequestRow: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            request_status: "REQUESTED" | "FULFILLED" | "DECLINED";
+            /** Format: date-time */
+            requested_at: string;
+            requested_by_name: string | null;
+            /** Format: date-time */
+            resolved_at: string | null;
+            resolved_by_name: string | null;
+            decline_reason: string | null;
+            /** Format: uuid */
+            case_id: string;
+            case_number: string;
+            customer_name: string;
+            /** @description Resolution of the decision that raised the request */
+            resolution: string | null;
+            /** Format: uuid */
+            invoice_id: string;
+            invoice_number: string;
+            invoice_status: string;
+            /** @description Integer paise as a decimal string */
+            invoice_total_paise: string;
+            failed_job_number: string;
+            /** Format: uuid */
+            credit_note_id: string | null;
+            credit_note_number: string | null;
+        };
+        CnRequestPage: {
+            /** @description REQUESTED first, then newest */
+            rows: components["schemas"]["CnRequestRow"][];
+            total: number;
+            page: number;
+            page_size: number;
+            /** @description Requests per status over company + search; zeros included */
+            counts_by_status: {
+                [key: string]: number;
+            };
+        };
+        EngineerAssessmentRow: {
+            /** Format: uuid */
+            case_id: string;
+            case_number: string;
+            /** @enum {string} */
+            case_status: "REGISTERED" | "UNDER_REVIEW" | "DECIDED" | "CLOSED" | "ON_HOLD" | "CANCELLED";
+            complaint_type: string;
+            fault_description: string;
+            customer_name: string;
+            /** Format: uuid */
+            repeat_job_id: string;
+            job_number: string;
+            repeat_ref: string | null;
+            original_job_number: string | null;
+            assembly_name: string;
+            serial_number: string | null;
+            assessments: number;
+            latest_outcome: string | null;
+            /** Format: date-time */
+            linked_at: string;
+        };
+        EngineerAssessmentsPage: {
+            /** @description Not yet assessed first, then oldest link */
+            rows: components["schemas"]["EngineerAssessmentRow"][];
+            total: number;
+            page: number;
+            page_size: number;
+        };
+        CustodyAckDto: {
+            condition_note?: string;
+        };
+        Br03CustodyAcknowledgementsRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            assignment_id: string;
+            /** Format: uuid */
+            unit_id: string;
+            /** Format: uuid */
+            engineer_id: string;
+            /** Format: date-time */
+            acknowledged_at: string;
+            condition_note: string | null;
+        };
+        AddJobPhotoDto: {
+            /** @enum {string} */
+            stage: "CUSTODY" | "REPAIR";
+            /**
+             * @default PHOTO
+             * @enum {string}
+             */
+            media_type: "PHOTO" | "VIDEO";
+            /** @example /api/uploads/0b9f… */
+            file_uri: string;
+            file_name: string;
+        };
+        JobPhotoCreated: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** @enum {string} */
+            stage: "CUSTODY" | "REPAIR";
+            /** @enum {string} */
+            media_type: "PHOTO" | "VIDEO";
+            file_uri: string;
+            file_name: string;
+            /** Format: uuid */
+            uploaded_by_id: string;
+            /** Format: date-time */
+            uploaded_at: string;
+        };
+        JobPhotoRow: {
+            /** @enum {string} */
+            stage: "UNIT" | "CUSTODY" | "INSPECTION" | "REPAIR";
+            /** Format: uuid */
+            id: string;
+            /** @description "/api/uploads/<id>" for a server upload: GET it with the bearer token */
+            file_uri: string;
+            file_name: string;
+            /** @enum {string} */
+            media_type: "PHOTO" | "VIDEO";
+            /** Format: uuid */
+            uploaded_by_id: string;
+            uploaded_by_name: string | null;
+            /** Format: date-time */
+            uploaded_at: string;
+            /**
+             * Format: uuid
+             * @description INSPECTION only: the report version
+             */
+            inspection_version_id: string | null;
+            /** @description false = the reference is not a server upload (never uploaded); nothing to show */
+            viewable: boolean;
+        };
+        Br03InspectionSessionsRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            assignment_id: string;
+            /** Format: uuid */
+            engineer_id: string;
+            /** Format: date-time */
+            started_at: string;
+            /** Format: date-time */
+            completed_at: string | null;
+            /** @enum {string} */
+            status: "ACTIVE" | "PAUSED" | "COMPLETED" | "INTERRUPTED";
+            interrupted_reason: string | null;
+        };
+        Br03VEngineerTimeTotalsRow: {
+            /** Format: uuid */
+            company_id: string | null;
+            /** Format: uuid */
+            job_id: string | null;
+            /** Format: uuid */
+            engineer_id: string | null;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            active_seconds: string | null;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            paused_seconds: string | null;
+            /** Format: date-time */
+            first_inspection_start: string | null;
+            /** Format: date-time */
+            last_inspection_finish: string | null;
+        };
+        InspectionSessionsResponse: {
+            /** @description Ordered by started_at */
+            sessions: components["schemas"]["Br03InspectionSessionsRow"][];
+            /** @description Per-engineer totals (view br03_v_engineer_time_totals) */
+            time_totals: components["schemas"]["Br03VEngineerTimeTotalsRow"][];
+        };
+        PauseSessionDto: {
+            pause_reason: string;
+            pause_category?: string;
+        };
+        Br03InspectionReportsRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            engineer_id: string;
+            current_version_no: number;
+            /** @enum {string} */
+            status: "DRAFT" | "SUBMITTED" | "RETURNED" | "ACCEPTED" | "AMENDMENT_REQUIRED";
+            latest_outcome: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        Br03InspectionReportVersionsRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            report_id: string;
+            version_no: number;
+            /** Format: uuid */
+            assignment_id: string;
+            /** Format: uuid */
+            engineer_id: string;
+            inspection_description: string;
+            /** @enum {string} */
+            outcome: "REPAIR_REQUIRED" | "NO_FAULT_FOUND" | "NOT_REPAIRABLE" | "EXTERNAL_REPAIR_REQUIRED" | "FURTHER_INSPECTION_REQUIRED";
+            /** Format: date-time */
+            submitted_at: string;
+            amendment_reason: string | null;
+            /** @enum {string} */
+            version_status: "SUBMITTED" | "ACCEPTED" | "RETURNED" | "SUPERSEDED";
+        };
+        Br03InspectionReviewsRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            version_id: string;
+            /** Format: uuid */
+            reviewer_id: string;
+            /** @enum {string} */
+            review_decision: "ACCEPT" | "RETURN";
+            review_comment: string | null;
+            /** Format: date-time */
+            reviewed_at: string;
+        };
+        InspectionReportDetail: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            engineer_id: string;
+            current_version_no: number;
+            /** @enum {string} */
+            status: "DRAFT" | "SUBMITTED" | "RETURNED" | "ACCEPTED" | "AMENDMENT_REQUIRED";
+            latest_outcome: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            /** @description Ordered by version_no */
+            versions: components["schemas"]["Br03InspectionReportVersionsRow"][];
+            /** @description Purchase ACCEPT/RETURN decisions on this report's versions, ordered by reviewed_at (G13). review_comment is always present on a RETURN. */
+            reviews: components["schemas"]["Br03InspectionReviewsRow"][];
+        };
+        Br03InspectionMediaRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            report_id: string;
+            /** Format: uuid */
+            version_id: string | null;
+            /** Format: uuid */
+            job_id: string;
+            /** @enum {string} */
+            media_type: "PHOTO" | "VIDEO";
+            file_uri: string;
+            file_name: string;
+            /** Format: uuid */
+            uploaded_by_id: string;
+            /** Format: date-time */
+            uploaded_at: string;
+            customer_visible: boolean;
+        };
+        AddInspectionMediaDto: {
+            /** @enum {string} */
+            media_type: "PHOTO" | "VIDEO";
+            file_uri: string;
+            file_name: string;
+            customer_visible?: boolean;
+        };
+        SubmitInspectionVersionDto: {
+            inspection_description: string;
+            /** @enum {string} */
+            outcome: "REPAIR_REQUIRED" | "NO_FAULT_FOUND" | "NOT_REPAIRABLE" | "EXTERNAL_REPAIR_REQUIRED" | "FURTHER_INSPECTION_REQUIRED";
+            amendment_reason?: string;
+        };
+        InspectionVersionResult: {
+            /** @description Report header after the change */
+            report: components["schemas"]["Br03InspectionReportsRow"];
+            /** @description The submitted / reviewed version */
+            version: components["schemas"]["Br03InspectionReportVersionsRow"];
+        };
+        ReviewInspectionDto: {
+            /** @enum {string} */
+            decision: "ACCEPT" | "RETURN";
+            comment?: string;
+        };
+        CreateMaterialRequestDto: {
+            /** @enum {string} */
+            priority: "NORMAL" | "URGENT" | "CRITICAL";
+            required_by_date?: string;
+            required_by_reason?: string;
+        };
+        Br03MaterialRequestsRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            inspection_version_id: string;
+            /** Format: uuid */
+            responsible_engineer_id: string;
+            request_number: string;
+            /** @enum {string} */
+            status: "DRAFT" | "SUBMITTED" | "PROCESSING" | "RETURNED" | "CHANGE_REQUESTED" | "WITHDRAWN" | "CLOSED";
+            /** @enum {string} */
+            priority: "NORMAL" | "URGENT" | "CRITICAL";
+            /**
+             * Format: date-time
+             * @description date column, serialised as ISO timestamp
+             */
+            required_by_date: string | null;
+            required_by_reason: string | null;
+            /** Format: date-time */
+            submitted_at: string | null;
+            /** Format: date-time */
+            self_edit_deadline_at: string | null;
+            /** Format: date-time */
+            purchase_processing_started_at: string | null;
+            /** Format: uuid */
+            purchase_started_by_id: string | null;
+            current_version_no: number;
+            /** Format: date-time */
+            closed_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        MaterialLineFulfilment: {
+            /** @description Ledger fdn_allocatable(company, item) right now: MAIN_STORE on hand minus active ledger reservations (the same read BR-04 stock checks / BR-05 rechecks use). Company-wide for the item, not reserved for this job. */
+            allocatable_now: number;
+            /** @description Σ COMMITTED BR-05 reservations for this line (stays counted after issue) */
+            reserved_quantity: number;
+            /** @description Σ BR-07 issued_quantity of the issues made from those reservations */
+            issued_quantity: number;
+            /** @description Σ BR-07 consumed_quantity of those issues */
+            consumed_quantity: number;
+            /** @description Σ BR-07 returned_quantity (verified returns) of those issues */
+            returned_quantity: number;
+        };
+        JobMaterialRequestLine: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            request_id: string;
+            /** Format: uuid */
+            item_bridge_id: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            quantity: string;
+            uom_snapshot: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            available_stock_snapshot: string | null;
+            preferred_manufacturer: string | null;
+            preferred_part_number: string | null;
+            preference_reason: string | null;
+            technical_note: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** @description br03_item_catalog_bridge.item_code */
+            item_code: string | null;
+            /** @description br03_item_catalog_bridge.item_name */
+            item_name: string | null;
+            fulfilment: components["schemas"]["MaterialLineFulfilment"];
+        };
+        Br03MaterialChangeRequestsRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            material_request_id: string;
+            /** Format: uuid */
+            requested_by_id: string;
+            change_reason: string;
+            /** @description JSON */
+            proposed_change: Record<string, never>;
+            /** @enum {string} */
+            review_status: "PENDING" | "ACCEPTED" | "REJECTED";
+            /** Format: uuid */
+            reviewed_by_id: string | null;
+            /** Format: date-time */
+            reviewed_at: string | null;
+            review_comment: string | null;
+        };
+        JobMaterialRequest: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            inspection_version_id: string;
+            /** Format: uuid */
+            responsible_engineer_id: string;
+            request_number: string;
+            /** @enum {string} */
+            status: "DRAFT" | "SUBMITTED" | "PROCESSING" | "RETURNED" | "CHANGE_REQUESTED" | "WITHDRAWN" | "CLOSED";
+            /** @enum {string} */
+            priority: "NORMAL" | "URGENT" | "CRITICAL";
+            /**
+             * Format: date-time
+             * @description date column, serialised as ISO timestamp
+             */
+            required_by_date: string | null;
+            required_by_reason: string | null;
+            /** Format: date-time */
+            submitted_at: string | null;
+            /** Format: date-time */
+            self_edit_deadline_at: string | null;
+            /** Format: date-time */
+            purchase_processing_started_at: string | null;
+            /** Format: uuid */
+            purchase_started_by_id: string | null;
+            current_version_no: number;
+            /** Format: date-time */
+            closed_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** @description Ordered by created_at */
+            lines: components["schemas"]["JobMaterialRequestLine"][];
+            /** @description Ordered by id */
+            change_requests: components["schemas"]["Br03MaterialChangeRequestsRow"][];
+        };
+        Br03MaterialRequestLinesRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            request_id: string;
+            /** Format: uuid */
+            item_bridge_id: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            quantity: string;
+            uom_snapshot: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            available_stock_snapshot: string | null;
+            preferred_manufacturer: string | null;
+            preferred_part_number: string | null;
+            preference_reason: string | null;
+            technical_note: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        MaterialRequestDetail: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            inspection_version_id: string;
+            /** Format: uuid */
+            responsible_engineer_id: string;
+            request_number: string;
+            /** @enum {string} */
+            status: "DRAFT" | "SUBMITTED" | "PROCESSING" | "RETURNED" | "CHANGE_REQUESTED" | "WITHDRAWN" | "CLOSED";
+            /** @enum {string} */
+            priority: "NORMAL" | "URGENT" | "CRITICAL";
+            /**
+             * Format: date-time
+             * @description date column, serialised as ISO timestamp
+             */
+            required_by_date: string | null;
+            required_by_reason: string | null;
+            /** Format: date-time */
+            submitted_at: string | null;
+            /** Format: date-time */
+            self_edit_deadline_at: string | null;
+            /** Format: date-time */
+            purchase_processing_started_at: string | null;
+            /** Format: uuid */
+            purchase_started_by_id: string | null;
+            current_version_no: number;
+            /** Format: date-time */
+            closed_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+            lines: components["schemas"]["Br03MaterialRequestLinesRow"][];
+            change_requests: components["schemas"]["Br03MaterialChangeRequestsRow"][];
+        };
+        CatalogueItem: {
+            /**
+             * Format: uuid
+             * @description Send this as item_bridge_id when adding a line
+             */
+            item_bridge_id: string;
+            /** Format: uuid */
+            br01_item_id: string;
+            /** @description Bridge item code */
+            item_code: string;
+            /** @description Bridge item name */
+            item_name: string;
+            /** @description UOM the line will snapshot */
+            uom: string;
+            allows_fraction: boolean;
+            /** @description Decimal places a quantity may carry (0 = whole numbers) */
+            qty_precision: number;
+            /** @description fdn_item_master.item_code; null if the bridge points at no master row */
+            master_item_code: string | null;
+            master_standard_name: string | null;
+            /** @enum {string|null} */
+            master_status: "DRAFT" | "UNDER_REVIEW" | "APPROVED" | "ACTIVE" | "ON_HOLD" | "INACTIVE" | "SUPERSEDED" | null;
+        };
+        AddMaterialLineDto: {
+            item_bridge_id: string;
+            quantity: number;
+            preferred_manufacturer?: string;
+            preferred_part_number?: string;
+            preference_reason?: string;
+            technical_note?: string;
+        };
+        CreateChangeRequestDto: {
+            change_reason: string;
+            proposed_change: Record<string, never>;
+        };
+        ReviewChangeRequestDto: {
+            /** @enum {string} */
+            decision: "ACCEPTED" | "REJECTED";
+            comment?: string;
+        };
+        StockCheckDto: {
+            material_request_id: string;
+            /** @enum {string} */
+            check_context?: "MR_RECEIVED" | "ESTIMATE_PREPARATION" | "CUSTOMER_ORDER_RECHECK" | "ISSUE_RECHECK";
+            notes?: string;
+        };
+        Br04StockCheckLinesRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            stock_check_id: string;
+            /** Format: uuid */
+            material_request_line_id: string;
+            /** Format: uuid */
+            item_bridge_id: string;
+            uom_snapshot: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            required_quantity: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            store_on_hand: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            engineer_held: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            store_reserved: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            store_quarantined: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            store_other_holds: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            store_unaccepted: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            physical_total: string | null;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            available_to_allocate: string | null;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            shortage_quantity: string | null;
+            availability_status: string | null;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            wac_landed_unit_cost: string | null;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            latest_purchase_unit_cost: string | null;
+            inventory_valuation_ref: string | null;
+        };
+        StockCheckWithLines: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            material_request_id: string;
+            /** Format: uuid */
+            material_request_version_id: string;
+            /** Format: uuid */
+            checked_by_id: string;
+            /** Format: date-time */
+            checked_at: string;
+            /** @enum {string} */
+            check_context: "MR_RECEIVED" | "ESTIMATE_PREPARATION" | "CUSTOMER_ORDER_RECHECK" | "ISSUE_RECHECK";
+            warehouse_source_ref: string | null;
+            /** Format: date-time */
+            inventory_asof_at: string | null;
+            inventory_snapshot_reference: string | null;
+            notes: string | null;
+            is_current: boolean;
+            lines: components["schemas"]["Br04StockCheckLinesRow"][];
+        };
+        Br04ShortageSourcesRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            stock_check_line_id: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            shortage_quantity: string;
+            /** @enum {string} */
+            shortage_status: "OPEN" | "IN_RFQ" | "PRICE_AVAILABLE" | "UNAVAILABLE" | "CLOSED";
+            /** Format: uuid */
+            created_by_id: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        RfqLineDto: {
+            shortage_source_id: string;
+            technical_specification: string;
+            manufacturer_preference?: string;
+            preference_reason?: string;
+            desired_delivery_by?: string;
+        };
+        CreateRfqDto: {
+            notes?: string;
+            lines: components["schemas"]["RfqLineDto"][];
+        };
+        Br04RfqLinesRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            rfq_id: string;
+            line_no: number;
+            /** Format: uuid */
+            item_bridge_id: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            quantity: string;
+            uom: string;
+            technical_specification: string;
+            manufacturer_preference: string | null;
+            preference_reason: string | null;
+            /**
+             * Format: date-time
+             * @description date column, serialised as ISO timestamp
+             */
+            desired_delivery_by: string | null;
+        };
+        RfqWithLines: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            rfq_seq: string;
+            rfq_number: string | null;
+            revision_no: number;
+            /** @enum {string} */
+            rfq_status: "DRAFT" | "SENT" | "OFFERS_RECEIVED" | "COMPARED" | "CANCELLED" | "EXPIRED";
+            /** Format: uuid */
+            created_by_id: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            sent_at: string | null;
+            reason_for_change: string | null;
+            notes: string | null;
+            lines: components["schemas"]["Br04RfqLinesRow"][];
+        };
+        Br04RfqsRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            rfq_seq: string;
+            rfq_number: string | null;
+            revision_no: number;
+            /** @enum {string} */
+            rfq_status: "DRAFT" | "SENT" | "OFFERS_RECEIVED" | "COMPARED" | "CANCELLED" | "EXPIRED";
+            /** Format: uuid */
+            created_by_id: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            sent_at: string | null;
+            reason_for_change: string | null;
+            notes: string | null;
+        };
+        RfqLineWithItem: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            rfq_id: string;
+            line_no: number;
+            /** Format: uuid */
+            item_bridge_id: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            quantity: string;
+            uom: string;
+            technical_specification: string;
+            manufacturer_preference: string | null;
+            preference_reason: string | null;
+            /**
+             * Format: date-time
+             * @description date column, serialised as ISO timestamp
+             */
+            desired_delivery_by: string | null;
+            item_code: string | null;
+            item_name: string | null;
+            /** @description 057: part number already asked for: the engineer's material request, the Sales enquiry line (sales RFQ), else the Item Master part number */
+            requested_part_number: string | null;
+            requested_manufacturer: string | null;
+            /** @enum {string|null} */
+            requested_part_source: "ENGINEER_REQUEST" | "ENQUIRY" | "ITEM_MASTER" | null;
+        };
+        RfqLineSourceLink: {
+            /** Format: uuid */
+            rfq_line_id: string;
+            line_no: number;
+            /**
+             * Format: uuid
+             * @description br04_shortage_sources.id
+             */
+            shortage_source_id: string;
+            /** Format: decimal */
+            demand_quantity: string;
+            /** Format: uuid */
+            job_id: string;
+            /**
+             * Format: uuid
+             * @description br04_stock_check_lines.id
+             */
+            stock_check_line_id: string;
+            /**
+             * Format: uuid
+             * @description br04_stock_checks.id
+             */
+            stock_check_id: string;
+            /**
+             * Format: uuid
+             * @description br03_material_requests.id
+             */
+            material_request_id: string;
+            material_request_number: string;
+        };
+        Br04RfqSupplierInvitesRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            rfq_id: string;
+            /** Format: uuid */
+            supplier_master_id: string | null;
+            supplier_name_snapshot: string;
+            supplier_contact_snapshot: string | null;
+            /** @enum {string} */
+            invitation_status: "INVITED" | "SENT" | "RESPONDED" | "DECLINED" | "NO_RESPONSE";
+            /** Format: date-time */
+            created_at: string;
+        };
+        Br04SupplierOfferLinesRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            offer_version_id: string;
+            /** Format: uuid */
+            rfq_line_id: string;
+            offered_make: string | null;
+            offered_part_number: string | null;
+            /** @enum {string} */
+            product_condition: "NEW" | "REFURBISHED" | "OTHER";
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            offered_quantity: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            quoted_unit_price: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            quoted_discount: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            freight_packing_nonrecoverable: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            nonrecoverable_tax: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            recoverable_tax: string;
+            delivery_days: number | null;
+            /** @enum {string} */
+            technical_status: "PENDING" | "COMPLIANT" | "NONCOMPLIANT";
+            /** Format: uuid */
+            technical_checked_by_id: string | null;
+            /** Format: date-time */
+            technical_checked_at: string | null;
+            technical_reason: string | null;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            comparable_quantity: string | null;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            comparable_landed_cost: string | null;
+        };
+        RfqOfferWithLines: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            rfq_id: string;
+            /** Format: uuid */
+            supplier_invite_id: string;
+            supplier_quote_number: string | null;
+            currency_code: string;
+            payment_terms: string | null;
+            /**
+             * Format: date-time
+             * @description date column, serialised as ISO timestamp
+             */
+            validity_until: string | null;
+            /**
+             * Format: date-time
+             * @description date column, serialised as ISO timestamp
+             */
+            quote_date: string | null;
+            attachment_uri: string | null;
+            /** @enum {string} */
+            status: "RECEIVED" | "EXPIRED" | "REVALIDATION_REQUIRED" | "WITHDRAWN";
+            /** Format: uuid */
+            created_by_id: string;
+            /** Format: date-time */
+            created_at: string;
+            /**
+             * Format: uuid
+             * @description br04_supplier_offer_versions.id
+             */
+            version_id: string;
+            version_no: number;
+            comments: string | null;
+            lines: components["schemas"]["Br04SupplierOfferLinesRow"][];
+        };
+        RfqDetail: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            rfq_seq: string;
+            rfq_number: string | null;
+            revision_no: number;
+            /** @enum {string} */
+            rfq_status: "DRAFT" | "SENT" | "OFFERS_RECEIVED" | "COMPARED" | "CANCELLED" | "EXPIRED";
+            /** Format: uuid */
+            created_by_id: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            sent_at: string | null;
+            reason_for_change: string | null;
+            notes: string | null;
+            /** @description Ordered by line_no */
+            lines: components["schemas"]["RfqLineWithItem"][];
+            /**
+             * Format: uuid
+             * @description The job the RFQ was raised from (RFQs are per job)
+             */
+            job_id: string | null;
+            job_number: string | null;
+            /** @description Shortage -> stock-check line -> stock check -> material request, per line */
+            sources: components["schemas"]["RfqLineSourceLink"][];
+            invites: components["schemas"]["Br04RfqSupplierInvitesRow"][];
+            offers: components["schemas"]["RfqOfferWithLines"][];
+        };
+        SupplierInviteDto: {
+            supplier_name_snapshot: string;
+            supplier_contact_snapshot?: string;
+        };
+        OfferLineDto: {
+            rfq_line_id: string;
+            offered_make?: string;
+            offered_part_number?: string;
+            /** @enum {string} */
+            product_condition?: "NEW" | "REFURBISHED" | "OTHER";
+            offered_quantity: number;
+            quoted_unit_price: number;
+            quoted_discount?: number;
+            freight_packing_nonrecoverable?: number;
+            nonrecoverable_tax?: number;
+            recoverable_tax?: number;
+            delivery_days?: number;
+            comparable_quantity?: number;
+        };
+        RecordOfferDto: {
+            supplier_invite_id: string;
+            supplier_quote_number?: string;
+            currency_code?: string;
+            payment_terms?: string;
+            validity_until?: string;
+            quote_date?: string;
+            attachment_uri?: string;
+            delivery_terms?: string;
+            warranty_terms?: string;
+            comments?: string;
+            lines: components["schemas"]["OfferLineDto"][];
+        };
+        Br04SupplierOfferVersionsRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            offer_header_id: string;
+            version_no: number;
+            supplier_revision_reference: string | null;
+            /**
+             * Format: date-time
+             * @description date column, serialised as ISO timestamp
+             */
+            quoted_valid_until: string | null;
+            delivery_terms: string | null;
+            warranty_terms: string | null;
+            attachment_uri: string | null;
+            comments: string | null;
+            /** Format: uuid */
+            recorded_by_id: string;
+            /** Format: date-time */
+            recorded_at: string;
+        };
+        OfferRecorded: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            rfq_id: string;
+            /** Format: uuid */
+            supplier_invite_id: string;
+            supplier_quote_number: string | null;
+            currency_code: string;
+            payment_terms: string | null;
+            /**
+             * Format: date-time
+             * @description date column, serialised as ISO timestamp
+             */
+            validity_until: string | null;
+            /**
+             * Format: date-time
+             * @description date column, serialised as ISO timestamp
+             */
+            quote_date: string | null;
+            attachment_uri: string | null;
+            /** @enum {string} */
+            status: "RECEIVED" | "EXPIRED" | "REVALIDATION_REQUIRED" | "WITHDRAWN";
+            /** Format: uuid */
+            created_by_id: string;
+            /** Format: date-time */
+            created_at: string;
+            version: components["schemas"]["Br04SupplierOfferVersionsRow"];
+            lines: components["schemas"]["Br04SupplierOfferLinesRow"][];
+        };
+        MarkOfferValidityDto: {
+            valid: boolean;
+            reason?: string;
+        };
+        RepairQuoteLineDto: {
+            /** @enum {string} */
+            line_type: "REPAIR_SERVICE" | "MATERIAL" | "LABOUR" | "INSPECTION" | "TESTING" | "EXTERNAL" | "FREIGHT" | "OTHER";
+            line_description: string;
+            quantity: number;
+            uom: string;
+            net_unit_price_pre_tax: number;
+            scope_technically_indivisible?: boolean;
+            customer_selectable?: boolean;
+        };
+        CreateQuoteDto: {
+            /** @enum {string} */
+            quote_type: "ITEM" | "ASSEMBLED";
+            reference_offer_line_id?: string;
+            procurement_offer_line_id?: string;
+            tax_total?: number;
+            freight_charge?: number;
+            currency_code?: string;
+            valid_until?: string;
+            terms_snapshot?: string;
+            inspection_fee_pre_tax?: number;
+            inspection_fee_agreement_ref?: string;
+            lines: components["schemas"]["RepairQuoteLineDto"][];
+        };
+        Br04CustomerQuoteRevisionsRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            quote_id: string;
+            /** Format: uuid */
+            estimate_revision_id: string;
+            revision_no: number;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            original_authorised_pre_tax: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            revised_pre_tax: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            discount_percent: string | null;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            tax_total: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            freight_charge: string;
+            currency_code: string;
+            /**
+             * Format: date-time
+             * @description date column, serialised as ISO timestamp
+             */
+            valid_until: string | null;
+            terms_snapshot: string | null;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            inspection_fee_pre_tax: string;
+            inspection_fee_agreement_ref: string | null;
+            /** @enum {string} */
+            quote_status: "DRAFT" | "RELEASED_TO_SALES" | "SENT" | "ACCEPTED" | "REJECTED" | "EXPIRED" | "SUPERSEDED";
+            /** Format: uuid */
+            discount_requested_by_id: string | null;
+            /** Format: uuid */
+            higher_discount_approved_by_id: string | null;
+            /** Format: date-time */
+            higher_discount_approved_at: string | null;
+            higher_discount_reason: string | null;
+            /** Format: uuid */
+            created_by_id: string;
+            /** Format: date-time */
+            created_at: string;
+            revision_reason: string | null;
+            /** Format: uuid */
+            reference_offer_line_id: string | null;
+            /** Format: uuid */
+            procurement_offer_line_id: string | null;
+        };
+        Br04CustomerQuoteLinesRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            quote_revision_id: string;
+            line_no: number;
+            /** @enum {string} */
+            line_type: "REPAIR_SERVICE" | "MATERIAL" | "LABOUR" | "INSPECTION" | "TESTING" | "EXTERNAL" | "FREIGHT" | "OTHER";
+            line_description: string;
+            /** Format: uuid */
+            source_estimate_cost_line_id: string | null;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            quantity: string;
+            uom: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            net_unit_price_pre_tax: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            net_line_pre_tax: string | null;
+            scope_technically_indivisible: boolean;
+            customer_selectable: boolean;
+            /** Format: date-time */
+            created_at: string;
+        };
+        QuoteWithRevision: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            estimate_id: string;
+            quote_number: string;
+            /** Format: uuid */
+            created_by_id: string;
+            /** Format: date-time */
+            created_at: string;
+            /** @enum {string} */
+            quote_type: "ITEM" | "ASSEMBLED";
+            /** @description The revision created by this call */
+            revision: components["schemas"]["Br04CustomerQuoteRevisionsRow"];
+            /** @description Lines of that revision, ordered by line_no */
+            lines: components["schemas"]["Br04CustomerQuoteLinesRow"][];
+        };
+        Br04CustomerQuotesRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            estimate_id: string;
+            quote_number: string;
+            /** Format: uuid */
+            created_by_id: string;
+            /** Format: date-time */
+            created_at: string;
+            /** @enum {string} */
+            quote_type: "ITEM" | "ASSEMBLED";
+        };
+        QuoteRevisionWithLines: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            quote_id: string;
+            /** Format: uuid */
+            estimate_revision_id: string;
+            revision_no: number;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            original_authorised_pre_tax: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            revised_pre_tax: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            discount_percent: string | null;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            tax_total: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            freight_charge: string;
+            currency_code: string;
+            /**
+             * Format: date-time
+             * @description date column, serialised as ISO timestamp
+             */
+            valid_until: string | null;
+            terms_snapshot: string | null;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            inspection_fee_pre_tax: string;
+            inspection_fee_agreement_ref: string | null;
+            /** @enum {string} */
+            quote_status: "DRAFT" | "RELEASED_TO_SALES" | "SENT" | "ACCEPTED" | "REJECTED" | "EXPIRED" | "SUPERSEDED";
+            /** Format: uuid */
+            discount_requested_by_id: string | null;
+            /** Format: uuid */
+            higher_discount_approved_by_id: string | null;
+            /** Format: date-time */
+            higher_discount_approved_at: string | null;
+            higher_discount_reason: string | null;
+            /** Format: uuid */
+            created_by_id: string;
+            /** Format: date-time */
+            created_at: string;
+            revision_reason: string | null;
+            /** Format: uuid */
+            reference_offer_line_id: string | null;
+            /** Format: uuid */
+            procurement_offer_line_id: string | null;
+            /** @description Ordered by line_no */
+            lines: components["schemas"]["Br04CustomerQuoteLinesRow"][];
+            /**
+             * Format: uuid
+             * @description br04_quote_sales_handoffs.assigned_sales_id for this revision; null until it is released to Sales
+             */
+            assigned_sales_id: string | null;
+            /**
+             * Format: uuid
+             * @description br04_quote_sales_handoffs.released_by_purchase_id
+             */
+            released_to_sales_by_id: string | null;
+            /**
+             * Format: date-time
+             * @description br04_quote_sales_handoffs.released_at
+             */
+            released_to_sales_at: string | null;
+            /**
+             * Format: date-time
+             * @description changed_at of the BR04_QUOTE_SENT activity_audit_log row for this revision (entity_id = revision id); null until sent
+             */
+            sent_at: string | null;
+            /**
+             * Format: uuid
+             * @description actor_id of that BR04_QUOTE_SENT audit row (the Sales employee who sent it)
+             */
+            sent_by_id: string | null;
+            /** @description employees.full_name of sent_by_id */
+            sent_by_name: string | null;
+        };
+        QuoteDetail: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            estimate_id: string;
+            quote_number: string;
+            /** Format: uuid */
+            created_by_id: string;
+            /** Format: date-time */
+            created_at: string;
+            /** @enum {string} */
+            quote_type: "ITEM" | "ASSEMBLED";
+            /** @description Ordered by revision_no */
+            revisions: components["schemas"]["QuoteRevisionWithLines"][];
+        };
+        ReviseQuoteDto: {
+            revision_reason: string;
+            reference_offer_line_id?: string;
+            procurement_offer_line_id?: string;
+            tax_total?: number;
+            freight_charge?: number;
+            valid_until?: string;
+            terms_snapshot?: string;
+            inspection_fee_pre_tax?: number;
+            inspection_fee_agreement_ref?: string;
+            higher_discount_approved_by_id?: string;
+            higher_discount_reason?: string;
+            lines: components["schemas"]["RepairQuoteLineDto"][];
+        };
+        ReleaseToSalesDto: {
+            assigned_sales_id: string;
+        };
+        RepairQuoteResponseDto: {
+            br04_quote_revision_id: string;
+            /** @enum {string} */
+            response_type: "AWAITING_RESPONSE" | "ACCEPTED" | "COUNTER_OFFER" | "TECHNICAL_QUERY" | "PARTIAL_ACCEPTANCE" | "ON_HOLD" | "REJECTED" | "EXPIRED";
+            /** @enum {string} */
+            response_channel?: "EMAIL" | "WHATSAPP" | "CALL" | "IN_PERSON" | "OTHER";
+            customer_contact?: string;
+            response_notes?: string;
+            evidence_uri?: string;
+        };
+        Br05CustomerResponseEventsRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            quote_revision_id: string;
+            /** @enum {string} */
+            response_type: "AWAITING_RESPONSE" | "ACCEPTED" | "COUNTER_OFFER" | "TECHNICAL_QUERY" | "PARTIAL_ACCEPTANCE" | "ON_HOLD" | "REJECTED" | "EXPIRED";
+            /** @enum {string|null} */
+            response_channel: "EMAIL" | "WHATSAPP" | "CALL" | "IN_PERSON" | "OTHER" | null;
+            customer_contact: string | null;
+            response_notes: string | null;
+            evidence_uri: string | null;
+            /** Format: date-time */
+            responded_at: string;
+            /** Format: uuid */
+            recorded_by_id: string;
+        };
+        QuoteResponseRecorded: {
+            /**
+             * Format: uuid
+             * @description br05_quote_revision_refs.id (BR-05 bridge to the BR-04 quote revision)
+             */
+            quote_revision_ref_id: string;
+            response: components["schemas"]["Br05CustomerResponseEventsRow"];
+        };
+        QuoteResponseEvent: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            quote_revision_id: string;
+            /** @enum {string} */
+            response_type: "AWAITING_RESPONSE" | "ACCEPTED" | "COUNTER_OFFER" | "TECHNICAL_QUERY" | "PARTIAL_ACCEPTANCE" | "ON_HOLD" | "REJECTED" | "EXPIRED";
+            /** @enum {string|null} */
+            response_channel: "EMAIL" | "WHATSAPP" | "CALL" | "IN_PERSON" | "OTHER" | null;
+            customer_contact: string | null;
+            response_notes: string | null;
+            evidence_uri: string | null;
+            /** Format: date-time */
+            responded_at: string;
+            /** Format: uuid */
+            recorded_by_id: string;
+            /**
+             * Format: uuid
+             * @description br04_customer_quote_revisions.id the BR-05 ref points to (br05_quote_revision_refs.source_br04_quote_id)
+             */
+            source_br04_quote_revision_id: string;
+            /**
+             * Format: uuid
+             * @description br04_customer_quotes.id of that revision
+             */
+            quote_id: string;
+            /** @description br04_customer_quotes.quote_number */
+            quote_number: string;
+            /** @description br04_customer_quote_revisions.revision_no (0-based, as stored) */
+            revision_no: number;
+            /** @description Sum of the revision's net line values (pre-tax) = what a repair invoice bills. An order allocated for a different amount can be authorised, but its invoice is refused (partial acceptance, B-147). */
+            quote_total_pre_tax: string;
+        };
+        CustomerAuthorityDto: {
+            /** @enum {string} */
+            authority_type: "CUSTOMER_PO" | "JOB_ORDER" | "EMAIL_AUTHORISATION";
+            customer_order_ref?: string;
+            customer_email_sender?: string;
+            customer_email_received_at?: string;
+            pre_tax_total?: number;
+            tax_total?: number;
+            payment_terms_snapshot?: string;
+        };
+        Br05CustomerOrdersRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            customer_id: string;
+            /** @enum {string} */
+            order_type: "CUSTOMER_PO" | "JOB_ORDER" | "EMAIL_AUTHORISATION";
+            customer_order_ref: string | null;
+            customer_email_sender: string | null;
+            /** Format: date-time */
+            customer_email_received_at: string | null;
+            /** Format: date-time */
+            received_at: string;
+            /** Format: uuid */
+            received_by_id: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            pre_tax_total: string | null;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            tax_total: string | null;
+            payment_terms_snapshot: string | null;
+            /** @enum {string} */
+            order_status: "RECEIVED" | "CLARIFICATION" | "VERIFIED" | "SUSPENDED" | "CANCELLED";
+            /** Format: uuid */
+            verified_by_id: string | null;
+            /** Format: date-time */
+            verified_at: string | null;
+            verification_notes: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        VerifyCustomerAuthorityDto: {
+            verification_notes?: string;
+        };
+        CreateOrderAllocationDto: {
+            order_id: string;
+            quote_revision_ref_id: string;
+            allocated_pre_tax: number;
+        };
+        Br05OrderJobAllocationsRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            order_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            accepted_quote_revision_id: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            allocated_pre_tax: string;
+            /** @description JSON */
+            approved_scope_snapshot: Record<string, never>;
+            /** @enum {string} */
+            allocation_status: "PROPOSED" | "VERIFIED" | "SUSPENDED" | "CANCELLED";
+            /** Format: date-time */
+            created_at: string;
+        };
+        OrderAllocation: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            order_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            accepted_quote_revision_id: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            allocated_pre_tax: string;
+            /** @description JSON */
+            approved_scope_snapshot: Record<string, never>;
+            /** @enum {string} */
+            allocation_status: "PROPOSED" | "VERIFIED" | "SUSPENDED" | "CANCELLED";
+            /** Format: date-time */
+            created_at: string;
+            /**
+             * Format: uuid
+             * @description br04_customer_quote_revisions.id the BR-05 ref points to (br05_quote_revision_refs.source_br04_quote_id)
+             */
+            source_br04_quote_revision_id: string;
+            /**
+             * Format: uuid
+             * @description br04_customer_quotes.id of that revision
+             */
+            quote_id: string;
+            /** @description br04_customer_quotes.quote_number */
+            quote_number: string;
+            /** @description br04_customer_quote_revisions.revision_no (0-based, as stored) */
+            revision_no: number;
+            /** @description Sum of the quote revision line values (pre-tax, rupees) -- what a repair invoice bills. */
+            quote_total_pre_tax: string;
+            /** @description Why the repair invoice for this allocation will be refused (same checks as the invoice: authorised amount <> quote total = partly accepted, quote-level freight / inspection fee, no lines); null = they pass. Known from allocation on. */
+            invoice_blocker: string | null;
+            /** @enum {string|null} */
+            invoice_blocker_kind: "PARTIAL_ACCEPTANCE" | "REVISION_CHARGES" | "NO_LINES" | null;
+        };
+        AuthoriseJobDto: {
+            order_job_allocation_id: string;
+        };
+        Br05JobAuthorisationsRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            order_job_allocation_id: string;
+            /** Format: uuid */
+            authorised_by_id: string;
+            /** @enum {string} */
+            authorisation_kind: "CUSTOMER_PO" | "JOB_ORDER" | "EMAIL_AUTHORISATION";
+            /** @description JSON */
+            scope_snapshot: Record<string, never>;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            authorised_amount_pre_tax: string;
+            /** @enum {string} */
+            authorisation_status: "AUTHORISED" | "SUSPENDED" | "CANCELLED";
+            is_current: boolean;
+            /** Format: date-time */
+            authorised_at: string;
+            /** Format: date-time */
+            ended_at: string | null;
+        };
+        StockRecheckDto: {
+            material_request_id: string;
+        };
+        Br05StockRecheckLinesRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            stock_recheck_id: string;
+            /** Format: uuid */
+            material_request_line_id: string;
+            /** Format: uuid */
+            item_bridge_id: string;
+            /** Format: uuid */
+            source_br04_stock_check_line_id: string | null;
+            uom: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            required_quantity: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            store_physical_quantity: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            engineer_held_quantity: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            reserved_store_quantity: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            quarantined_store_quantity: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            other_holds_store_quantity: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            unaccepted_store_quantity: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            physical_total_quantity: string | null;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            available_store_quantity: string | null;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            shortage_quantity: string | null;
+            source_stock_version: string | null;
+        };
+        StockRecheckWithLines: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            job_authorisation_id: string;
+            /** Format: uuid */
+            checked_by_id: string;
+            /** Format: date-time */
+            checked_at: string;
+            inventory_source_ref: string | null;
+            /** Format: uuid */
+            source_br04_stock_check_id: string | null;
+            is_current: boolean;
+            lines: components["schemas"]["Br05StockRecheckLinesRow"][];
+        };
+        ReleaseJobDto: {
+            release_notes?: string;
+        };
+        Br05JobReleasesRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            job_authorisation_id: string;
+            /** Format: uuid */
+            stock_recheck_id: string;
+            /** Format: uuid */
+            released_by_id: string;
+            /** @enum {string} */
+            release_status: "RELEASED" | "ON_HOLD" | "CANCELLED";
+            release_notes: string | null;
+            /** Format: date-time */
+            released_at: string;
+        };
+        ReserveMaterialDto: {
+            stock_recheck_line_id: string;
+            reserved_quantity: number;
+        };
+        ReservationCommitted: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            job_release_id: string;
+            /** Format: uuid */
+            stock_recheck_line_id: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            reserved_quantity: string;
+            /** @enum {string} */
+            reservation_status: "PROPOSED" | "COMMITTED" | "RELEASED" | "CANCELLED";
+            inventory_reservation_ref: string | null;
+            /** Format: uuid */
+            created_by_id: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            committed_at: string | null;
+            /** @description Ledger allocatable qty after reserving */
+            allocatable_after: number;
+        };
+        Br05MaterialReservationsRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            job_release_id: string;
+            /** Format: uuid */
+            stock_recheck_line_id: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            reserved_quantity: string;
+            /** @enum {string} */
+            reservation_status: "PROPOSED" | "COMMITTED" | "RELEASED" | "CANCELLED";
+            inventory_reservation_ref: string | null;
+            /** Format: uuid */
+            created_by_id: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            committed_at: string | null;
+        };
+        IssueMaterialDto: {
+            br05_material_reservation_id: string;
+        };
+        MaterialIssued: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            br05_job_release_id: string;
+            /** Format: uuid */
+            br05_material_reservation_id: string;
+            /** Format: uuid */
+            inventory_reservation_id: string;
+            /** Format: uuid */
+            item_bridge_id: string;
+            /** Format: uuid */
+            item_id: string;
+            uom: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            issued_quantity: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            consumed_quantity: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            returned_quantity: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            return_pending_quantity: string;
+            /** Format: uuid */
+            issued_to_engineer_id: string;
+            /** Format: uuid */
+            assignment_id: string;
+            /** Format: uuid */
+            from_location_id: string;
+            /** Format: uuid */
+            to_location_id: string;
+            /** @enum {string} */
+            issue_status: "PENDING_POST" | "ISSUED" | "ACKNOWLEDGED";
+            /** Format: uuid */
+            issue_movement_ref: string | null;
+            /** Format: uuid */
+            issued_by_id: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            posted_at: string | null;
+            /** Format: uuid */
+            acknowledged_by_id: string | null;
+            /** Format: date-time */
+            acknowledged_at: string | null;
+            acknowledgement_note: string | null;
+            /**
+             * @description Status of the ledger reservation this issue fulfilled (normally CONSUMED)
+             * @enum {string|null}
+             */
+            ledger_reservation_status: "ACTIVE" | "RELEASED" | "CONSUMED" | "EXPIRED" | null;
+            /** @description Ledger allocatable qty after the issue */
+            allocatable_after: number;
+        };
+        Br07MaterialIssuesRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            br05_job_release_id: string;
+            /** Format: uuid */
+            br05_material_reservation_id: string;
+            /** Format: uuid */
+            inventory_reservation_id: string;
+            /** Format: uuid */
+            item_bridge_id: string;
+            /** Format: uuid */
+            item_id: string;
+            uom: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            issued_quantity: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            consumed_quantity: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            returned_quantity: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            return_pending_quantity: string;
+            /** Format: uuid */
+            issued_to_engineer_id: string;
+            /** Format: uuid */
+            assignment_id: string;
+            /** Format: uuid */
+            from_location_id: string;
+            /** Format: uuid */
+            to_location_id: string;
+            /** @enum {string} */
+            issue_status: "PENDING_POST" | "ISSUED" | "ACKNOWLEDGED";
+            /** Format: uuid */
+            issue_movement_ref: string | null;
+            /** Format: uuid */
+            issued_by_id: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            posted_at: string | null;
+            /** Format: uuid */
+            acknowledged_by_id: string | null;
+            /** Format: date-time */
+            acknowledged_at: string | null;
+            acknowledgement_note: string | null;
+        };
+        Br07MaterialConsumptionsRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            issue_id: string;
+            /** Format: uuid */
+            repair_session_id: string | null;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            quantity: string;
+            /** Format: uuid */
+            consumed_by_id: string;
+            note: string | null;
+            /** @enum {string} */
+            consumption_status: "PENDING_POST" | "POSTED";
+            /** Format: uuid */
+            movement_ref: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            posted_at: string | null;
+        };
+        Br07MaterialReturnsRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            issue_id: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            quantity: string;
+            return_reason: string | null;
+            /** Format: uuid */
+            requested_by_id: string;
+            /** Format: date-time */
+            requested_at: string;
+            /** @enum {string} */
+            return_status: "REQUESTED" | "VERIFIED" | "REJECTED";
+            /** Format: uuid */
+            verified_by_id: string | null;
+            /** Format: date-time */
+            verified_at: string | null;
+            verification_note: string | null;
+            /** Format: uuid */
+            movement_ref: string | null;
+            /** Format: date-time */
+            posted_at: string | null;
+        };
+        JobMaterialResponse: {
+            issues: components["schemas"]["Br07MaterialIssuesRow"][];
+            consumptions: components["schemas"]["Br07MaterialConsumptionsRow"][];
+            returns: components["schemas"]["Br07MaterialReturnsRow"][];
+        };
+        AcknowledgeIssueDto: {
+            note?: string;
+        };
+        ConsumeMaterialDto: {
+            quantity: number;
+            repair_session_id?: string;
+            note?: string;
+        };
+        ConsumptionResult: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            issue_id: string;
+            /** Format: uuid */
+            repair_session_id: string | null;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            quantity: string;
+            /** Format: uuid */
+            consumed_by_id: string;
+            note: string | null;
+            /** @enum {string} */
+            consumption_status: "PENDING_POST" | "POSTED";
+            /** Format: uuid */
+            movement_ref: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            posted_at: string | null;
+            /**
+             * Format: uuid
+             * @description Only on re-post of an already POSTED consumption
+             */
+            item_id?: string;
+            /** @description Only on re-post of an already POSTED consumption */
+            uom?: string;
+            /**
+             * Format: uuid
+             * @description Only on re-post of an already POSTED consumption
+             */
+            held_location_id?: string;
+        };
+        RequestReturnDto: {
+            quantity: number;
+            return_reason?: string;
+        };
+        VerifyReturnDto: {
+            /** @enum {string} */
+            decision: "VERIFY" | "REJECT";
+            note?: string;
+        };
+        ReturnVerified: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            issue_id: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            quantity: string;
+            return_reason: string | null;
+            /** Format: uuid */
+            requested_by_id: string;
+            /** Format: date-time */
+            requested_at: string;
+            /** @enum {string} */
+            return_status: "REQUESTED" | "VERIFIED" | "REJECTED";
+            /** Format: uuid */
+            verified_by_id: string | null;
+            /** Format: date-time */
+            verified_at: string | null;
+            verification_note: string | null;
+            /** Format: uuid */
+            movement_ref: string | null;
+            /** Format: date-time */
+            posted_at: string | null;
+            /** @description Present only when decision=VERIFY (stock moved ENGINEER_HELD → MAIN_STORE) */
+            allocatable_after?: number;
+        };
+        Br07RepairSessionsRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            assignment_id: string;
+            /** Format: uuid */
+            engineer_id: string;
+            /** Format: date-time */
+            started_at: string;
+            /** Format: date-time */
+            completed_at: string | null;
+            /** @enum {string} */
+            status: "ACTIVE" | "PAUSED" | "COMPLETED";
+        };
+        Br07VRepairTimeTotalsRow: {
+            /** Format: uuid */
+            job_id: string | null;
+            /** Format: uuid */
+            engineer_id: string | null;
+            /** Format: uuid */
+            session_id: string | null;
+            status: string | null;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            active_seconds: string | null;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            paused_seconds: string | null;
+        };
+        RepairSessionsResponse: {
+            /** @description Ordered by started_at */
+            sessions: components["schemas"]["Br07RepairSessionsRow"][];
+            time_totals: components["schemas"]["Br07VRepairTimeTotalsRow"][];
+        };
+        PauseRepairSessionDto: {
+            pause_reason: string;
+            pause_category?: string;
+        };
+        SubmitRepairReportDto: {
+            work_performed: string;
+            root_cause?: string;
+            parts_replaced_summary?: string;
+        };
+        Br07RepairReportsRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            engineer_id: string;
+            current_version_no: number;
+            /** @enum {string} */
+            status: "DRAFT" | "SUBMITTED";
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        Br07RepairReportVersionsRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            report_id: string;
+            version_no: number;
+            /** Format: uuid */
+            engineer_id: string;
+            /** Format: uuid */
+            assignment_id: string;
+            work_performed: string;
+            root_cause: string | null;
+            parts_replaced_summary: string | null;
+            /** Format: date-time */
+            submitted_at: string;
+        };
+        TestSlaStarted: {
+            /** @example BR07_TEST_START */
+            event_code: string;
+            /** @enum {string} */
+            priority: "NORMAL" | "URGENT" | "CRITICAL";
+            /**
+             * @description "<target_amount> <target_unit>" from br07_test_sla_targets (unit WORKING_HOUR | WORKING_DAY); null if no target
+             * @example 4 WORKING_HOUR
+             */
+            target: string | null;
+            /**
+             * Format: date-time
+             * @description Due time from the company working calendar (WORKING_HOUR = working minutes excl. lunch/holidays; WORKING_DAY = same clock time next working day). Null only when it cannot be computed — see due_at_reason.
+             */
+            due_at: string | null;
+            /** @description Why due_at is null (null when due_at is set) */
+            due_at_reason: string | null;
+            /** Format: uuid */
+            sla_instance_id: string;
+            /** Format: date-time */
+            started_at: string;
+        };
+        RepairReportSubmitted: {
+            report: components["schemas"]["Br07RepairReportsRow"];
+            /** @description The version just submitted */
+            version: components["schemas"]["Br07RepairReportVersionsRow"];
+            test_sla: components["schemas"]["TestSlaStarted"];
+        };
+        RepairReportDetail: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            engineer_id: string;
+            current_version_no: number;
+            /** @enum {string} */
+            status: "DRAFT" | "SUBMITTED";
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            /** @description Ordered by version_no */
+            versions: components["schemas"]["Br07RepairReportVersionsRow"][];
+        };
+        StartTestRunDto: {
+            test_procedure: string;
+        };
+        TestSlaClosed: {
+            /** @example BR07_TEST_START */
+            event_code: string;
+            /** @enum {string} */
+            priority: "NORMAL" | "URGENT" | "CRITICAL";
+            /**
+             * @description "<target_amount> <target_unit>" from br07_test_sla_targets (unit WORKING_HOUR | WORKING_DAY); null if no target
+             * @example 4 WORKING_HOUR
+             */
+            target: string | null;
+            /**
+             * Format: date-time
+             * @description Due time from the company working calendar (WORKING_HOUR = working minutes excl. lunch/holidays; WORKING_DAY = same clock time next working day). Null only when it cannot be computed — see due_at_reason.
+             */
+            due_at: string | null;
+            /** @description Why due_at is null (null when due_at is set) */
+            due_at_reason: string | null;
+            /** Format: uuid */
+            sla_instance_id: string;
+            /** Format: date-time */
+            started_at: string;
+            /** Format: date-time */
+            completed_at: string | null;
+            /**
+             * @description Stays OPEN while due_at is null
+             * @enum {string}
+             */
+            state: "OPEN" | "MET" | "BREACHED" | "PAUSED";
+            /**
+             * @description UNDETERMINED until working calendars exist (due_at null)
+             * @enum {string}
+             */
+            outcome: "OPEN" | "MET" | "BREACHED" | "PAUSED" | "UNDETERMINED";
+        };
+        TestRunStarted: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            repair_report_version_id: string;
+            cycle_no: number;
+            /** Format: uuid */
+            engineer_id: string;
+            /** Format: uuid */
+            assignment_id: string;
+            test_procedure: string;
+            /** Format: date-time */
+            started_at: string;
+            /** Format: date-time */
+            completed_at: string | null;
+            /** @enum {string|null} */
+            result: "PASS" | "FAIL" | null;
+            observations: string | null;
+            /** Format: uuid */
+            result_recorded_by_id: string | null;
+            /** Format: uuid */
+            sla_instance_id: string | null;
+            /** @description null if no open test-start SLA existed */
+            test_sla: components["schemas"]["TestSlaClosed"] | null;
+        };
+        Br07TestRunsRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            repair_report_version_id: string;
+            cycle_no: number;
+            /** Format: uuid */
+            engineer_id: string;
+            /** Format: uuid */
+            assignment_id: string;
+            test_procedure: string;
+            /** Format: date-time */
+            started_at: string;
+            /** Format: date-time */
+            completed_at: string | null;
+            /** @enum {string|null} */
+            result: "PASS" | "FAIL" | null;
+            observations: string | null;
+            /** Format: uuid */
+            result_recorded_by_id: string | null;
+            /** Format: uuid */
+            sla_instance_id: string | null;
+        };
+        Br07TestFailureReviewsRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            reviewed_test_run_id: string;
+            failed_cycles_at_review: number;
+            /** @enum {string} */
+            decision: "CONTINUE" | "STOP";
+            review_comment: string;
+            /** Format: uuid */
+            reviewed_by_id: string;
+            /** Format: date-time */
+            reviewed_at: string;
+        };
+        SlaInstancesRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            inward_id: string | null;
+            /** Format: uuid */
+            job_id: string | null;
+            /** Format: uuid */
+            assignment_id: string | null;
+            event_code: string;
+            /** Format: date-time */
+            started_at: string;
+            /** Format: date-time */
+            due_at: string | null;
+            /** Format: date-time */
+            completed_at: string | null;
+            approved_pause_minutes: number;
+            /** @enum {string} */
+            state: "OPEN" | "MET" | "BREACHED" | "PAUSED";
+            /** Format: date-time */
+            escalated_at: string | null;
+        };
+        TestSlaSummary: {
+            /** @example BR07_TEST_START */
+            event_code: string;
+            /** @enum {string} */
+            priority: "NORMAL" | "URGENT" | "CRITICAL";
+            /**
+             * @description "<target_amount> <target_unit>" from br07_test_sla_targets (unit WORKING_HOUR | WORKING_DAY); null if no target
+             * @example 4 WORKING_HOUR
+             */
+            target: string | null;
+            /**
+             * Format: date-time
+             * @description Due time from the company working calendar (WORKING_HOUR = working minutes excl. lunch/holidays; WORKING_DAY = same clock time next working day). Null only when it cannot be computed — see due_at_reason.
+             */
+            due_at: string | null;
+            /** @description Why due_at is null (null when due_at is set) */
+            due_at_reason: string | null;
+            instances: components["schemas"]["SlaInstancesRow"][];
+        };
+        TestRunsResponse: {
+            /** @description Ordered by cycle_no */
+            runs: components["schemas"]["Br07TestRunsRow"][];
+            failed_cycles: number;
+            /** @description True when a Purchase failure review must happen before the next test cycle */
+            purchase_review_required: boolean;
+            reviews: components["schemas"]["Br07TestFailureReviewsRow"][];
+            test_sla: components["schemas"]["TestSlaSummary"];
+        };
+        RecordTestResultDto: {
+            /** @enum {string} */
+            result: "PASS" | "FAIL";
+            observations?: string;
+        };
+        TestResultRecorded: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            repair_report_version_id: string;
+            cycle_no: number;
+            /** Format: uuid */
+            engineer_id: string;
+            /** Format: uuid */
+            assignment_id: string;
+            test_procedure: string;
+            /** Format: date-time */
+            started_at: string;
+            /** Format: date-time */
+            completed_at: string | null;
+            /** @enum {string|null} */
+            result: "PASS" | "FAIL" | null;
+            observations: string | null;
+            /** Format: uuid */
+            result_recorded_by_id: string | null;
+            /** Format: uuid */
+            sla_instance_id: string | null;
+            failed_cycles: number;
+            /** @description True when a Purchase failure review must happen before the next test cycle */
+            purchase_review_required: boolean;
+        };
+        FailureReviewDto: {
+            /** @enum {string} */
+            decision: "CONTINUE" | "STOP";
+            comment: string;
+        };
+        TechnicalHandoffDto: {
+            note?: string;
+        };
+        Br07TechnicalHandoffsRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            test_run_id: string;
+            /** Format: uuid */
+            engineer_id: string;
+            handoff_note: string | null;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            outstanding_engineer_held_qty: string;
+            /** Format: date-time */
+            handed_off_at: string;
+        };
+        DispatchReleaseDto: {
+            note?: string;
+        };
+        DispatchReleased: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            handoff_id: string;
+            /** Format: uuid */
+            released_by_id: string;
+            release_note: string | null;
+            /** Format: date-time */
+            released_at: string;
+            /** @description Snapshot of engineer-held material not yet consumed/returned (does NOT block release — open decision 4) */
+            outstanding_engineer_held_qty: number;
+        };
+        Br07DispatchReleasesRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            handoff_id: string;
+            /** Format: uuid */
+            released_by_id: string;
+            release_note: string | null;
+            /** Format: date-time */
+            released_at: string;
+        };
+        RepairStatusResponse: {
+            material: components["schemas"]["JobMaterialResponse"];
+            repair_sessions: components["schemas"]["RepairSessionsResponse"];
+            /** @description Header only (no versions); null if none yet */
+            repair_report: components["schemas"]["Br07RepairReportsRow"] | null;
+            tests: components["schemas"]["TestRunsResponse"];
+            handoffs: components["schemas"]["Br07TechnicalHandoffsRow"][];
+            dispatch_release: components["schemas"]["Br07DispatchReleasesRow"] | null;
+            /** @description Why the CALLER cannot start a repair session now (plain text), or null. Zero parts is allowed (038): only unacknowledged issued parts or reserved-but-unissued parts block the start. */
+            repair_start_blocker: string | null;
+        };
+        EntityProfileResponse: {
+            /** Format: uuid */
+            id: string;
+            entity_code: string;
+            name: string;
+            legal_name: string | null;
+            /** @example BIAPL */
+            doc_prefix: string | null;
+            gstin: string | null;
+            /** @example 29 */
+            state_code: string | null;
+            /** @example Karnataka */
+            state_name: string | null;
+            registered_address: string | null;
+            bank_account_name: string | null;
+            bank_name: string | null;
+            bank_account_no: string | null;
+            bank_ifsc: string | null;
+            bank_branch: string | null;
+            /**
+             * @description MSME Udyam registration (027). Stored only.
+             * @example UDYAM-KR-03-0012345
+             */
+            udyam_number: string | null;
+        };
+        EntityProfileDto: {
+            /** @example BIAPL */
+            doc_prefix?: string;
+            /** @example 29 */
+            state_code?: string;
+            /** @example 29ABCDE1234F1Z5 */
+            gstin?: string;
+            registered_address?: string;
+            bank_account_name?: string;
+            bank_name?: string;
+            bank_account_no?: string;
+            /** @example HDFC0001234 */
+            bank_ifsc?: string;
+            bank_branch?: string;
+        };
+        CreateDispatchBatchDto: {
+            customer_id: string;
+            /** @example Blue Dart */
+            carrier_name: string;
+            /** @description AWB / LR / vehicle number (can also be given at dispatch) */
+            carrier_reference?: string;
+            destination_address: string;
+            /** @description Jobs with a BR-07 dispatch release, all of this customer */
+            job_ids: string[];
+        };
+        Br08DispatchBatchJobsRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            batch_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            dispatch_release_id: string;
+            /** Format: uuid */
+            added_by_id: string;
+            /** Format: date-time */
+            added_at: string;
+        };
+        DispatchBatchCreated: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            customer_id: string;
+            /** @enum {string} */
+            batch_status: "DRAFT" | "DISPATCHED";
+            carrier_name: string;
+            carrier_reference: string | null;
+            destination_address: string;
+            /** Format: uuid */
+            created_by_id: string;
+            /** Format: date-time */
+            created_at: string;
+            /**
+             * Format: date-time
+             * @description date column, serialised as ISO timestamp
+             */
+            dispatch_date: string | null;
+            /** Format: uuid */
+            dispatched_by_id: string | null;
+            /** Format: date-time */
+            dispatched_at: string | null;
+            jobs: components["schemas"]["Br08DispatchBatchJobsRow"][];
+        };
+        DispatchBatchDto: {
+            carrier_reference?: string;
+        };
+        Br08DispatchBatchesRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            customer_id: string;
+            /** @enum {string} */
+            batch_status: "DRAFT" | "DISPATCHED";
+            carrier_name: string;
+            carrier_reference: string | null;
+            destination_address: string;
+            /** Format: uuid */
+            created_by_id: string;
+            /** Format: date-time */
+            created_at: string;
+            /**
+             * Format: date-time
+             * @description date column, serialised as ISO timestamp
+             */
+            dispatch_date: string | null;
+            /** Format: uuid */
+            dispatched_by_id: string | null;
+            /** Format: date-time */
+            dispatched_at: string | null;
+        };
+        Br08DeliveryChallansRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            batch_id: string;
+            challan_number: string;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            challan_seq: string;
+            fiscal_year: string;
+            /** @enum {string} */
+            challan_type: "JOB_WORK";
+            /**
+             * Format: date-time
+             * @description date column, serialised as ISO timestamp
+             */
+            challan_date: string;
+            /** @description JSON */
+            consignor_snapshot: Record<string, never>;
+            /** @description JSON */
+            consignee_snapshot: Record<string, never>;
+            /** @description JSON */
+            carrier_snapshot: Record<string, never>;
+            /** @description JSON */
+            lines_snapshot: Record<string, never>;
+            /** Format: uuid */
+            issued_by_id: string;
+            /** Format: date-time */
+            issued_at: string;
+        };
+        Dispatched: {
+            batch: components["schemas"]["Br08DispatchBatchesRow"];
+            /** @description Job Work challan, number <seq>/<PREFIX>/NA/<YYYY-YY> */
+            delivery_challan: components["schemas"]["Br08DeliveryChallansRow"];
+        };
+        ProofOfDeliveryDto: {
+            received_by_name: string;
+            /** @example 2026-11-07T15:20:00+05:30 */
+            received_at: string;
+            pod_document_uri?: string;
+            remarks?: string;
+        };
+        Br08DeliveryAcknowledgementsRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            batch_id: string;
+            received_by_name: string;
+            /** Format: date-time */
+            received_at: string;
+            /**
+             * Format: date-time
+             * @description date column, serialised as ISO timestamp
+             */
+            delivered_on: string;
+            pod_document_uri: string | null;
+            remarks: string | null;
+            /** Format: uuid */
+            recorded_by_id: string;
+            /** Format: date-time */
+            recorded_at: string;
+        };
+        DispatchBatchJob: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            batch_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            dispatch_release_id: string;
+            /** Format: uuid */
+            added_by_id: string;
+            /** Format: date-time */
+            added_at: string;
+            job_number: string;
+            job_status: string;
+            assembly_name: string;
+            serial_number: string | null;
+            /**
+             * Format: uuid
+             * @description Live invoice holding the job
+             */
+            invoice_id: string | null;
+            invoice_number: string | null;
+            /** @description Closed by a Sales no-charge waiver */
+            waived: boolean;
+            /** @description 057: customer's DC number (inward receipt, live) */
+            customer_dc_number: string | null;
+            /** @description 057: customer's PO / job order reference (job's customer order, live) */
+            customer_order_ref: string | null;
+            customer_order_type: string | null;
+        };
+        DispatchBatchDetail: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            customer_id: string;
+            /** @enum {string} */
+            batch_status: "DRAFT" | "DISPATCHED";
+            carrier_name: string;
+            carrier_reference: string | null;
+            destination_address: string;
+            /** Format: uuid */
+            created_by_id: string;
+            /** Format: date-time */
+            created_at: string;
+            /**
+             * Format: date-time
+             * @description date column, serialised as ISO timestamp
+             */
+            dispatch_date: string | null;
+            /** Format: uuid */
+            dispatched_by_id: string | null;
+            /** Format: date-time */
+            dispatched_at: string | null;
+            customer_name: string;
+            customer_code: string;
+            created_by_name: string | null;
+            dispatched_by_name: string | null;
+            jobs: components["schemas"]["DispatchBatchJob"][];
+            delivery_challan: components["schemas"]["Br08DeliveryChallansRow"] | null;
+            proof_of_delivery: components["schemas"]["Br08DeliveryAcknowledgementsRow"] | null;
+        };
+        JobCustomerRef: {
+            /** Format: uuid */
+            job_id: string;
+            job_number: string;
+            /** @description Customer's DC number (inward receipt) */
+            customer_dc_number: string | null;
+            /** @description Customer's PO / job order reference (the job's customer order) */
+            customer_order_ref: string | null;
+            /** @enum {string|null} */
+            customer_order_type: "CUSTOMER_PO" | "JOB_ORDER" | "EMAIL_AUTHORISATION" | null;
+        };
+        ChallanDetail: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            batch_id: string;
+            challan_number: string;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            challan_seq: string;
+            fiscal_year: string;
+            /** @enum {string} */
+            challan_type: "JOB_WORK";
+            /**
+             * Format: date-time
+             * @description date column, serialised as ISO timestamp
+             */
+            challan_date: string;
+            /** @description JSON */
+            consignor_snapshot: Record<string, never>;
+            /** @description JSON */
+            consignee_snapshot: Record<string, never>;
+            /** @description JSON */
+            carrier_snapshot: Record<string, never>;
+            /** @description JSON */
+            lines_snapshot: Record<string, never>;
+            /** Format: uuid */
+            issued_by_id: string;
+            /** Format: date-time */
+            issued_at: string;
+            /** @description 057: per job on the challan, the customer's DC / PO numbers (live) */
+            customer_refs: components["schemas"]["JobCustomerRef"][];
+        };
+        InvoiceRequestDto: {
+            /** @description Dispatched jobs of ONE customer; each job on at most one live invoice */
+            job_ids: string[];
+            /** @description Payment terms for THIS invoice (days). Defaults to the customer's credit_days. */
+            credit_days?: number;
+            /**
+             * @description Preview: omitted = picked from the customer GSTIN (none -> CASH_BILL). Issue: omitted = TAX_INVOICE (a cash bill is always explicit). CASH_BILL = non-GST bill on the CB/<PREFIX>/<seq>/<YY-YY> series, refused for a customer that has a GSTIN.
+             * @enum {string}
+             */
+            bill_kind?: "TAX_INVOICE" | "CASH_BILL";
+        };
+        InvoiceCustomerDcRef: {
+            /** Format: uuid */
+            job_id: string;
+            job_number: string;
+            /** @description Customer's DC number from the job's inward receipt (live) */
+            customer_dc_number: string | null;
+        };
+        InvoicePreview: {
+            /** @description Always null in a preview (no number is consumed) */
+            invoice_number: string | null;
+            preview: boolean;
+            /**
+             * @description TAX_INVOICE (customer has a GSTIN) or CASH_BILL (non-GST: no GSTIN, no place of supply / tax regime, every tax amount 0, total = taxable value). A preview without `bill_kind` picks it from the customer GSTIN.
+             * @enum {string}
+             */
+            bill_kind: "TAX_INVOICE" | "CASH_BILL";
+            /**
+             * @description Server-derived from place of supply vs entity state; null on a CASH_BILL
+             * @enum {string|null}
+             */
+            tax_regime: "INTRA_STATE" | "INTER_STATE" | null;
+            /** Format: date */
+            invoice_date: string;
+            credit_days: number;
+            /** Format: date */
+            due_date: string;
+            supplier: {
+                [key: string]: unknown;
+            };
+            customer: {
+                [key: string]: unknown;
+            };
+            place_of_supply: {
+                [key: string]: unknown;
+            };
+            bank: {
+                [key: string]: unknown;
+            };
+            /** @description Customer PO / job order references (frozen on the issued invoice) */
+            customer_order_refs: Record<string, never>[];
+            /** @description 057 (REPAIR; empty for PRODUCT_SALES): per job the customer's DC number, read live from the inward receipt */
+            customer_dc_refs: components["schemas"]["InvoiceCustomerDcRef"][];
+            jobs: Record<string, never>[];
+            /** @description Same shape as br08_invoice_lines (+ part_number / part_source, 057) */
+            lines: Record<string, never>[];
+            sub_total_paise: number;
+            cgst_paise: number;
+            sgst_paise: number;
+            igst_paise: number;
+            total_paise: number;
+            /** @example Rupees One Thousand Sixty Two Only */
+            total_in_words: string;
+        };
+        InvoiceJob: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            invoice_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            dispatch_batch_id: string;
+            /** Format: uuid */
+            job_authorisation_id: string;
+            /** Format: uuid */
+            br04_quote_revision_id: string;
+            is_live: boolean;
+            job_number: string;
+            challan_number: Record<string, never>;
+        };
+        InvoiceLineWithPart: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            invoice_id: string;
+            line_no: number;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            source_quote_line_id: string;
+            line_type: string;
+            description: string;
+            hsn_sac: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            quantity: string;
+            uom: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            unit_price: string;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            taxable_paise: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            cgst_rate: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            sgst_rate: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            igst_rate: string;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            cgst_paise: string;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            sgst_paise: string;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            igst_paise: string;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            line_total_paise: string;
+            /** @description Part number, read live from where it was entered (see part_source); null = none recorded anywhere */
+            part_number: string | null;
+            /**
+             * @description Where the part number comes from: QUOTE (quote line), ENQUIRY (Sales enquiry line), SUPPLIER_QUOTE (supplier offer line), ENGINEER_REQUEST (engineer's material request), ITEM_MASTER (Item Master part number)
+             * @enum {string|null}
+             */
+            part_source: "QUOTE" | "ENQUIRY" | "SUPPLIER_QUOTE" | "ENGINEER_REQUEST" | "ITEM_MASTER" | null;
+        };
+        InvoiceSalesLineWithPart: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            invoice_id: string;
+            line_no: number;
+            /** Format: uuid */
+            sales_order_line_id: string;
+            /** Format: uuid */
+            item_id: string;
+            description: string;
+            hsn_sac: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            quantity: string;
+            uom: string;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            unit_price_paise: string;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            taxable_paise: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            cgst_rate: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            sgst_rate: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            igst_rate: string;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            cgst_paise: string;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            sgst_paise: string;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            igst_paise: string;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            line_total_paise: string;
+            /** @description Part number, read live from where it was entered (see part_source); null = none recorded anywhere */
+            part_number: string | null;
+            /**
+             * @description Where the part number comes from: QUOTE (quote line), ENQUIRY (Sales enquiry line), SUPPLIER_QUOTE (supplier offer line), ENGINEER_REQUEST (engineer's material request), ITEM_MASTER (Item Master part number)
+             * @enum {string|null}
+             */
+            part_source: "QUOTE" | "ENQUIRY" | "SUPPLIER_QUOTE" | "ENGINEER_REQUEST" | "ITEM_MASTER" | null;
+        };
+        SalesInvoiceSource: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            invoice_id: string;
+            /** Format: uuid */
+            sales_order_id: string;
+            invoice_trigger_snapshot: string;
+            idempotency_key: string;
+            /** Format: date-time */
+            created_at: string;
+            sales_order_number: string;
+        };
+        Br08PaymentAllocationsRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            receipt_id: string;
+            /** Format: uuid */
+            invoice_id: string;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            amount_paise: string;
+            /** @enum {string} */
+            allocation_kind: "ALLOCATION" | "CREDIT_NOTE_REVERSAL";
+            /** Format: uuid */
+            credit_note_id: string | null;
+            /** Format: uuid */
+            allocated_by_id: string;
+            /** Format: date-time */
+            allocated_at: string;
+        };
+        InvoiceDetail: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            customer_id: string;
+            invoice_number: string;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            invoice_seq: string;
+            fiscal_year: string;
+            /**
+             * Format: date-time
+             * @description date column, serialised as ISO timestamp
+             */
+            invoice_date: string;
+            credit_days: number;
+            /**
+             * Format: date-time
+             * @description date column, serialised as ISO timestamp
+             */
+            due_date: string;
+            supplier_legal_name: string;
+            supplier_gstin: string;
+            supplier_state_code: string;
+            supplier_state_name: string;
+            supplier_address: string;
+            customer_name: string;
+            customer_gstin: string | null;
+            customer_state_code: string | null;
+            customer_address: string | null;
+            place_of_supply_state_code: string | null;
+            place_of_supply_state_name: string | null;
+            /** @enum {string|null} */
+            tax_regime: "INTRA_STATE" | "INTER_STATE" | null;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            sub_total_paise: string;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            cgst_paise: string;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            sgst_paise: string;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            igst_paise: string;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            total_paise: string;
+            total_in_words: string;
+            /** @description JSON */
+            bank_snapshot: Record<string, never>;
+            /** @description JSON */
+            customer_order_refs: Record<string, never>;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            amount_paid_paise: string;
+            /** @enum {string} */
+            invoice_status: "ISSUED" | "PARTIALLY_PAID" | "PAID" | "CANCELLED";
+            /** Format: uuid */
+            issued_by_id: string;
+            /** Format: date-time */
+            issued_at: string;
+            /** Format: date-time */
+            cancelled_at: string | null;
+            /** Format: uuid */
+            cancelled_by_credit_note_id: string | null;
+            /** @enum {string} */
+            invoice_type: "REPAIR" | "PRODUCT_SALES";
+            /** @enum {string} */
+            bill_kind: "TAX_INVOICE" | "CASH_BILL";
+            /** @description Integer paise, returned as a decimal string (bigint) */
+            balance_paise: string;
+            jobs: components["schemas"]["InvoiceJob"][];
+            /** @description REPAIR invoices; empty for PRODUCT_SALES */
+            lines: components["schemas"]["InvoiceLineWithPart"][];
+            /** @description PRODUCT_SALES invoices (BR-11 Sales Order lines); empty for REPAIR */
+            sales_lines: components["schemas"]["InvoiceSalesLineWithPart"][];
+            /** @description 057 (REPAIR; empty for PRODUCT_SALES): per job the customer's DC number, read live from the inward receipt */
+            customer_dc_refs: components["schemas"]["InvoiceCustomerDcRef"][];
+            sales_source: components["schemas"]["SalesInvoiceSource"] | null;
+            allocations: components["schemas"]["Br08PaymentAllocationsRow"][];
+            credit_note: components["schemas"]["Br08CreditNotesRow"] | null;
+        };
+        SalesInvoiceLineDto: {
+            sales_order_line_id: string;
+            /**
+             * @description Quantity to bill on this invoice (<= invoiceable under the configured trigger)
+             * @example 2
+             */
+            quantity: number;
+        };
+        SalesInvoiceRequestDto: {
+            sales_order_id: string;
+            /** @description Omit = every line's remaining invoiceable quantity. Prices/tax are never accepted. */
+            lines?: components["schemas"]["SalesInvoiceLineDto"][];
+            /** @description Payment terms for THIS invoice (days). Defaults to the customer's credit_days. */
+            credit_days?: number;
+            /**
+             * @description Preview: omitted = picked from the customer GSTIN (none -> CASH_BILL). Issue: omitted = TAX_INVOICE (a cash bill is always explicit). CASH_BILL = non-GST bill on the CB/<PREFIX>/<seq>/<YY-YY> series, refused for a customer that has a GSTIN.
+             * @enum {string}
+             */
+            bill_kind?: "TAX_INVOICE" | "CASH_BILL";
+        };
+        SalesInvoicePreview: {
+            /** @description Always null in a preview (no number is consumed) */
+            invoice_number: string | null;
+            preview: boolean;
+            /**
+             * @description TAX_INVOICE (customer has a GSTIN) or CASH_BILL (non-GST: no GSTIN, no place of supply / tax regime, every tax amount 0, total = taxable value). A preview without `bill_kind` picks it from the customer GSTIN.
+             * @enum {string}
+             */
+            bill_kind: "TAX_INVOICE" | "CASH_BILL";
+            /**
+             * @description Server-derived from place of supply vs entity state; null on a CASH_BILL
+             * @enum {string|null}
+             */
+            tax_regime: "INTRA_STATE" | "INTER_STATE" | null;
+            /** Format: date */
+            invoice_date: string;
+            credit_days: number;
+            /** Format: date */
+            due_date: string;
+            supplier: {
+                [key: string]: unknown;
+            };
+            customer: {
+                [key: string]: unknown;
+            };
+            place_of_supply: {
+                [key: string]: unknown;
+            };
+            bank: {
+                [key: string]: unknown;
+            };
+            /** @description Customer PO / job order references (frozen on the issued invoice) */
+            customer_order_refs: Record<string, never>[];
+            /** @description 057 (REPAIR; empty for PRODUCT_SALES): per job the customer's DC number, read live from the inward receipt */
+            customer_dc_refs: components["schemas"]["InvoiceCustomerDcRef"][];
+            jobs: Record<string, never>[];
+            /** @description Same shape as br08_invoice_lines (+ part_number / part_source, 057) */
+            lines: Record<string, never>[];
+            sub_total_paise: number;
+            cgst_paise: number;
+            sgst_paise: number;
+            igst_paise: number;
+            total_paise: number;
+            /** @example Rupees One Thousand Sixty Two Only */
+            total_in_words: string;
+            /** @enum {string} */
+            invoice_type: "PRODUCT_SALES";
+            /**
+             * @description Company invoice trigger (CLIENT-UNCONFIRMED config, 11C-07)
+             * @enum {string}
+             */
+            invoice_trigger: "ADVANCE" | "DISPATCH" | "DELIVERY";
+            /** Format: uuid */
+            sales_order_id: string;
+            sales_order_number: string;
+        };
+        Br08InvoicesRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            customer_id: string;
+            invoice_number: string;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            invoice_seq: string;
+            fiscal_year: string;
+            /**
+             * Format: date-time
+             * @description date column, serialised as ISO timestamp
+             */
+            invoice_date: string;
+            credit_days: number;
+            /**
+             * Format: date-time
+             * @description date column, serialised as ISO timestamp
+             */
+            due_date: string;
+            supplier_legal_name: string;
+            supplier_gstin: string;
+            supplier_state_code: string;
+            supplier_state_name: string;
+            supplier_address: string;
+            customer_name: string;
+            customer_gstin: string | null;
+            customer_state_code: string | null;
+            customer_address: string | null;
+            place_of_supply_state_code: string | null;
+            place_of_supply_state_name: string | null;
+            /** @enum {string|null} */
+            tax_regime: "INTRA_STATE" | "INTER_STATE" | null;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            sub_total_paise: string;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            cgst_paise: string;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            sgst_paise: string;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            igst_paise: string;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            total_paise: string;
+            total_in_words: string;
+            /** @description JSON */
+            bank_snapshot: Record<string, never>;
+            /** @description JSON */
+            customer_order_refs: Record<string, never>;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            amount_paid_paise: string;
+            /** @enum {string} */
+            invoice_status: "ISSUED" | "PARTIALLY_PAID" | "PAID" | "CANCELLED";
+            /** Format: uuid */
+            issued_by_id: string;
+            /** Format: date-time */
+            issued_at: string;
+            /** Format: date-time */
+            cancelled_at: string | null;
+            /** Format: uuid */
+            cancelled_by_credit_note_id: string | null;
+            /** @enum {string} */
+            invoice_type: "REPAIR" | "PRODUCT_SALES";
+            /** @enum {string} */
+            bill_kind: "TAX_INVOICE" | "CASH_BILL";
+        };
+        InvoicePrint: {
+            /**
+             * @description Render `document` once per label
+             * @example [
+             *       "ORIGINAL",
+             *       "DUPLICATE",
+             *       "TRIPLICATE"
+             *     ]
+             */
+            copies: string[];
+            /**
+             * @description Heading to print: TAX INVOICE, or CASH BILL for a non-GST bill
+             * @enum {string}
+             */
+            document_title: "TAX INVOICE" | "CASH BILL";
+            /** @description false for a CASH BILL: print no GSTIN / place-of-supply / CGST / SGST / IGST rows or columns (amount only) */
+            show_tax: boolean;
+            document: components["schemas"]["InvoiceDetail"];
+        };
+        CreditNoteDto: {
+            /** @enum {string} */
+            reason_code: "WARRANTY_FAILURE" | "INVOICE_CORRECTION";
+            reason: string;
+            /** @description WARRANTY_FAILURE: the job on this invoice that failed (3 months from its POD date) */
+            failed_job_id?: string;
+            /** @description BR-09 hook: the NEW warranty-return Job (BR-02 repeat link to the failed job) */
+            warranty_return_job_id?: string;
+        };
+        CreditNoteDetail: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            invoice_id: string;
+            /** Format: uuid */
+            customer_id: string;
+            credit_note_number: string;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            credit_note_seq: string;
+            fiscal_year: string;
+            /**
+             * Format: date-time
+             * @description date column, serialised as ISO timestamp
+             */
+            credit_note_date: string;
+            /** @enum {string} */
+            reason_code: "WARRANTY_FAILURE" | "INVOICE_CORRECTION" | "SALES_RETURN";
+            reason: string;
+            /** Format: uuid */
+            failed_job_id: string | null;
+            /**
+             * Format: date-time
+             * @description date column, serialised as ISO timestamp
+             */
+            warranty_start_date: string | null;
+            /**
+             * Format: date-time
+             * @description date column, serialised as ISO timestamp
+             */
+            warranty_end_date: string | null;
+            /** Format: uuid */
+            warranty_return_job_id: string | null;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            sub_total_paise: string;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            cgst_paise: string;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            sgst_paise: string;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            igst_paise: string;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            total_paise: string;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            payments_reversed_paise: string;
+            /** Format: uuid */
+            issued_by_id: string;
+            /** Format: date-time */
+            issued_at: string;
+            invoice_number: string;
+            /** @enum {string} */
+            invoice_type: "REPAIR" | "PRODUCT_SALES";
+            /** @description Customer name as printed on the invoice */
+            customer_name: string;
+            failed_job_number: string | null;
+            warranty_return_job_number: string | null;
+            issued_by_name: string | null;
+            /** @description Negative allocations returning paid amounts to their receipts */
+            payment_reversals: components["schemas"]["Br08PaymentAllocationsRow"][];
+        };
+        PaymentReceiptListRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            customer_id: string;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            amount_paise: string;
+            /**
+             * Format: date-time
+             * @description date column, serialised as ISO timestamp
+             */
+            received_on: string;
+            payment_mode: string;
+            payment_reference: string | null;
+            remarks: string | null;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            allocated_paise: string;
+            /** Format: uuid */
+            recorded_by_id: string;
+            /** Format: date-time */
+            recorded_at: string;
+            customer_name: string;
+            customer_code: string;
+            /** @description employees.full_name of recorded_by_id */
+            recorded_by_name: string | null;
+            /**
+             * Format: int64
+             * @description amount_paise - allocated_paise (not yet allocated to invoices)
+             */
+            unallocated_paise: string;
+            /**
+             * Format: int64
+             * @description sum of BR-11 advances (required_amount_paise) already confirmed against this receipt
+             */
+            advance_backed_paise: string;
+            /**
+             * Format: int64
+             * @description amount_paise - advance_backed_paise: what a further BR-11 advance confirmation can still count (br11_guard_payment_condition rule)
+             */
+            available_for_advance_paise: string;
+        };
+        PaymentReceiptListPage: {
+            /** @description received_on descending, newest recorded first */
+            rows: components["schemas"]["PaymentReceiptListRow"][];
+            total: number;
+            page: number;
+            page_size: number;
+        };
+        AllocationLineDto: {
+            invoice_id: string;
+            /**
+             * @description Integer paise
+             * @example 50000
+             */
+            amount_paise: number;
+        };
+        RecordPaymentDto: {
+            customer_id: string;
+            /**
+             * @description Integer paise received
+             * @example 106200
+             */
+            amount_paise: number;
+            /** @example 2026-11-05 */
+            received_on: string;
+            /** @example NEFT */
+            payment_mode: string;
+            /** @example UTR123456 */
+            payment_reference?: string;
+            remarks?: string;
+            /** @description Allocate now (optional; can allocate later) */
+            allocations?: components["schemas"]["AllocationLineDto"][];
+        };
+        ReceiptAllocation: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            receipt_id: string;
+            /** Format: uuid */
+            invoice_id: string;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            amount_paise: string;
+            /** @enum {string} */
+            allocation_kind: "ALLOCATION" | "CREDIT_NOTE_REVERSAL";
+            /** Format: uuid */
+            credit_note_id: string | null;
+            /** Format: uuid */
+            allocated_by_id: string;
+            /** Format: date-time */
+            allocated_at: string;
+            invoice_number: string;
+            invoice_status: string;
+            /** @description Integer paise, returned as a decimal string (bigint) */
+            total_paise: string;
+            /** @description Integer paise, returned as a decimal string (bigint) */
+            amount_paid_paise: string;
+            /** @enum {string} */
+            invoice_type: "REPAIR" | "PRODUCT_SALES";
+            allocated_by_name: string | null;
+        };
+        ReceiptDetail: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            customer_id: string;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            amount_paise: string;
+            /**
+             * Format: date-time
+             * @description date column, serialised as ISO timestamp
+             */
+            received_on: string;
+            payment_mode: string;
+            payment_reference: string | null;
+            remarks: string | null;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            allocated_paise: string;
+            /** Format: uuid */
+            recorded_by_id: string;
+            /** Format: date-time */
+            recorded_at: string;
+            customer_name: string;
+            customer_code: string;
+            recorded_by_name: string | null;
+            /** @description Integer paise, returned as a decimal string (bigint) */
+            unallocated_paise: string;
+            allocations: components["schemas"]["ReceiptAllocation"][];
+        };
+        AllocatePaymentDto: {
+            invoice_id: string;
+            /**
+             * @description Integer paise
+             * @example 50000
+             */
+            amount_paise: number;
+        };
+        WaiverDto: {
+            reason: string;
+        };
+        Br08JobWaiversRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            job_id: string;
+            reason: string;
+            /** Format: uuid */
+            waived_by_id: string;
+            /** Format: date-time */
+            waived_at: string;
+        };
+        WaiverResult: {
+            waiver: components["schemas"]["Br08JobWaiversRow"];
+            job: components["schemas"]["ServiceJobsRow"];
+        };
+        Br08VJobBillingRow: {
+            /** Format: uuid */
+            company_id: string | null;
+            /** Format: uuid */
+            job_id: string | null;
+            job_number: string | null;
+            job_status: string | null;
+            /** Format: date-time */
+            closed_at: string | null;
+            /** Format: uuid */
+            dispatch_batch_id: string | null;
+            batch_status: string | null;
+            challan_number: string | null;
+            /**
+             * Format: date-time
+             * @description date column, serialised as ISO timestamp
+             */
+            dispatch_date: string | null;
+            /**
+             * Format: date-time
+             * @description date column, serialised as ISO timestamp
+             */
+            delivered_on: string | null;
+            /** Format: uuid */
+            invoice_id: string | null;
+            invoice_number: string | null;
+            invoice_status: string | null;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            total_paise: string | null;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            amount_paid_paise: string | null;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            balance_paise: string | null;
+            /**
+             * Format: date-time
+             * @description date column, serialised as ISO timestamp
+             */
+            due_date: string | null;
+            /** Format: uuid */
+            waiver_id: string | null;
+        };
+        ReadyJobRow: {
+            /** Format: uuid */
+            job_id: string;
+            job_number: string;
+            job_status: string;
+            /** @enum {string} */
+            priority: "NORMAL" | "URGENT" | "CRITICAL";
+            /** Format: uuid */
+            customer_id: string;
+            customer_name: string;
+            customer_code: string;
+            /** @description Customer billing address (prefills the batch destination) */
+            billing_address: string | null;
+            jin_number: string;
+            assembly_name: string;
+            serial_number: string | null;
+            observed_make: string | null;
+            observed_model: string | null;
+            /**
+             * Format: date-time
+             * @description BR-07 dispatch release time
+             */
+            released_at: string;
+            release_note: string | null;
+            released_by_name: string | null;
+            /** @description A Sales no-charge waiver exists (the job is already CLOSED) */
+            waived: boolean;
+            /** @description 057: customer's DC number (inward receipt, live) */
+            customer_dc_number: string | null;
+            /** @description 057: customer's PO / job order reference (job's customer order, live) */
+            customer_order_ref: string | null;
+        };
+        ReadyJobsPage: {
+            /** @description Customer name, then release time (oldest first) */
+            rows: components["schemas"]["ReadyJobRow"][];
+            total: number;
+            page: number;
+            page_size: number;
+        };
+        BatchJobBrief: {
+            /** Format: uuid */
+            job_id: string;
+            job_number: string;
+            /**
+             * Format: uuid
+             * @description Live invoice holding the job
+             */
+            invoice_id: string | null;
+            invoice_number: string | null;
+            waived: boolean;
+        };
+        BatchListRow: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            batch_status: "DRAFT" | "DISPATCHED";
+            /** @enum {string} */
+            stage: "DRAFT" | "DISPATCHED" | "DELIVERED";
+            /** Format: uuid */
+            customer_id: string;
+            customer_name: string;
+            customer_code: string;
+            carrier_name: string;
+            carrier_reference: string | null;
+            destination_address: string;
+            /** Format: date-time */
+            created_at: string;
+            created_by_name: string | null;
+            /** Format: date */
+            dispatch_date: string | null;
+            /** Format: date-time */
+            dispatched_at: string | null;
+            dispatched_by_name: string | null;
+            /** Format: uuid */
+            challan_id: string | null;
+            challan_number: string | null;
+            /** Format: date */
+            delivered_on: string | null;
+            received_by_name: string | null;
+            jobs_count: number;
+            /** @description Jobs on a live invoice */
+            invoiced_jobs: number;
+            /** @description Jobs closed by a no-charge waiver */
+            waived_jobs: number;
+            jobs: components["schemas"]["BatchJobBrief"][];
+        };
+        BatchListPage: {
+            /** @description Newest created first */
+            rows: components["schemas"]["BatchListRow"][];
+            total: number;
+            page: number;
+            page_size: number;
+            /** @description Batches per stage over company + search (+ customer / job) only; zeros included */
+            counts_by_stage: {
+                [key: string]: number;
+            };
+        };
+        RepairInvoiceQueueRow: {
+            /** Format: uuid */
+            batch_id: string;
+            /** @enum {string} */
+            stage: "DISPATCHED" | "DELIVERED";
+            challan_number: string;
+            /** Format: date */
+            dispatch_date: string;
+            /** Format: date */
+            delivered_on: string | null;
+            /** Format: uuid */
+            customer_id: string;
+            customer_name: string;
+            customer_code: string;
+            /** @description Customer has a GSTIN (false = a non-GST cash bill) */
+            customer_has_gstin: boolean;
+            /**
+             * @description What the preview will pick from the customer GSTIN
+             * @enum {string}
+             */
+            suggested_bill_kind: "TAX_INVOICE" | "CASH_BILL";
+            customer_credit_days: number;
+            jobs_count: number;
+            /** @description Jobs with no live invoice and no waiver */
+            jobs_to_invoice: number;
+            jobs: components["schemas"]["BatchJobBrief"][];
+        };
+        RepairInvoiceQueuePage: {
+            /** @description Oldest dispatch first */
+            rows: components["schemas"]["RepairInvoiceQueueRow"][];
+            total: number;
+            page: number;
+            page_size: number;
+        };
+        InvoiceRegisterRow: {
+            /** Format: uuid */
+            id: string;
+            invoice_number: string;
+            /** @enum {string} */
+            invoice_type: "REPAIR" | "PRODUCT_SALES";
+            /** @enum {string} */
+            bill_kind: "TAX_INVOICE" | "CASH_BILL";
+            /** @enum {string} */
+            invoice_status: "ISSUED" | "PARTIALLY_PAID" | "PAID" | "CANCELLED";
+            /** Format: date */
+            invoice_date: string;
+            /** Format: date */
+            due_date: string;
+            credit_days: number;
+            /** Format: date-time */
+            issued_at: string;
+            /** Format: uuid */
+            customer_id: string;
+            /** @description Customer name as printed on the invoice */
+            customer_name: string;
+            customer_code: string;
+            /** @description Integer paise as a decimal string (bigint) */
+            total_paise: string;
+            /** @description Integer paise as a decimal string (bigint) */
+            amount_paid_paise: string;
+            /** @description Integer paise as a decimal string (bigint); 0 on a cancelled invoice */
+            balance_paise: string;
+            /** @description Balance due and the due date (company calendar) has passed */
+            overdue: boolean;
+            /** @description Repair jobs on the invoice (empty for product invoices) */
+            job_numbers: string[];
+            challan_numbers: string[];
+            /** @description PRODUCT_SALES: the BR-11 sales order */
+            sales_order_number: string | null;
+            /**
+             * Format: uuid
+             * @description The credit note that cancelled the invoice
+             */
+            credit_note_id: string | null;
+            credit_note_number: string | null;
+        };
+        InvoiceRegisterPage: {
+            /** @description Newest issued first */
+            rows: components["schemas"]["InvoiceRegisterRow"][];
+            total: number;
+            page: number;
+            page_size: number;
+            /** @description Invoices per status over company + search + type / bill kind / customer (not status / open); zeros included */
+            counts_by_status: {
+                [key: string]: number;
+            };
+        };
+        WorkingCalendarDayRulesRow: {
+            /** Format: uuid */
+            calendar_id: string;
+            iso_dow: number;
+            /** Format: time */
+            start_local: string;
+            /** Format: time */
+            end_local: string;
+            /** Format: time */
+            break_start_local: string | null;
+            /** Format: time */
+            break_end_local: string | null;
+        };
+        CalendarHolidaysRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            calendar_id: string;
+            /**
+             * Format: date-time
+             * @description date column, serialised as ISO timestamp
+             */
+            holiday_date: string;
+            description: string | null;
+            /** Format: uuid */
+            created_by_id: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        CalendarResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            timezone: string;
+            working_dow: number[];
+            /** Format: time */
+            start_local: string;
+            /** Format: time */
+            end_local: string;
+            is_active: boolean;
+            calendar_name: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** @description Authoritative per-weekday hours (ISO 1=Mon..7=Sun) */
+            day_rules: components["schemas"]["WorkingCalendarDayRulesRow"][];
+            /** @description All configured holidays, by date */
+            holidays: components["schemas"]["CalendarHolidaysRow"][];
+        };
+        WorkingTimeResponse: {
+            /** Format: date-time */
+            from: string;
+            minutes: number | null;
+            days: number | null;
+            /**
+             * Format: date-time
+             * @description Null if the company has no active calendar
+             */
+            due_at: string | null;
+        };
+        AddHolidayDto: {
+            /**
+             * @description Local calendar date (YYYY-MM-DD)
+             * @example 2026-12-25
+             */
+            holiday_date: string;
+            /** @example Christmas */
+            description: string;
+        };
+        CompanyPolicyConfigRow: {
+            /** Format: uuid */
+            company_id: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            max_discount_percent: string | null;
+            customer_return_window_days: number | null;
+            supplier_return_window_min_days: number | null;
+            supplier_return_window_max_days: number | null;
+            /** @enum {string|null} */
+            return_freight_payer: "CUSTOMER" | "COMPANY" | null;
+            quote_followup_days: number | null;
+            rma_turnaround_target_working_days: number | null;
+            /** @enum {string|null} */
+            customer_return_authority_role: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN" | null;
+            /** @enum {string|null} */
+            supplier_refund_authority_role: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN" | null;
+            /** @enum {string|null} */
+            kpi_signoff_authority_role: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN" | null;
+            note: string | null;
+            /** Format: uuid */
+            updated_by_id: string | null;
+            /** Format: date-time */
+            updated_at: string;
+            /** @enum {string|null} */
+            supplier_return_authority_role: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN" | null;
+            /** @enum {string|null} */
+            cross_company_custody_authority_role: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN" | null;
+            canonical_supplier_master_live: boolean | null;
+            /** @enum {string|null} */
+            supplier_writeoff_authority_role: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN" | null;
+            /** @enum {string|null} */
+            customer_approval_authority_role: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN" | null;
+            notifications_enabled: boolean;
+            po_followup_days: number;
+            grn_followup_days: number;
+            payment_reminder_days: number;
+            notification_email_from: string | null;
+            notification_email_from_name: string | null;
+            notification_whatsapp_sender: string | null;
+            notification_sms_sender_id: string | null;
+        };
+        CompanyConfigResponse: {
+            policy: components["schemas"]["CompanyPolicyConfigRow"] | null;
+            /**
+             * @description The BR-04 discount threshold in force (config, else 10)
+             * @example 5
+             */
+            effective_max_discount_percent: string;
+            /** @description Fields a server rule reads */
+            enforced: string[];
+            /** @description Fields recorded for reference only: no workflow consumes them yet */
+            stored_only: string[];
+        };
+        CompanyPolicyDto: {
+            /**
+             * @description ENFORCED (BR-04): a quote revision more than this % below the original authorised price needs a named approver + reason. null = 10% (pre-026 default).
+             * @example 5
+             */
+            max_discount_percent?: number | null;
+            /**
+             * @description Stored only (no return workflow yet)
+             * @example 15
+             */
+            customer_return_window_days?: number | null;
+            /**
+             * @description Stored only (BR-13 does not enforce a universal supplier window, 13A-04)
+             * @example 15
+             */
+            supplier_return_window_min_days?: number | null;
+            /**
+             * @description Stored only (BR-13 does not enforce a universal supplier window, 13A-04)
+             * @example 20
+             */
+            supplier_return_window_max_days?: number | null;
+            /**
+             * @description Stored only
+             * @enum {string|null}
+             */
+            return_freight_payer?: "CUSTOMER" | "COMPANY" | null;
+            /**
+             * @description Stored only (no follow-up reminders yet)
+             * @example 5
+             */
+            quote_followup_days?: number | null;
+            /** @description Stored only. RMA turnaround target in working days; unset until the client fixes one. */
+            rma_turnaround_target_working_days?: number | null;
+            /**
+             * @description Stored only: customer return (RMA) authoriser
+             * @enum {string|null}
+             */
+            customer_return_authority_role?: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN" | null;
+            /**
+             * @description BR-13 (032): AP officer -- registers supplier invoices and posts vendor credits / supplier refunds (BR-08 supplier-AP adapter). Unset = BLOCKED
+             * @enum {string|null}
+             */
+            supplier_refund_authority_role?: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN" | null;
+            /**
+             * @description Stored only: management KPI sign-off (no KPI validation workflow)
+             * @enum {string|null}
+             */
+            kpi_signoff_authority_role?: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN" | null;
+            /**
+             * @description BR-13 (032): supplier return authoriser (never the registrant). Unset = authorisation BLOCKED
+             * @enum {string|null}
+             */
+            supplier_return_authority_role?: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN" | null;
+            /** @description BR-13 (032): CLIENT-UNCONFIRMED -- the canonical Supplier Master is live. Not true = formal supplier claim and AP requests BLOCKED (drafts on the PO supplier snapshot only) */
+            canonical_supplier_master_live?: boolean | null;
+            /**
+             * @description BR-13 (032): CLIENT-UNCONFIRMED -- supplier write-off / partial-settlement approver. Unset = PARTIAL_SETTLEMENT BLOCKED
+             * @enum {string|null}
+             */
+            supplier_writeoff_authority_role?: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN" | null;
+            /**
+             * @description BR-12 (029): approver of a cross-company return custody exception. CLIENT-UNCONFIRMED: unset = cross-company receipts BLOCKED
+             * @enum {string|null}
+             */
+            cross_company_custody_authority_role?: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN" | null;
+            /**
+             * @description Master data (036): approves new customers (Sales creates them). CLIENT-UNCONFIRMED (BR-01 D02): unset = customer approval BLOCKED
+             * @enum {string|null}
+             */
+            customer_approval_authority_role?: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN" | null;
+            note?: string;
+        };
+        ReportScope: {
+            company_ids: string[];
+            /** @enum {string} */
+            row_scope: "COMPANY" | "CUSTOMERS" | "JOBS" | "SELF";
+            /** @example [
+             *       "R_PURCHASE_EXEC"
+             *     ] */
+            via_roles: string[];
+            /** @description true only with an ACTIVE PII_CUSTOMER VIEW grant on every company in scope; otherwise customer name/GSTIN are masked */
+            pii_unmasked: boolean;
+        };
+        ReadinessItem: {
+            item: string;
+            /**
+             * @description Why a metric is null/partial -- never a silent zero
+             * @example PENDING_CONFIG
+             */
+            status: string;
+            note: string;
+        };
+        ReportResponse: {
+            report_code: string;
+            title: string;
+            data_class: string;
+            /** @enum {string} */
+            kpi_status: "DRAFT" | "VALIDATED";
+            /** Format: date-time */
+            as_of: string;
+            period: {
+                from?: string;
+                to?: string;
+            };
+            scope: components["schemas"]["ReportScope"];
+            summary: {
+                [key: string]: unknown;
+            };
+            readiness: components["schemas"]["ReadinessItem"][];
+            /** @description KPI formula definitions (traceability, T16) */
+            formulas: {
+                [key: string]: string;
+            };
+            /** @description Drill-down rows (Job ID level where applicable) */
+            rows: Record<string, never>[];
+        };
+        Br10RoleCatalogueRow: {
+            role_code: string;
+            title: string;
+            default_scope: string;
+            purpose: string;
+            /** @enum {string|null} */
+            maps_to_role_code: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN" | null;
+            is_provisional: boolean;
+        };
+        Br10PermissionMatrixRow: {
+            role_code: string;
+            /** @enum {string} */
+            data_class: "OPERATIONS" | "PROCUREMENT" | "MARGIN_PROFIT" | "RECEIVABLES" | "RECEIVABLE_STATUS" | "ENGINEER_PERFORMANCE" | "AUDIT" | "CONFIG" | "PII_CUSTOMER";
+            /** @enum {string} */
+            row_scope: "COMPANY" | "ASSIGNED_OR_CUSTOMER" | "ASSIGNED_CUSTOMER" | "ASSIGNED_JOBS" | "SELF" | "GRANTED_COMPANIES" | "NONE";
+            allowed_actions: string[];
+            /** @enum {string} */
+            grant_type: "ROLE_DEFAULT" | "RESTRICTED" | "DENIED";
+            note: string | null;
+        };
+        Br10ReportCatalogueRow: {
+            report_code: string;
+            title: string;
+            /** @enum {string} */
+            data_class: "OPERATIONS" | "PROCUREMENT" | "MARGIN_PROFIT" | "RECEIVABLES" | "RECEIVABLE_STATUS" | "ENGINEER_PERFORMANCE" | "AUDIT" | "CONFIG" | "PII_CUSTOMER";
+            description: string;
+            /** @enum {string} */
+            kpi_status: "DRAFT" | "VALIDATED";
+        };
+        Br10ColumnMasksRow: {
+            report_code: string;
+            column_name: string;
+            /** @enum {string} */
+            applies_to: "EXPORT" | "ALWAYS" | "PII";
+            /** @enum {string} */
+            mask_rule: "REDACT" | "PARTIAL";
+            note: string | null;
+        };
+        Br10Catalogue: {
+            roles: components["schemas"]["Br10RoleCatalogueRow"][];
+            permission_matrix: components["schemas"]["Br10PermissionMatrixRow"][];
+            reports: components["schemas"]["Br10ReportCatalogueRow"][];
+            column_masks: components["schemas"]["Br10ColumnMasksRow"][];
+        };
+        Br10RoleBindingsRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            employee_id: string;
+            role_code: string;
+            /** @enum {string} */
+            status: "INACTIVE" | "ACTIVE" | "REVOKED";
+            note: string | null;
+            /** Format: uuid */
+            created_by_id: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            activated_by_id: string | null;
+            /** Format: date-time */
+            activated_at: string | null;
+            /** Format: uuid */
+            revoked_by_id: string | null;
+            /** Format: date-time */
+            revoked_at: string | null;
+        };
+        Br10ReportGrantsRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            employee_id: string;
+            report_code: string;
+            /** @enum {string} */
+            action: "VIEW" | "EXPORT";
+            /** Format: uuid */
+            target_company_id: string;
+            required_approvals: string[];
+            /** @enum {string} */
+            status: "INACTIVE" | "ACTIVE" | "REVOKED";
+            note: string | null;
+            /** Format: uuid */
+            created_by_id: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            activated_at: string | null;
+            /** Format: uuid */
+            revoked_by_id: string | null;
+            /** Format: date-time */
+            revoked_at: string | null;
+        };
+        Br10SalesCustomerAssignmentsRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            employee_id: string;
+            /** Format: uuid */
+            customer_id: string;
+            /** @enum {string} */
+            status: "INACTIVE" | "ACTIVE" | "REVOKED";
+            /** Format: uuid */
+            created_by_id: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            activated_by_id: string | null;
+            /** Format: date-time */
+            activated_at: string | null;
+            /** Format: uuid */
+            revoked_by_id: string | null;
+            /** Format: date-time */
+            revoked_at: string | null;
+        };
+        MyAccess: {
+            bindings: components["schemas"]["Br10RoleBindingsRow"][];
+            grants: components["schemas"]["Br10ReportGrantsRow"][];
+            sales_customer_assignments: components["schemas"]["Br10SalesCustomerAssignmentsRow"][];
+        };
+        Br10CompanyRow: {
+            /** Format: uuid */
+            id: string;
+            /** @example BLR */
+            entity_code: string;
+            name: string;
+        };
+        Br10EmployeeRow: {
+            /** Format: uuid */
+            id: string;
+            employee_code: string;
+            full_name: string;
+            /** @enum {string} */
+            role_code: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN";
+            /** @description R_* role codes whose maps_to_role_code is this employee's role_code (the only ones the DB lets you bind) */
+            bindable_role_codes: string[];
+        };
+        Br10BindingListRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            employee_id: string;
+            role_code: string;
+            /** @enum {string} */
+            status: "INACTIVE" | "ACTIVE" | "REVOKED";
+            note: string | null;
+            /** Format: uuid */
+            created_by_id: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            activated_by_id: string | null;
+            /** Format: date-time */
+            activated_at: string | null;
+            /** Format: uuid */
+            revoked_by_id: string | null;
+            /** Format: date-time */
+            revoked_at: string | null;
+            employee_code: string;
+            employee_name: string;
+            /** @enum {string} */
+            employee_role_code: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN";
+            employee_is_active: boolean;
+            /** @description employees.full_name of created_by_id */
+            created_by_name: string;
+            activated_by_name: string | null;
+            revoked_by_name: string | null;
+        };
+        CreateBindingDto: {
+            employee_id: string;
+            /** @enum {string} */
+            role_code: "R_PURCHASE_EXEC" | "R_SALES_EXEC" | "R_SERVICE_ENG" | "R_MGMT_COMPANY" | "R_MGMT_GROUP" | "R_FINANCE_EXEC" | "R_AUDITOR" | "R_TECH_ADMIN";
+            note?: string;
+        };
+        Br10GrantApprovalsRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            grant_id: string;
+            /** @enum {string} */
+            approval_kind: "STANDARD" | "FINANCIAL" | "CROSS_COMPANY";
+            /** Format: uuid */
+            approver_company_id: string;
+            /** Format: uuid */
+            approved_by_id: string;
+            approver_role_code: string;
+            /** Format: date-time */
+            approved_at: string;
+        };
+        Br10GrantListRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            employee_id: string;
+            report_code: string;
+            /** @enum {string} */
+            action: "VIEW" | "EXPORT";
+            /** Format: uuid */
+            target_company_id: string;
+            required_approvals: string[];
+            /** @enum {string} */
+            status: "INACTIVE" | "ACTIVE" | "REVOKED";
+            note: string | null;
+            /** Format: uuid */
+            created_by_id: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            activated_at: string | null;
+            /** Format: uuid */
+            revoked_by_id: string | null;
+            /** Format: date-time */
+            revoked_at: string | null;
+            approvals: components["schemas"]["Br10GrantApprovalsRow"][] | null;
+            /** @description employees.employee_code of the grantee */
+            employee_code: string;
+            /** @description employees.full_name of the grantee */
+            employee_name: string;
+            /** @description legal_entities.entity_code of target_company_id (the data owner) */
+            target_company_code: string;
+            /**
+             * @description br10_report_catalogue.data_class of report_code
+             * @enum {string}
+             */
+            data_class: "OPERATIONS" | "PROCUREMENT" | "MARGIN_PROFIT" | "RECEIVABLES" | "RECEIVABLE_STATUS" | "ENGINEER_PERFORMANCE" | "AUDIT" | "CONFIG" | "PII_CUSTOMER";
+        };
+        Br10PendingApprovalRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            employee_id: string;
+            report_code: string;
+            /** @enum {string} */
+            action: "VIEW" | "EXPORT";
+            /** Format: uuid */
+            target_company_id: string;
+            required_approvals: string[];
+            /** @enum {string} */
+            status: "INACTIVE" | "ACTIVE" | "REVOKED";
+            note: string | null;
+            /** Format: uuid */
+            created_by_id: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            activated_at: string | null;
+            /** Format: uuid */
+            revoked_by_id: string | null;
+            /** Format: date-time */
+            revoked_at: string | null;
+            approvals: components["schemas"]["Br10GrantApprovalsRow"][] | null;
+            /** @description employees.employee_code of the grantee */
+            employee_code: string;
+            /** @description employees.full_name of the grantee */
+            employee_name: string;
+            /** @description legal_entities.entity_code of target_company_id (the data owner) */
+            target_company_code: string;
+            /**
+             * @description br10_report_catalogue.data_class of report_code
+             * @enum {string}
+             */
+            data_class: "OPERATIONS" | "PROCUREMENT" | "MARGIN_PROFIT" | "RECEIVABLES" | "RECEIVABLE_STATUS" | "ENGINEER_PERFORMANCE" | "AUDIT" | "CONFIG" | "PII_CUSTOMER";
+            /** @description Approval kinds the CALLER can record on this grant right now (same rules as the br10_guard_approval trigger): required, not yet recorded, caller is not the grantee and has not already approved it; STANDARD = SYSTEM_ADMIN of the grantee company; FINANCIAL / CROSS_COMPANY = the configured authoriser role of the data-owner company (FINANCIAL never SYSTEM_ADMIN). Never empty in this list. */
+            can_approve_kinds: ("STANDARD" | "FINANCIAL" | "CROSS_COMPANY")[];
+        };
+        CreateGrantDto: {
+            employee_id: string;
+            /**
+             * @description PII_CUSTOMER = entitlement to see customer name/GSTIN unmasked (VIEW on screen, EXPORT in exports)
+             * @enum {string}
+             */
+            report_code: "SERVICE_PIPELINE" | "QUALITY_WARRANTY" | "SLA_MONITOR" | "PROCUREMENT_SUMMARY" | "INVENTORY_POSITION" | "RECEIVABLES_AGING" | "RECEIVABLE_STATUS" | "JOB_PROFITABILITY" | "ENGINEER_PERFORMANCE" | "ACCESS_AUDIT" | "PII_CUSTOMER";
+            /**
+             * @description VIEW and EXPORT are separate grants
+             * @enum {string}
+             */
+            action: "VIEW" | "EXPORT";
+            /** @description Data-owner company (default: the employee's own). Different = cross-company grant. */
+            target_company_id?: string;
+            note?: string;
+        };
+        ApproveGrantDto: {
+            /** @enum {string} */
+            approval_kind: "STANDARD" | "FINANCIAL" | "CROSS_COMPANY";
+        };
+        GrantWithApprovals: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            employee_id: string;
+            report_code: string;
+            /** @enum {string} */
+            action: "VIEW" | "EXPORT";
+            /** Format: uuid */
+            target_company_id: string;
+            required_approvals: string[];
+            /** @enum {string} */
+            status: "INACTIVE" | "ACTIVE" | "REVOKED";
+            note: string | null;
+            /** Format: uuid */
+            created_by_id: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            activated_at: string | null;
+            /** Format: uuid */
+            revoked_by_id: string | null;
+            /** Format: date-time */
+            revoked_at: string | null;
+            approvals: components["schemas"]["Br10GrantApprovalsRow"][] | null;
+        };
+        CreateSalesAssignmentDto: {
+            employee_id: string;
+            customer_id: string;
+        };
+        AuthorityStatus: {
+            /** @enum {string} */
+            authority_kind: "FINANCIAL_GRANT" | "CROSS_COMPANY_GRANT";
+            approver_role_code: string | null;
+            /** @example CLIENT-UNCONFIRMED (restricted grants blocked) */
+            status: string;
+            note: string | null;
+            /** Format: date-time */
+            updated_at: string | null;
+        };
+        AuthorityDto: {
+            /** @enum {string} */
+            authority_kind: "FINANCIAL_GRANT" | "CROSS_COMPANY_GRANT";
+            /**
+             * @description null = unassign (restricted grants blocked again)
+             * @enum {string|null}
+             */
+            approver_role_code?: "PURCHASE" | "ENGINEER" | "SALES" | "STORES_QUALITY" | "EXTERNAL_COORD" | "FINANCE" | "MANAGEMENT" | "SYSTEM_ADMIN" | null;
+            note?: string;
+        };
+        Br11CompanyPoliciesRow: {
+            /** Format: uuid */
+            company_id: string;
+            /** @enum {string|null} */
+            invoice_trigger: "ADVANCE" | "DISPATCH" | "DELIVERY" | "MILESTONE" | null;
+            requires_full_payment_for_closure: boolean | null;
+            note: string | null;
+            /** Format: uuid */
+            updated_by_id: string;
+            /** Format: date-time */
+            updated_at: string;
+            /** @enum {string|null} */
+            advance_policy: "NONE" | "PER_ORDER" | null;
+        };
+        Br08GstRateConfigRow: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string|null} */
+            quote_line_type: "REPAIR_SERVICE" | "MATERIAL" | "LABOUR" | "INSPECTION" | "TESTING" | "EXTERNAL" | "FREIGHT" | "OTHER" | "PRODUCT_SALE" | null;
+            hsn_sac: string | null;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            cgst_rate: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            sgst_rate: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            igst_rate: string;
+            is_active: boolean;
+            /** Format: date-time */
+            created_at: string;
+        };
+        SalesConfigBlocked: {
+            /** @description true until an invoice trigger (not MILESTONE) AND a PRODUCT_SALE GST rate are configured */
+            product_invoicing: boolean;
+            /** @description true until requires_full_payment_for_closure is configured */
+            order_closure: boolean;
+        };
+        SalesConfigResponse: {
+            policy: components["schemas"]["Br11CompanyPoliciesRow"] | null;
+            product_gst_rate: components["schemas"]["Br08GstRateConfigRow"] | null;
+            blocked: components["schemas"]["SalesConfigBlocked"];
+            note: string;
+        };
+        SalesPolicyDto: {
+            /**
+             * @description 11C-07 product invoice trigger. null = unconfigured = product invoicing BLOCKED. MILESTONE has no schedule model and stays blocked.
+             * @enum {string|null}
+             */
+            invoice_trigger?: "ADVANCE" | "DISPATCH" | "DELIVERY" | "MILESTONE" | null;
+            /** @description 11C-09 full payment before closure. null = unconfigured = closure BLOCKED. */
+            requires_full_payment_for_closure?: boolean | null;
+            /**
+             * @description 11B-02 company advance policy (026). NONE = an order with no recorded payment terms needs no advance; terms recorded on an order still apply. null / PER_ORDER = terms must be recorded before reservation / sourcing.
+             * @enum {string|null}
+             */
+            advance_policy?: "NONE" | "PER_ORDER" | null;
+            note?: string;
+        };
+        EnquiryLineDto: {
+            product_description: string;
+            /** @description Item Master id if already identified. Leave it out for a NEW PART: Purchase links it to the Item Master later. */
+            item_id?: string;
+            /** @description Part number as the customer gave it (new parts) */
+            part_number?: string;
+            /** @description Make / manufacturer (new parts) */
+            manufacturer?: string;
+            /** @example 5 */
+            requested_qty: number;
+            /** @example NOS */
+            uom: string;
+            /** @enum {string} */
+            desired_condition?: "NEW" | "REFURBISHED" | "REPAIRED" | "OTHER";
+            notes?: string;
+        };
+        CreateEnquiryDto: {
+            customer_id: string;
+            /** @enum {string} */
+            enquiry_channel: "EMAIL" | "WHATSAPP" | "PHONE" | "WEBSITE" | "WALK_IN" | "REFERRAL" | "OTHER";
+            enquiry_details: string;
+            /** @description Email / chat export / call note (11A-02: retain source evidence) */
+            source_evidence_uri?: string;
+            lines: components["schemas"]["EnquiryLineDto"][];
+        };
+        EnquiryLineDetail: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            enquiry_id: string;
+            line_no: number;
+            product_description: string;
+            /** Format: uuid */
+            item_id: string | null;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            requested_qty: string;
+            uom: string;
+            /** @enum {string|null} */
+            desired_condition: "NEW" | "REFURBISHED" | "REPAIRED" | "OTHER" | null;
+            notes: string | null;
+            part_number: string | null;
+            manufacturer: string | null;
+            /**
+             * Format: uuid
+             * @description Item Master item Purchase linked a new part to (053)
+             */
+            formalised_item_id: string | null;
+            /**
+             * Format: uuid
+             * @description item_id, else formalised_item_id
+             */
+            resolved_item_id: string | null;
+            /** @description true = a new part not in the Item Master yet (Purchase links it) */
+            provisional: boolean;
+            resolved_item_code: string | null;
+            resolved_item_name: string | null;
+            resolved_item_status: string | null;
+        };
+        Br11SaleQuotationsRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            quote_number: string;
+            /** Format: uuid */
+            customer_id: string;
+            /** Format: uuid */
+            enquiry_id: string;
+            /** Format: uuid */
+            created_by_id: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        EnquiryDetail: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            enquiry_number: string;
+            /** Format: uuid */
+            customer_id: string;
+            /** @enum {string} */
+            enquiry_channel: "EMAIL" | "WHATSAPP" | "PHONE" | "WEBSITE" | "WALK_IN" | "REFERRAL" | "OTHER";
+            enquiry_details: string;
+            source_evidence_uri: string | null;
+            /** @enum {string} */
+            status: "RECEIVED" | "QUOTED" | "CANCELLED";
+            /** Format: uuid */
+            sales_owner_id: string;
+            /** Format: uuid */
+            cancelled_by_id: string | null;
+            cancel_reason: string | null;
+            /** Format: date-time */
+            created_at: string;
+            lines: components["schemas"]["EnquiryLineDetail"][];
+            quotes: components["schemas"]["Br11SaleQuotationsRow"][];
+        };
+        Br11SalesEnquiriesRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            enquiry_number: string;
+            /** Format: uuid */
+            customer_id: string;
+            /** @enum {string} */
+            enquiry_channel: "EMAIL" | "WHATSAPP" | "PHONE" | "WEBSITE" | "WALK_IN" | "REFERRAL" | "OTHER";
+            enquiry_details: string;
+            source_evidence_uri: string | null;
+            /** @enum {string} */
+            status: "RECEIVED" | "QUOTED" | "CANCELLED";
+            /** Format: uuid */
+            sales_owner_id: string;
+            /** Format: uuid */
+            cancelled_by_id: string | null;
+            cancel_reason: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        CreateSalesQuoteDto: {
+            /**
+             * @description Quote valid until (company-local date)
+             * @example 2026-12-15
+             */
+            validity_until: string;
+            /** @description Accepted payment terms text, e.g. "30 days credit" or "50% advance" */
+            payment_terms?: string;
+            delivery_terms?: string;
+            warranty_terms?: string;
+            /** @description Tax declaration text (11A-07); the tax invoice computes GST server-side */
+            tax_terms?: string;
+            /** @enum {string} */
+            currency_code?: "INR";
+            enquiry_id: string;
+        };
+        CustomerContext: {
+            /** Format: uuid */
+            id: string;
+            customer_code: string;
+            customer_name: string;
+            trade_name: string | null;
+            contact_person: string | null;
+            mobile: string | null;
+            whatsapp: string | null;
+            email: string | null;
+            billing_address: string | null;
+            gstin: string | null;
+            state_code: string | null;
+            state_name: string | null;
+            /** @description customers.status (PENDING_APPROVAL / APPROVED / …) */
+            status: string;
+            credit_days: number;
+        };
+        QuoteEnquiryLine: {
+            /** Format: uuid */
+            id: string;
+            line_no: number;
+            product_description: string;
+            /** Format: uuid */
+            item_id: string | null;
+            item_code: string | null;
+            item_name: string | null;
+            item_status: string | null;
+            item_uom: string | null;
+            /** @description decimal string */
+            requested_qty: string;
+            uom: string;
+            /** @enum {string|null} */
+            desired_condition: "NEW" | "REFURBISHED" | "REPAIRED" | "OTHER" | null;
+            notes: string | null;
+            /** @description Part number Sales typed (new parts) */
+            part_number: string | null;
+            /** @description Make Sales typed (new parts) */
+            manufacturer: string | null;
+            /** @description true = a new part Purchase has not linked to the Item Master yet */
+            provisional: boolean;
+            /** @description the latest revision already has a line for this item */
+            priced: boolean;
+        };
+        QuoteEnquiryContext: {
+            /** Format: uuid */
+            id: string;
+            enquiry_number: string;
+            enquiry_channel: string;
+            enquiry_details: string;
+            /** Format: uuid */
+            sales_owner_id: string;
+            /** Format: date-time */
+            created_at: string;
+            lines: components["schemas"]["QuoteEnquiryLine"][];
+        };
+        QuoteLineWithAvailability: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            revision_id: string;
+            line_no: number;
+            /** Format: uuid */
+            item_id: string;
+            description_snapshot: string;
+            manufacturer_snapshot: string | null;
+            part_number_snapshot: string | null;
+            specification_snapshot: string | null;
+            /** @enum {string} */
+            product_condition: "NEW" | "REFURBISHED" | "REPAIRED" | "OTHER";
+            warranty_snapshot: string | null;
+            alternative_label: string | null;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            qty: string;
+            uom: string;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            unit_price_paise: string;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            list_unit_price_paise: string | null;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            line_total_paise: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** @description Current ledger allocatable for the item -- indicative only, nothing is reserved (11A-06) */
+            ledger_allocatable_qty: string;
+            /** @description Part number, read live from where it was entered (see part_source); null = none recorded anywhere (part_number_snapshot is what was typed on this line) */
+            part_number: string | null;
+            /**
+             * @description Where the part number comes from: QUOTE (quote line), ENQUIRY (Sales enquiry line), SUPPLIER_QUOTE (supplier offer line), ENGINEER_REQUEST (engineer's material request), ITEM_MASTER (Item Master part number)
+             * @enum {string|null}
+             */
+            part_source: "QUOTE" | "ENQUIRY" | "SUPPLIER_QUOTE" | "ENGINEER_REQUEST" | "ITEM_MASTER" | null;
+        };
+        Br11QuoteDispatchEventsRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            revision_id: string;
+            /** @enum {string} */
+            channel: "EMAIL" | "WHATSAPP" | "PDF_PRINT" | "OTHER";
+            recipient_snapshot: string;
+            document_evidence_uri: string | null;
+            /** Format: uuid */
+            sent_by_id: string;
+            /** Format: date-time */
+            sent_at: string;
+        };
+        Br11CustomerQuoteResponsesRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            revision_id: string;
+            /** @enum {string} */
+            response_kind: "ENQUIRY" | "NEGOTIATING" | "ACCEPTED" | "PART_ACCEPTED" | "REJECTED" | "NO_RESPONSE";
+            notes: string | null;
+            response_evidence_uri: string | null;
+            /** Format: uuid */
+            recorded_by_id: string;
+            /** Format: date-time */
+            received_at: string;
+        };
+        QuoteRevisionDetail: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            quote_id: string;
+            revision_no: number;
+            /** @enum {string} */
+            revision_status: "DRAFT" | "ISSUED" | "CANCELLED";
+            currency_code: string;
+            /**
+             * Format: date-time
+             * @description date column, serialised as ISO timestamp
+             */
+            validity_until: string;
+            payment_terms_snapshot: string | null;
+            delivery_terms_snapshot: string | null;
+            warranty_terms_snapshot: string | null;
+            tax_terms_snapshot: string | null;
+            revision_reason: string | null;
+            /** Format: uuid */
+            created_by_id: string;
+            /** Format: uuid */
+            released_by_id: string | null;
+            /** Format: date-time */
+            released_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+            lines: components["schemas"]["QuoteLineWithAvailability"][];
+            dispatch_events: components["schemas"]["Br11QuoteDispatchEventsRow"][];
+            customer_responses: components["schemas"]["Br11CustomerQuoteResponsesRow"][];
+        };
+        SalesQuoteDetail: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            quote_number: string;
+            /** Format: uuid */
+            customer_id: string;
+            /** Format: uuid */
+            enquiry_id: string;
+            /** Format: uuid */
+            created_by_id: string;
+            /** Format: date-time */
+            created_at: string;
+            /** @description The customer as the master holds it now (live, not a copy) */
+            customer: components["schemas"]["CustomerContext"] | null;
+            /** @description The enquiry this quote prices, with its lines */
+            enquiry: components["schemas"]["QuoteEnquiryContext"] | null;
+            availability_note: string;
+            revisions: components["schemas"]["QuoteRevisionDetail"][];
+        };
+        CreateRevisionDto: {
+            /**
+             * @description Quote valid until (company-local date)
+             * @example 2026-12-15
+             */
+            validity_until: string;
+            /** @description Accepted payment terms text, e.g. "30 days credit" or "50% advance" */
+            payment_terms?: string;
+            delivery_terms?: string;
+            warranty_terms?: string;
+            /** @description Tax declaration text (11A-07); the tax invoice computes GST server-side */
+            tax_terms?: string;
+            /** @enum {string} */
+            currency_code?: "INR";
+            /** @description Required for every revision after the first */
+            revision_reason: string;
+        };
+        QuoteLineDto: {
+            /** @description Saleable product from the Item Master (APPROVED/ACTIVE required at issue, 11A-04) */
+            item_id: string;
+            /** @description Defaults to the Item Master standard name */
+            description?: string;
+            manufacturer?: string;
+            part_number?: string;
+            specification?: string;
+            /** @enum {string} */
+            product_condition: "NEW" | "REFURBISHED" | "REPAIRED" | "OTHER";
+            warranty?: string;
+            /** @description 11A-10: clearly-labelled alternative offer, e.g. "Alt A" */
+            alternative_label?: string;
+            /** @example 4 */
+            qty: number;
+            /**
+             * @description Final customer unit price, pre-tax, integer paise (typed by Purchase)
+             * @example 125000
+             */
+            unit_price_paise: number;
+            /** @description Optional list price (paise) to show a discount; >= unit price. No discount band is enforced (11A-05 pending). */
+            list_unit_price_paise?: number;
+        };
+        Br11QuoteLinesRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            revision_id: string;
+            line_no: number;
+            /** Format: uuid */
+            item_id: string;
+            description_snapshot: string;
+            manufacturer_snapshot: string | null;
+            part_number_snapshot: string | null;
+            specification_snapshot: string | null;
+            /** @enum {string} */
+            product_condition: "NEW" | "REFURBISHED" | "REPAIRED" | "OTHER";
+            warranty_snapshot: string | null;
+            alternative_label: string | null;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            qty: string;
+            uom: string;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            unit_price_paise: string;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            list_unit_price_paise: string | null;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            line_total_paise: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        QuoteDispatchDto: {
+            /** @enum {string} */
+            channel: "EMAIL" | "WHATSAPP" | "PDF_PRINT" | "OTHER";
+            /** @example buyer@customer.example */
+            recipient: string;
+            document_evidence_uri?: string;
+        };
+        QuoteResponseDto: {
+            /** @enum {string} */
+            response_kind: "ENQUIRY" | "NEGOTIATING" | "ACCEPTED" | "PART_ACCEPTED" | "REJECTED" | "NO_RESPONSE";
+            notes?: string;
+            response_evidence_uri?: string;
+        };
+        OrderLineDto: {
+            quote_line_id: string;
+            /**
+             * @description <= quoted qty (11B-03: only accepted lines/quantities)
+             * @example 4
+             */
+            accepted_qty: number;
+        };
+        CreateSalesOrderDto: {
+            /** @description The ISSUED, current, unexpired quote revision the customer accepted */
+            quote_revision_id: string;
+            /** @example PO-4471 */
+            customer_order_reference?: string;
+            lines: components["schemas"]["OrderLineDto"][];
+        };
+        SalesOrderLineDetail: {
+            /** Format: uuid */
+            company_id: string | null;
+            /** Format: uuid */
+            sales_order_id: string | null;
+            sales_order_number: string | null;
+            order_status: string | null;
+            /** Format: uuid */
+            sales_order_line_id: string | null;
+            line_no: number | null;
+            /** Format: uuid */
+            item_id: string | null;
+            description_snapshot: string | null;
+            uom: string | null;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            accepted_qty: string | null;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            unit_price_paise: string | null;
+            line_status: string | null;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            reservation_pending_qty: string | null;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            reserved_qty: string | null;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            sourcing_authorised_qty: string | null;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            shipped_qty: string | null;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            delivered_qty: string | null;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            invoiced_qty: string | null;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            outstanding_delivery_qty: string | null;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            short_closed_qty: string | null;
+            /** @description A product invoice would refuse this item (no usable HSN code, common/item-hsn.ts). */
+            item_hsn_missing: boolean;
+            /** @description Free stock of the item in the main store now (fdn_allocatable: on hand minus active reservations). Reserve is refused beyond it. */
+            allocatable_qty: string;
+            /** @description Part number, read live from where it was entered (see part_source); null = none recorded anywhere */
+            part_number: string | null;
+            /**
+             * @description Where the part number comes from: QUOTE (quote line), ENQUIRY (Sales enquiry line), SUPPLIER_QUOTE (supplier offer line), ENGINEER_REQUEST (engineer's material request), ITEM_MASTER (Item Master part number)
+             * @enum {string|null}
+             */
+            part_source: "QUOTE" | "ENQUIRY" | "SUPPLIER_QUOTE" | "ENGINEER_REQUEST" | "ITEM_MASTER" | null;
+        };
+        Br11OrderAuthorisationEventsRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            sales_order_id: string;
+            /** @enum {string} */
+            source_kind: "CUSTOMER_PO" | "ORDER_CONFIRMATION" | "EMAIL_AUTHORISATION";
+            source_reference: string | null;
+            customer_email_sender: string | null;
+            /** Format: date-time */
+            received_at: string;
+            evidence_uri: string;
+            /** @enum {string} */
+            verified_status: "PENDING" | "VERIFIED" | "REJECTED";
+            /** Format: uuid */
+            recorded_by_id: string;
+            /** Format: uuid */
+            verified_by_id: string | null;
+            /** Format: date-time */
+            verified_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        Br11OrderPaymentConditionsRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            sales_order_id: string;
+            /** @enum {string} */
+            advance_kind: "NOT_REQUIRED" | "FIXED_AMOUNT" | "PERCENTAGE" | "FULL";
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            required_amount_paise: string | null;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            required_percent: string | null;
+            accepted_terms_evidence_uri: string;
+            /** Format: uuid */
+            recorded_by_id: string;
+            /** Format: date-time */
+            recorded_at: string;
+            /** Format: uuid */
+            br08_receipt_id: string | null;
+            finance_confirmation_reference: string | null;
+            /** Format: uuid */
+            finance_confirmed_by_id: string | null;
+            /** Format: date-time */
+            finance_confirmed_at: string | null;
+        };
+        Br11InventoryReservationRequestsRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            sales_order_line_id: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            requested_qty: string;
+            client_idempotency_key: string;
+            /** Format: uuid */
+            ledger_reservation_id: string | null;
+            /** @enum {string} */
+            state: "REQUESTED" | "CONFIRMED" | "FAILED" | "RELEASED" | "CONSUMED";
+            error_message: string | null;
+            /** Format: uuid */
+            requested_by_id: string;
+            /** Format: date-time */
+            confirmed_at: string | null;
+            /** Format: date-time */
+            closed_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        Br11OutwardBatchesRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            outward_number: string | null;
+            /** Format: uuid */
+            customer_id: string;
+            /** @enum {string} */
+            dispatch_mode: "COURIER" | "CUSTOMER_PICKUP" | "OWN_TRANSPORT" | "OTHER";
+            dispatch_mode_note: string | null;
+            recipient_name: string;
+            destination_address: string;
+            carrier_name: string | null;
+            tracking_reference: string | null;
+            /** @enum {string} */
+            status: "DRAFT" | "DISPATCHED" | "CANCELLED";
+            /** Format: uuid */
+            created_by_id: string;
+            /** Format: uuid */
+            dispatched_by_id: string | null;
+            /** Format: date-time */
+            dispatched_at: string | null;
+            /** Format: date-time */
+            cancelled_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        Br11SalesChangeRequestsRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            sales_order_id: string;
+            /** Format: uuid */
+            sales_order_line_id: string | null;
+            /** @enum {string} */
+            change_kind: "PRICE" | "QTY" | "CANCELLATION" | "SUBSTITUTION" | "BACKORDER_REMOVAL" | "DELIVERY_DATE" | "OTHER";
+            reason: string;
+            customer_evidence_uri: string | null;
+            technical_approval_evidence_uri: string | null;
+            financial_impact_description: string | null;
+            /** @enum {string} */
+            decision: "PENDING" | "APPROVED" | "REJECTED";
+            decision_note: string | null;
+            /** Format: uuid */
+            requested_by_id: string;
+            /** Format: uuid */
+            decided_by_id: string | null;
+            /** Format: date-time */
+            decided_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        Br11SalesOrderClosureReviewsRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            sales_order_id: string;
+            closure_reason: string;
+            delivery_verified: boolean;
+            billing_verified: boolean;
+            payment_required: boolean;
+            payment_verified: boolean;
+            /** @description JSON */
+            finance_evidence: Record<string, never>;
+            /** Format: uuid */
+            reviewed_by_id: string;
+            /** Format: date-time */
+            reviewed_at: string;
+        };
+        OrderInvoiceRef: {
+            /** Format: uuid */
+            invoice_id: string;
+            invoice_number: string;
+            invoice_status: string;
+            /** Format: date-time */
+            invoice_date: string;
+            /** @description Integer paise, returned as a decimal string (bigint) */
+            total_paise: string;
+            /** @description Integer paise, returned as a decimal string (bigint) */
+            amount_paid_paise: string;
+        };
+        SalesOrderDetail: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            sales_order_number: string | null;
+            /** Format: uuid */
+            customer_id: string;
+            /** Format: uuid */
+            quote_id: string;
+            /** Format: uuid */
+            quote_revision_id: string;
+            customer_order_reference: string | null;
+            payment_terms_snapshot: string | null;
+            delivery_terms_snapshot: string | null;
+            /** @enum {string} */
+            status: "DRAFT" | "VERIFIED" | "PART_DELIVERED" | "DELIVERED" | "CANCELLED" | "CLOSED";
+            /** Format: uuid */
+            created_by_id: string;
+            /** Format: uuid */
+            verified_by_id: string | null;
+            /** Format: date-time */
+            verified_at: string | null;
+            /** Format: date-time */
+            cancelled_at: string | null;
+            /** Format: date-time */
+            closed_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** @description The customer as the master holds it now (live, not a copy) */
+            customer: components["schemas"]["CustomerContext"] | null;
+            /** @description 053: the customer's newest response on the quote revision is ACCEPTED / PART_ACCEPTED (a supplier PO needs it) */
+            customer_accepted: boolean;
+            /** @description 057: the customer's PO number every later step shows: customer_order_reference, else the customer PO number on the order's CUSTOMER_PO authorisation evidence */
+            customer_reference: string | null;
+            /** @enum {string|null} */
+            customer_reference_source: "SALES_ORDER" | "AUTHORISATION_EVIDENCE" | null;
+            /** @description Per line: accepted / reserved / sourced / shipped / delivered / invoiced + free stock */
+            lines: components["schemas"]["SalesOrderLineDetail"][];
+            authorisations: components["schemas"]["Br11OrderAuthorisationEventsRow"][];
+            payment_terms: components["schemas"]["Br11OrderPaymentConditionsRow"] | null;
+            reservations: components["schemas"]["Br11InventoryReservationRequestsRow"][];
+            outward_batches: components["schemas"]["Br11OutwardBatchesRow"][];
+            change_requests: components["schemas"]["Br11SalesChangeRequestsRow"][];
+            closure_review: components["schemas"]["Br11SalesOrderClosureReviewsRow"] | null;
+            /** @description BR-08 PRODUCT_SALES invoices (BR-08 is the owner) */
+            invoices: components["schemas"]["OrderInvoiceRef"][];
+        };
+        Br11SalesOrdersRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            sales_order_number: string | null;
+            /** Format: uuid */
+            customer_id: string;
+            /** Format: uuid */
+            quote_id: string;
+            /** Format: uuid */
+            quote_revision_id: string;
+            customer_order_reference: string | null;
+            payment_terms_snapshot: string | null;
+            delivery_terms_snapshot: string | null;
+            /** @enum {string} */
+            status: "DRAFT" | "VERIFIED" | "PART_DELIVERED" | "DELIVERED" | "CANCELLED" | "CLOSED";
+            /** Format: uuid */
+            created_by_id: string;
+            /** Format: uuid */
+            verified_by_id: string | null;
+            /** Format: date-time */
+            verified_at: string | null;
+            /** Format: date-time */
+            cancelled_at: string | null;
+            /** Format: date-time */
+            closed_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        OrderAuthorisationDto: {
+            /** @enum {string} */
+            source_kind: "CUSTOMER_PO" | "ORDER_CONFIRMATION" | "EMAIL_AUTHORISATION";
+            /** @description Required for CUSTOMER_PO (the PO number) */
+            source_reference?: string;
+            /** @description Required for EMAIL_AUTHORISATION */
+            customer_email_sender?: string;
+            /** @example 2026-11-12T10:30:00+05:30 */
+            received_at: string;
+            evidence_uri: string;
+        };
+        VerifyOrderDto: {
+            /** @description The PENDING authorisation evidence Purchase checked against the quote + customer */
+            authorisation_event_id: string;
+        };
+        PaymentTermsDto: {
+            /**
+             * @description 11B-02 (NOT APPROVED as a policy): the terms THIS order was accepted on. No blanket advance.
+             * @enum {string}
+             */
+            advance_kind: "NOT_REQUIRED" | "FIXED_AMOUNT" | "PERCENTAGE" | "FULL";
+            /** @description Advance amount the accepted terms require (integer paise). Required unless NOT_REQUIRED (then omit it). */
+            required_amount_paise?: number;
+            /** @description PERCENTAGE only (required then): the % stated in the terms (recorded, not used to compute) */
+            required_percent?: number;
+            accepted_terms_evidence_uri: string;
+        };
+        ConfirmAdvanceDto: {
+            /** @description BR-08 payment receipt (same customer) that satisfies the advance */
+            br08_receipt_id: string;
+            finance_confirmation_reference: string;
+        };
+        ReserveDto: {
+            /**
+             * @description Reserved against the real ledger (fdn_reserve). One outward line later ships this whole reservation.
+             * @example 4
+             */
+            qty: number;
+        };
+        ReservationResult: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            sales_order_line_id: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            requested_qty: string;
+            client_idempotency_key: string;
+            /** Format: uuid */
+            ledger_reservation_id: string | null;
+            /** @enum {string} */
+            state: "REQUESTED" | "CONFIRMED" | "FAILED" | "RELEASED" | "CONSUMED";
+            error_message: string | null;
+            /** Format: uuid */
+            requested_by_id: string;
+            /** Format: date-time */
+            confirmed_at: string | null;
+            /** Format: date-time */
+            closed_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** @description Ledger allocatable after the reservation */
+            allocatable_after?: number;
+        };
+        OutwardLineDto: {
+            /** @description A ledger-CONFIRMED BR-11 reservation (its whole quantity ships on this line) */
+            reservation_request_id: string;
+        };
+        CreateOutwardDto: {
+            customer_id: string;
+            /** @enum {string} */
+            dispatch_mode: "COURIER" | "CUSTOMER_PICKUP" | "OWN_TRANSPORT" | "OTHER";
+            /** @description Required for OTHER (controlled Other, 11C-03) */
+            dispatch_mode_note?: string;
+            recipient_name: string;
+            destination_address: string;
+            /** @description Required for COURIER */
+            carrier_name?: string;
+            tracking_reference?: string;
+            lines: components["schemas"]["OutwardLineDto"][];
+        };
+        Br11PackingEvidenceRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            outward_line_id: string;
+            /** @enum {string} */
+            evidence_kind: "PHOTO" | "VIDEO" | "PACKING_LIST" | "SERIAL_LABEL" | "OTHER";
+            file_uri: string;
+            file_name: string;
+            /** Format: uuid */
+            captured_by_id: string;
+            /** Format: date-time */
+            captured_at: string;
+        };
+        Br11DeliveryEvidenceRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            outward_line_id: string;
+            /** @enum {string} */
+            delivery_status: "DELIVERED" | "FAILED" | "DAMAGED";
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            delivered_qty: string;
+            received_by_name: string | null;
+            /** Format: date-time */
+            delivered_at: string | null;
+            pod_uri: string | null;
+            remarks: string | null;
+            /** Format: uuid */
+            recorded_by_id: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        OutwardLineDetail: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            outward_batch_id: string;
+            /** Format: uuid */
+            sales_order_line_id: string;
+            /** Format: uuid */
+            reservation_request_id: string;
+            /** Format: uuid */
+            item_id: string;
+            uom: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            outward_qty: string;
+            /** @enum {string} */
+            status: "DRAFT" | "PICKED" | "DISPATCHED" | "DELIVERED";
+            verification_note: string | null;
+            serial_numbers: string[] | null;
+            /** Format: uuid */
+            pick_confirmed_by_id: string | null;
+            /** Format: date-time */
+            pick_confirmed_at: string | null;
+            /** Format: uuid */
+            inventory_issue_ref: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** @description The item is serial-tracked: picking it needs exactly outward_qty serial numbers (pick guard). */
+            serial_tracking: boolean;
+            item_code: string;
+            item_name: string;
+            /** @description Part number, read live from where it was entered (see part_source); null = none recorded anywhere */
+            part_number: string | null;
+            /**
+             * @description Where the part number comes from: QUOTE (quote line), ENQUIRY (Sales enquiry line), SUPPLIER_QUOTE (supplier offer line), ENGINEER_REQUEST (engineer's material request), ITEM_MASTER (Item Master part number)
+             * @enum {string|null}
+             */
+            part_source: "QUOTE" | "ENQUIRY" | "SUPPLIER_QUOTE" | "ENGINEER_REQUEST" | "ITEM_MASTER" | null;
+            /** Format: uuid */
+            sales_order_id: string;
+            sales_order_number: string;
+            packing_evidence: components["schemas"]["Br11PackingEvidenceRow"][];
+            delivery_evidence: components["schemas"]["Br11DeliveryEvidenceRow"][];
+        };
+        OrderCustomerRef: {
+            /** Format: uuid */
+            sales_order_id: string;
+            sales_order_number: string;
+            /** @description Customer's PO number (typed on the order, else its CUSTOMER_PO evidence) */
+            customer_reference: string | null;
+        };
+        Br11CarrierTrackingEventsRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            outward_batch_id: string;
+            status_note: string;
+            provider_event_ref: string | null;
+            /** Format: date-time */
+            occurred_at: string;
+            /** Format: uuid */
+            recorded_by_id: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        OutwardDetail: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            outward_number: string | null;
+            /** Format: uuid */
+            customer_id: string;
+            /** @enum {string} */
+            dispatch_mode: "COURIER" | "CUSTOMER_PICKUP" | "OWN_TRANSPORT" | "OTHER";
+            dispatch_mode_note: string | null;
+            recipient_name: string;
+            destination_address: string;
+            carrier_name: string | null;
+            tracking_reference: string | null;
+            /** @enum {string} */
+            status: "DRAFT" | "DISPATCHED" | "CANCELLED";
+            /** Format: uuid */
+            created_by_id: string;
+            /** Format: uuid */
+            dispatched_by_id: string | null;
+            /** Format: date-time */
+            dispatched_at: string | null;
+            /** Format: date-time */
+            cancelled_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+            lines: components["schemas"]["OutwardLineDetail"][];
+            /** @description The sales orders on this outward with the customer's PO number (057, live) */
+            orders: components["schemas"]["OrderCustomerRef"][];
+            tracking_events: components["schemas"]["Br11CarrierTrackingEventsRow"][];
+        };
+        PackingEvidenceDto: {
+            /** @enum {string} */
+            evidence_kind: "PHOTO" | "VIDEO" | "PACKING_LIST" | "SERIAL_LABEL" | "OTHER";
+            file_uri: string;
+            file_name: string;
+        };
+        PickDto: {
+            /** @description Item / part / quantity verification performed (11C-02) */
+            verification_note: string;
+            /** @description Required (one per unit) when the item is serial-tracked */
+            serial_numbers?: string[];
+        };
+        Br11OutwardLinesRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            outward_batch_id: string;
+            /** Format: uuid */
+            sales_order_line_id: string;
+            /** Format: uuid */
+            reservation_request_id: string;
+            /** Format: uuid */
+            item_id: string;
+            uom: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            outward_qty: string;
+            /** @enum {string} */
+            status: "DRAFT" | "PICKED" | "DISPATCHED" | "DELIVERED";
+            verification_note: string | null;
+            serial_numbers: string[] | null;
+            /** Format: uuid */
+            pick_confirmed_by_id: string | null;
+            /** Format: date-time */
+            pick_confirmed_at: string | null;
+            /** Format: uuid */
+            inventory_issue_ref: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        DispatchOutwardDto: {
+            tracking_reference?: string;
+        };
+        TrackingEventDto: {
+            status_note: string;
+            provider_event_ref?: string;
+            occurred_at: string;
+        };
+        DeliveryEvidenceDto: {
+            /** @enum {string} */
+            delivery_status: "DELIVERED" | "FAILED" | "DAMAGED";
+            /** @description DELIVERED (required): quantity confirmed by the POD (> 0, <= shipped). FAILED / DAMAGED: omit or 0. */
+            delivered_qty?: number;
+            /** @description DELIVERED: required */
+            received_by_name?: string;
+            /** @description DELIVERED: required */
+            delivered_at?: string;
+            /** @description DELIVERED (required): line-specific POD / customer receipt (11C-04) */
+            pod_uri?: string;
+            /** @description Required for FAILED / DAMAGED */
+            remarks?: string;
+        };
+        ChangeRequestDto: {
+            /** @description Omit for a whole-order change */
+            sales_order_line_id?: string;
+            /** @enum {string} */
+            change_kind: "PRICE" | "QTY" | "CANCELLATION" | "SUBSTITUTION" | "BACKORDER_REMOVAL" | "DELIVERY_DATE" | "OTHER";
+            reason: string;
+            customer_evidence_uri?: string;
+            /** @description SUBSTITUTION: engineer / technical suitability evidence (11B-09) */
+            technical_approval_evidence_uri?: string;
+            financial_impact_description?: string;
+        };
+        DecideChangeRequestDto: {
+            /** @enum {string} */
+            decision: "APPROVED" | "REJECTED";
+            decision_note?: string;
+        };
+        ChangeDecisionResult: {
+            change_request: components["schemas"]["Br11SalesChangeRequestsRow"];
+            order: components["schemas"]["SalesOrderDetail"];
+        };
+        ShortCloseLineDto: {
+            /** @description Why the rest will not be delivered (e.g. lost in transit, customer accepted the shortfall). */
+            reason: string;
+        };
+        CloseOrderDto: {
+            closure_reason: string;
         };
         UploadResult: {
             /** Format: uuid */
@@ -19591,6 +19897,8 @@ export interface operations {
                 search?: string;
                 /** @description true = only items with no valid HSN code */
                 missing_hsn?: boolean;
+                /** @description true = only items an OPEN product sale needs that have no usable HSN code (the Finance task list) */
+                needed_for_sales?: boolean;
                 /** @description Item Master status (one value); omitted = all */
                 status?: "DRAFT" | "UNDER_REVIEW" | "APPROVED" | "ACTIVE" | "ON_HOLD" | "INACTIVE" | "SUPERSEDED";
             };
@@ -26494,7 +26802,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Br06SalesSourcingAuthorisationsRow"][];
+                    "application/json": components["schemas"]["SalesSourcingPreflightRow"][];
                 };
             };
             /** @description Validation or business-rule failure (including a malformed :id) */
@@ -26979,6 +27287,4846 @@ export interface operations {
                 };
             };
             /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br12Controller_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+                status?: "REGISTERED" | "ON_HOLD" | "AUTHORISED" | "REJECTED" | "CANCELLED" | "CLOSED";
+                /** @description RMA no., sales order no., customer name / code */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReturnCasePage"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: SALES | PURCHASE | ENGINEER | FINANCE | MANAGEMENT */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br12Controller_register: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterReturnDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReturnCaseDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: SALES */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br12Controller_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReturnCaseDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: SALES | PURCHASE | ENGINEER | FINANCE | MANAGEMENT */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br12Controller_decide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CaseDecisionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReturnCaseDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Caller lacks the configured role for company_policy_config.customer_return_authority_role */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br12Controller_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReturnCaseDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: SALES | PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br12Controller_evidence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EvidenceDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReturnCaseDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: SALES | PURCHASE | ENGINEER */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br12Controller_removeEvidence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReturnCaseDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br12Controller_communicate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReturnCommunicationDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReturnCaseDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: SALES */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br12Controller_custody: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustodyExceptionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReturnCaseDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br12Controller_decideCustody: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveRejectDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReturnCaseDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Caller lacks the configured role for company_policy_config.cross_company_custody_authority_role */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br12Controller_receipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordReceiptDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReturnCaseDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br12Controller_verify: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReturnCaseDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br12Controller_inspect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InspectionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReturnCaseDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: ENGINEER */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br12Controller_closeRemainder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReturnCaseDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br12Controller_dispose: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DispositionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReturnCaseDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br12Controller_advance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdvanceReplacementDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReturnCaseDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: SALES | PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br12Controller_decideAdvance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveRejectDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReturnCaseDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Caller lacks the configured role for br09_authority_config.REPLACEMENT_APPROVAL */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br12Controller_issueCreditNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueCreditNoteDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReturnCaseDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: FINANCE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br12Controller_linkRepair: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkRepairJobDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReturnCaseDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br12Controller_close: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReturnCaseDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ReplacementOutwardsController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateReplacementOutwardDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReplacementOutwardDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ReplacementOutwardsController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReplacementOutwardDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: SALES | PURCHASE | ENGINEER | FINANCE | MANAGEMENT */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ReplacementOutwardsController_dispatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DispatchReplacementDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReplacementOutwardDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ReplacementOutwardsController_delivery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplacementDeliveryDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReplacementOutwardDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    SalesReturnCreditNotesController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesReturnCreditNote"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: FINANCE | MANAGEMENT | PURCHASE | SALES */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    SalesReturnCreditNotesController_refund: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated unique key (e.g. UUID). Re-sending the same key returns the original posting instead of moving stock twice. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerRefundDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesReturnCreditNote"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: FINANCE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br13Controller_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+                status?: "REGISTERED" | "ON_HOLD" | "AUTHORISED" | "REJECTED" | "CANCELLED" | "CLOSED";
+                po_id?: string;
+                /** @description Case no., PO no., GRN no., supplier name */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierReturnPage"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE | STORES_QUALITY | ENGINEER | FINANCE | MANAGEMENT */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br13Controller_register: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterSupplierReturnDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierReturnDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br13Controller_metrics: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierMetrics"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: MANAGEMENT | PURCHASE | FINANCE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br13Controller_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierReturnDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE | STORES_QUALITY | ENGINEER | FINANCE | MANAGEMENT */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br13Controller_decide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierReturnDecisionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierReturnDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Caller lacks the configured role for company_policy_config.supplier_return_authority_role */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br13Controller_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Br13ReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierReturnDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br13Controller_evidence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierReturnEvidenceDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierReturnDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE | ENGINEER | STORES_QUALITY */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br13Controller_opinion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EngineerOpinionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierReturnDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: ENGINEER */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br13Controller_claim: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FormalClaimDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierReturnDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br13Controller_createOutward: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSupplierOutwardDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierReturnDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br13Controller_pack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PackOutwardLineDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierReturnDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br13Controller_handover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HandoverOutwardDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierReturnDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br13Controller_cancelOutward: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Br13ReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierReturnDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br13Controller_ack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierAckDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierReturnDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br13Controller_dispute: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RaiseDisputeDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierReturnDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br13Controller_resolve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveDisputeDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierReturnDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br13Controller_remedy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemedyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierReturnDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br13Controller_approve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierReturnDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Caller lacks the configured role for company_policy_config.supplier_writeoff_authority_role */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br13Controller_apRequest: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated unique key (e.g. UUID). Re-sending the same key returns the original posting instead of moving stock twice. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApRequestDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierReturnDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br13Controller_comm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierCommunicationDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierReturnDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br13Controller_close: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseSupplierReturnDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierReturnDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    SupplierReplacementGrnController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplacementGrnDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReplacementGrn"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: STORES_QUALITY */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    SupplierApController_list: {
+        parameters: {
+            query?: {
+                po_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierInvoiceView"][];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: FINANCE | PURCHASE | MANAGEMENT */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    SupplierApController_register: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierInvoiceDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierInvoiceView"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Caller lacks the configured role for company_policy_config.supplier_refund_authority_role */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    SupplierApController_requests: {
+        parameters: {
+            query?: {
+                status?: "REQUESTED" | "POSTED";
+                case_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierApInboxRow"][];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: FINANCE | PURCHASE | MANAGEMENT */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    SupplierApController_post: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated unique key (e.g. UUID). Re-sending the same key returns the original posting instead of moving stock twice. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApPostingDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierApInboxRow"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Caller lacks the configured role for company_policy_config.supplier_refund_authority_role */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br09Controller_list: {
+        parameters: {
+            query?: {
+                status?: "REGISTERED" | "UNDER_REVIEW" | "DECIDED" | "CLOSED" | "ON_HOLD" | "CANCELLED";
+                /** @description true = unmatched queue (no original job yet) */
+                unmatched?: "true" | "false";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Br09SupportCasesRow"][];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br09Controller_register: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterCaseDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: SALES */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br09Controller_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: SALES | PURCHASE | ENGINEER | FINANCE | MANAGEMENT */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br09Controller_match: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MatchOriginalJobDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br09Controller_review: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartReviewDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br09Controller_communicate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommunicationDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: SALES */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br09Controller_linkRepeat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkRepeatJobToCaseDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br09Controller_assess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TechnicalAssessmentDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: ENGINEER */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br09Controller_decide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClaimDecisionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Caller lacks the role configured for CLAIM_DECISION */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br09Controller_goodwill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoodwillApprovalDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Caller lacks the role configured for GOODWILL_APPROVAL */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br09Controller_refundReplacementReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefundReplacementReviewDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Caller lacks the role configured for REFUND_REPLACEMENT_REVIEW / REPLACEMENT_APPROVAL */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br09Controller_evidence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CaseEvidenceDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: SALES | PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br09Controller_hold: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CaseReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br09Controller_resume: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br09Controller_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CaseReasonDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br09Controller_close: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseCaseDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br09Controller_feedback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Br09CaseFeedbackRow"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: SALES */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br09Controller_cnRequests: {
+        parameters: {
+            query?: {
+                status?: "REQUESTED" | "FULFILLED" | "DECLINED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Br09CreditNoteRequestsRow"][];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br09Controller_fulfil: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreditNoteFulfilled"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: FINANCE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br09Controller_decline: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeclineCreditNoteDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Br09CreditNoteRequestsRow"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: FINANCE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br09Controller_analytics: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportAnalytics"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br09Controller_config: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Br09Config"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br09Controller_setAuthority: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AuthorityConfigDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Br09Config"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: SYSTEM_ADMIN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br09Controller_setSla: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SlaTargetDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Br09Config"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: SYSTEM_ADMIN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br09DeskController_cases: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+                /** @description Case-insensitive substring match (see each endpoint for the fields searched) */
+                search?: string;
+                /** @description Case status (comma-separated; REGISTERED, UNDER_REVIEW, DECIDED, CLOSED, ON_HOLD, CANCELLED) */
+                status?: string;
+                /** @description Warranty status (comma-separated; IN_WARRANTY, OUT_OF_WARRANTY, UNKNOWN) */
+                warranty_status?: string;
+                /** @description true = no original job matched yet (Purchase matching queue) */
+                unmatched?: "true" | "false";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportCaseListPage"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: SALES | PURCHASE | FINANCE | MANAGEMENT */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br09DeskController_customerJobs: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+                /** @description Case-insensitive substring match (see each endpoint for the fields searched) */
+                search?: string;
+                /** @description The customer (required unless case_id is given) */
+                customer_id?: string;
+                /** @description Use this case's customer */
+                case_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerJobsPage"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: SALES | PURCHASE | FINANCE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br09DeskController_repeatCandidates: {
+        parameters: {
+            query: {
+                page?: number;
+                page_size?: number;
+                /** @description Case-insensitive substring match (see each endpoint for the fields searched) */
+                search?: string;
+                case_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RepeatCandidatesPage"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br09DeskController_creditNoteRequests: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+                /** @description Case-insensitive substring match (see each endpoint for the fields searched) */
+                search?: string;
+                /** @description Status (comma-separated; REQUESTED, FULFILLED, DECLINED) */
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CnRequestPage"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: FINANCE | MANAGEMENT */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br09DeskController_engineerAssessments: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+                /** @description Case-insensitive substring match (see each endpoint for the fields searched) */
+                search?: string;
+                /** @description true = only repeat jobs with no assessment yet */
+                pending?: "true" | "false";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EngineerAssessmentsPage"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: ENGINEER */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -31870,7 +37018,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Br08DeliveryChallansRow"];
+                    "application/json": components["schemas"]["ChallanDetail"];
                 };
             };
             /** @description Validation or business-rule failure (including a malformed :id) */
@@ -33289,1713 +38437,6 @@ export interface operations {
                 };
             };
             /** @description Requires role: SYSTEM_ADMIN */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br09Controller_list: {
-        parameters: {
-            query?: {
-                status?: "REGISTERED" | "UNDER_REVIEW" | "DECIDED" | "CLOSED" | "ON_HOLD" | "CANCELLED";
-                /** @description true = unmatched queue (no original job yet) */
-                unmatched?: "true" | "false";
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Br09SupportCasesRow"][];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br09Controller_register: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RegisterCaseDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CaseDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: SALES */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br09Controller_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CaseDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: SALES | PURCHASE | ENGINEER | FINANCE | MANAGEMENT */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br09Controller_match: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MatchOriginalJobDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CaseDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: PURCHASE */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br09Controller_review: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["StartReviewDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CaseDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: PURCHASE */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br09Controller_communicate: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CommunicationDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CaseDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: SALES */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br09Controller_linkRepeat: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LinkRepeatJobToCaseDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CaseDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: PURCHASE */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br09Controller_assess: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TechnicalAssessmentDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CaseDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: ENGINEER */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br09Controller_decide: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ClaimDecisionDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CaseDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Caller lacks the role configured for CLAIM_DECISION */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br09Controller_goodwill: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["GoodwillApprovalDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CaseDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Caller lacks the role configured for GOODWILL_APPROVAL */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br09Controller_refundReplacementReview: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RefundReplacementReviewDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CaseDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Caller lacks the role configured for REFUND_REPLACEMENT_REVIEW / REPLACEMENT_APPROVAL */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br09Controller_evidence: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CaseEvidenceDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CaseDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: SALES | PURCHASE */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br09Controller_hold: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CaseReasonDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CaseDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: PURCHASE */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br09Controller_resume: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CaseDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: PURCHASE */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br09Controller_cancel: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CaseReasonDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CaseDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: PURCHASE */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br09Controller_close: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CloseCaseDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CaseDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: PURCHASE */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br09Controller_feedback: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FeedbackDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Br09CaseFeedbackRow"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: SALES */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br09Controller_cnRequests: {
-        parameters: {
-            query?: {
-                status?: "REQUESTED" | "FULFILLED" | "DECLINED";
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Br09CreditNoteRequestsRow"][];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br09Controller_fulfil: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CreditNoteFulfilled"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: FINANCE */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br09Controller_decline: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DeclineCreditNoteDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Br09CreditNoteRequestsRow"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: FINANCE */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br09Controller_analytics: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SupportAnalytics"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br09Controller_config: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Br09Config"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br09Controller_setAuthority: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AuthorityConfigDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Br09Config"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: SYSTEM_ADMIN */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br09Controller_setSla: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SlaTargetDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Br09Config"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: SYSTEM_ADMIN */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br09DeskController_cases: {
-        parameters: {
-            query?: {
-                page?: number;
-                page_size?: number;
-                /** @description Case-insensitive substring match (see each endpoint for the fields searched) */
-                search?: string;
-                /** @description Case status (comma-separated; REGISTERED, UNDER_REVIEW, DECIDED, CLOSED, ON_HOLD, CANCELLED) */
-                status?: string;
-                /** @description Warranty status (comma-separated; IN_WARRANTY, OUT_OF_WARRANTY, UNKNOWN) */
-                warranty_status?: string;
-                /** @description true = no original job matched yet (Purchase matching queue) */
-                unmatched?: "true" | "false";
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SupportCaseListPage"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: SALES | PURCHASE | FINANCE | MANAGEMENT */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br09DeskController_customerJobs: {
-        parameters: {
-            query?: {
-                page?: number;
-                page_size?: number;
-                /** @description Case-insensitive substring match (see each endpoint for the fields searched) */
-                search?: string;
-                /** @description The customer (required unless case_id is given) */
-                customer_id?: string;
-                /** @description Use this case's customer */
-                case_id?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CustomerJobsPage"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: SALES | PURCHASE | FINANCE */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br09DeskController_repeatCandidates: {
-        parameters: {
-            query: {
-                page?: number;
-                page_size?: number;
-                /** @description Case-insensitive substring match (see each endpoint for the fields searched) */
-                search?: string;
-                case_id: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RepeatCandidatesPage"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: PURCHASE */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br09DeskController_creditNoteRequests: {
-        parameters: {
-            query?: {
-                page?: number;
-                page_size?: number;
-                /** @description Case-insensitive substring match (see each endpoint for the fields searched) */
-                search?: string;
-                /** @description Status (comma-separated; REQUESTED, FULFILLED, DECLINED) */
-                status?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CnRequestPage"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: FINANCE | MANAGEMENT */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br09DeskController_engineerAssessments: {
-        parameters: {
-            query?: {
-                page?: number;
-                page_size?: number;
-                /** @description Case-insensitive substring match (see each endpoint for the fields searched) */
-                search?: string;
-                /** @description true = only repeat jobs with no assessment yet */
-                pending?: "true" | "false";
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EngineerAssessmentsPage"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: ENGINEER */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -38239,3139 +41680,6 @@ export interface operations {
                 };
             };
             /** @description Requires role: PURCHASE */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br12Controller_list: {
-        parameters: {
-            query?: {
-                page?: number;
-                page_size?: number;
-                status?: "REGISTERED" | "ON_HOLD" | "AUTHORISED" | "REJECTED" | "CANCELLED" | "CLOSED";
-                /** @description RMA no., sales order no., customer name / code */
-                search?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReturnCasePage"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: SALES | PURCHASE | ENGINEER | FINANCE | MANAGEMENT */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br12Controller_register: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RegisterReturnDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReturnCaseDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: SALES */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br12Controller_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReturnCaseDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: SALES | PURCHASE | ENGINEER | FINANCE | MANAGEMENT */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br12Controller_decide: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CaseDecisionDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReturnCaseDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Caller lacks the configured role for company_policy_config.customer_return_authority_role */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br12Controller_cancel: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ReasonDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReturnCaseDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: SALES | PURCHASE */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br12Controller_evidence: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["EvidenceDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReturnCaseDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: SALES | PURCHASE | ENGINEER */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br12Controller_removeEvidence: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReturnCaseDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: PURCHASE */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br12Controller_communicate: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CommunicationDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReturnCaseDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: SALES */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br12Controller_custody: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CustodyExceptionDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReturnCaseDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: PURCHASE */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br12Controller_decideCustody: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ApproveRejectDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReturnCaseDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Caller lacks the configured role for company_policy_config.cross_company_custody_authority_role */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br12Controller_receipt: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RecordReceiptDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReturnCaseDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: PURCHASE */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br12Controller_verify: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReturnCaseDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: PURCHASE */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br12Controller_inspect: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["InspectionDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReturnCaseDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: ENGINEER */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br12Controller_closeRemainder: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ReasonDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReturnCaseDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: PURCHASE */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br12Controller_dispose: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DispositionDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReturnCaseDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: PURCHASE */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br12Controller_advance: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AdvanceReplacementDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReturnCaseDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: SALES | PURCHASE */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br12Controller_decideAdvance: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ApproveRejectDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReturnCaseDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Caller lacks the configured role for br09_authority_config.REPLACEMENT_APPROVAL */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br12Controller_issueCreditNote: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["IssueCreditNoteDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReturnCaseDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: FINANCE */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br12Controller_linkRepair: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LinkRepairJobDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReturnCaseDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: PURCHASE */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br12Controller_close: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ReasonDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReturnCaseDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: PURCHASE */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    ReplacementOutwardsController_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateReplacementOutwardDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReplacementOutwardDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: PURCHASE */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    ReplacementOutwardsController_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReplacementOutwardDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: SALES | PURCHASE | ENGINEER | FINANCE | MANAGEMENT */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    ReplacementOutwardsController_dispatch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DispatchReplacementDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReplacementOutwardDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: PURCHASE */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    ReplacementOutwardsController_delivery: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ReplacementDeliveryDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReplacementOutwardDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: PURCHASE */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    SalesReturnCreditNotesController_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SalesReturnCreditNote"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: FINANCE | MANAGEMENT | PURCHASE | SALES */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    SalesReturnCreditNotesController_refund: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Client-generated unique key (e.g. UUID). Re-sending the same key returns the original posting instead of moving stock twice. */
-                "Idempotency-Key": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CustomerRefundDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SalesReturnCreditNote"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: FINANCE */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br13Controller_list: {
-        parameters: {
-            query?: {
-                page?: number;
-                page_size?: number;
-                status?: "REGISTERED" | "ON_HOLD" | "AUTHORISED" | "REJECTED" | "CANCELLED" | "CLOSED";
-                po_id?: string;
-                /** @description Case no., PO no., GRN no., supplier name */
-                search?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SupplierReturnPage"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: PURCHASE | STORES_QUALITY | ENGINEER | FINANCE | MANAGEMENT */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br13Controller_register: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RegisterSupplierReturnDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SupplierReturnDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: PURCHASE */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br13Controller_metrics: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SupplierMetrics"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: MANAGEMENT | PURCHASE | FINANCE */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br13Controller_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SupplierReturnDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: PURCHASE | STORES_QUALITY | ENGINEER | FINANCE | MANAGEMENT */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br13Controller_decide: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SupplierReturnDecisionDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SupplierReturnDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Caller lacks the configured role for company_policy_config.supplier_return_authority_role */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br13Controller_cancel: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Br13ReasonDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SupplierReturnDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: PURCHASE */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br13Controller_evidence: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SupplierReturnEvidenceDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SupplierReturnDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: PURCHASE | ENGINEER | STORES_QUALITY */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br13Controller_opinion: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["EngineerOpinionDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SupplierReturnDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: ENGINEER */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br13Controller_claim: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FormalClaimDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SupplierReturnDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: PURCHASE */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br13Controller_createOutward: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateSupplierOutwardDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SupplierReturnDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: PURCHASE */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br13Controller_pack: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PackOutwardLineDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SupplierReturnDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: PURCHASE */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br13Controller_handover: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["HandoverOutwardDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SupplierReturnDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: PURCHASE */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br13Controller_cancelOutward: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Br13ReasonDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SupplierReturnDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: PURCHASE */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br13Controller_ack: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SupplierAckDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SupplierReturnDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: PURCHASE */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br13Controller_dispute: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RaiseDisputeDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SupplierReturnDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: PURCHASE */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br13Controller_resolve: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ResolveDisputeDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SupplierReturnDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: PURCHASE */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br13Controller_remedy: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RemedyDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SupplierReturnDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: PURCHASE */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br13Controller_approve: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SupplierReturnDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Caller lacks the configured role for company_policy_config.supplier_writeoff_authority_role */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br13Controller_apRequest: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Client-generated unique key (e.g. UUID). Re-sending the same key returns the original posting instead of moving stock twice. */
-                "Idempotency-Key": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ApRequestDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SupplierReturnDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: PURCHASE */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br13Controller_comm: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SupplierCommunicationDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SupplierReturnDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: PURCHASE */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br13Controller_close: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CloseSupplierReturnDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SupplierReturnDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: PURCHASE */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    SupplierReplacementGrnController_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ReplacementGrnDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReplacementGrn"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: STORES_QUALITY */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    SupplierApController_list: {
-        parameters: {
-            query?: {
-                po_id?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SupplierInvoiceView"][];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: FINANCE | PURCHASE | MANAGEMENT */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    SupplierApController_register: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SupplierInvoiceDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SupplierInvoiceView"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Caller lacks the configured role for company_policy_config.supplier_refund_authority_role */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    SupplierApController_requests: {
-        parameters: {
-            query?: {
-                status?: "REQUESTED" | "POSTED";
-                case_id?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SupplierApInboxRow"][];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: FINANCE | PURCHASE | MANAGEMENT */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    SupplierApController_post: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Client-generated unique key (e.g. UUID). Re-sending the same key returns the original posting instead of moving stock twice. */
-                "Idempotency-Key": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ApPostingDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SupplierApInboxRow"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Caller lacks the configured role for company_policy_config.supplier_refund_authority_role */
             403: {
                 headers: {
                     [name: string]: unknown;

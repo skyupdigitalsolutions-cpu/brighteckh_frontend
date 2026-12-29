@@ -27,6 +27,7 @@ export function NewMasterDrawer({ kind, onClose, onSaved }: { kind: Kind; onClos
   const noun = kind === 'ITEM' ? 'item' : 'assembly';
   const [f, setF] = useState({
     record_type: '', standard_name: '', klass: '', base_uom: 'NOS', use_case: '', stock_flag: '', short_description: '', hsn_tax: '',
+    part_number: '', manufacturer: '',
     assembly_type: '', core_function: '', bom_status: '', duplicate_review_note: '',
   });
   const [repairable, setRepairable] = useState<'yes' | 'no' | null>(null);
@@ -46,6 +47,8 @@ export function NewMasterDrawer({ kind, onClose, onSaved }: { kind: Kind; onClos
       base_uom: { label: 'Base UOM', value: f.base_uom },
       use_case: { label: 'Use case', value: f.use_case },
       stock_flag: { label: 'Stock flag', value: f.stock_flag },
+      // CreateItemDto: the part number is optional; a manufacturer is required with it (the part row needs one)
+      manufacturer: { label: 'Manufacturer', value: f.manufacturer, when: !!f.part_number.trim(), message: 'Enter the manufacturer of this part number.' },
     } : {
       assembly_type: { label: 'Assembly type', value: f.assembly_type },
       core_function: { label: 'Core function', value: f.core_function },
@@ -75,6 +78,7 @@ export function NewMasterDrawer({ kind, onClose, onSaved }: { kind: Kind; onClos
       ...common, record_type: f.record_type, base_uom: f.base_uom.trim(), use_case: f.use_case.trim(), stock_flag: f.stock_flag,
       ...(f.short_description.trim() ? { short_description: f.short_description.trim() } : {}),
       ...(f.hsn_tax.trim() ? { hsn_tax: f.hsn_tax.trim() } : {}),
+      ...(f.part_number.trim() ? { part_number: f.part_number.trim(), manufacturer: f.manufacturer.trim() } : {}),
     } : {
       ...common, assembly_type: f.assembly_type, core_function: f.core_function.trim(), bom_status: f.bom_status,
       repairable: repairable === 'yes', saleable: saleable === 'yes',
@@ -127,6 +131,12 @@ export function NewMasterDrawer({ kind, onClose, onSaved }: { kind: Kind; onClos
           </FieldRow>
           <ChoiceChips label="Stock flag" value={f.stock_flag || null} options={[...STOCK_FLAGS]} onChange={set('stock_flag')} required error={req.error('stock_flag')} />
           <TextInput label="Use case" value={f.use_case} maxLength={500} onChange={(e) => set('use_case')(e.target.value)} {...req.bind('use_case')} />
+          {/* 057: entered once here; every RFQ, quote, PO, GRN and invoice line of this item then shows it */}
+          <FieldRow gap={12}>
+            <TextInput label="Part number" mono value={f.part_number} maxLength={120} onChange={(e) => set('part_number')(e.target.value)}
+              helper="Optional · shown on every quote, PO, GRN and invoice line of this item" />
+            <TextInput label="Manufacturer" value={f.manufacturer} maxLength={200} onChange={(e) => set('manufacturer')(e.target.value)} {...req.bind('manufacturer')} />
+          </FieldRow>
           <TextAreaField label="Short description" rows={2} maxLength={1000} value={f.short_description} onChange={(e) => set('short_description')(e.target.value)} />
         </>
       ) : (

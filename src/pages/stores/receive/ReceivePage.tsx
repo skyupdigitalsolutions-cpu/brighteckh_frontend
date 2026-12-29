@@ -15,7 +15,7 @@ import {
   ButtonLink, EmptyState, ErrorState, Ic, PageContent, PageHeader, Pagination, SkeletonRows, TD, TH, THead, TR, errorBody,
 } from '../../../ui/desktop';
 import { useReceivablePos, type ReceivablePoRow } from '../api';
-import { PoBadge, PricesNote, StoresTableCard } from '../ui';
+import { PoBadge, PricesNote, StoresTableCard, SupplierRefsCell } from '../ui';
 
 const GAP = 12;
 const COLS = { po: 120, lines: 80, carrier: 240, expected: 130, status: 150, action: 150 };
@@ -77,7 +77,7 @@ function PoRow({ r }: { r: ReceivablePoRow }) {
   return (
     <TR gap={GAP}>
       <TD w={COLS.po} kind="id">{r.po_number}</TD>
-      <TD grow kind="strong">{r.supplier_name}</TD>
+      <TD grow><SupplierRefsCell name={r.supplier_name} reference={r.supplier_reference} quoteRefs={r.supplier_quote_refs} /></TD>
       <TD w={COLS.lines}><span className="font-mono text-[14px] leading-[20px] text-fg-2">{r.lines_total}</span></TD>
       <TD w={COLS.carrier} kind="text">{carrier}</TD>
       <TD w={COLS.expected} kind="text">{formatDayMonth(expected)}</TD>

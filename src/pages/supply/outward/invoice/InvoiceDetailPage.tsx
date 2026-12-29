@@ -25,6 +25,7 @@ import { sk, useInvoice, type InvoiceDetail } from '../../api';
 import { useQueryClient } from '@tanstack/react-query';
 import { Bars, CardHead, KVBox, OpenQuestion, PanelHead, SplitCard } from '../ui';
 import { InvoiceLinesTable, TaxTotals, type InvoiceLineView } from './parts';
+import { customerRefsLine } from '../../../../ui/references';
 
 export function InvoiceDetailPage() {
   const { invoiceId = '' } = useParams();
@@ -70,7 +71,7 @@ function Detail({ inv }: { inv: InvoiceDetail }) {
 
   const so = inv.sales_source?.sales_order_number ?? null;
   const lines: InvoiceLineView[] = inv.sales_lines.map((l) => ({
-    key: l.id, description: l.description, hsn: l.hsn_sac, qty: formatQty(l.quantity, l.uom), rate: l.unit_price_paise,
+    key: l.id, description: l.description, hsn: l.hsn_sac, qty: formatQty(l.quantity, l.uom), rate: l.unit_price_paise, part: l.part_number, partSource: l.part_source,
     taxable: l.taxable_paise, cgstRate: l.cgst_rate, sgstRate: l.sgst_rate, igstRate: l.igst_rate,
   }));
   const paid = paiseOr0(inv.amount_paid_paise) > 0n;
@@ -81,7 +82,7 @@ function Detail({ inv }: { inv: InvoiceDetail }) {
 
   return (
     <>
-      <PageHeader title={inv.invoice_number} meta={[inv.invoice_type, so, `issued ${formatDateTime(inv.issued_at)}`].filter(Boolean).join(' · ')}
+      <PageHeader title={inv.invoice_number} meta={[inv.invoice_type, so, customerRefsLine(null, inv.customer_order_refs), `issued ${formatDateTime(inv.issued_at)}`].filter(Boolean).join(' · ')}
         action={(
           <div className="flex flex-wrap items-center gap-[8px]">
             {canPay && <Button kind="primary" data-testid="record-payment" icon={<Ic icon={IconCash} size={18} />} onClick={() => setPay(true)}>Record payment</Button>}

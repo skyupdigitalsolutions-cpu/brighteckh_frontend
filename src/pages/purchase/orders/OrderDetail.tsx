@@ -30,6 +30,7 @@ import {
   useAcknowledgePoDesk, usePoDetail, useRecordShipmentDesk, useReleasePoDesk, type PoDetail, type PoGrnSummary,
 } from './api';
 import { EvidenceThumb } from '../../../ui/desktop/Evidence';
+import { PartNo, supplierRefLine } from '../../../ui/references';
 
 const STAGES = [
   { status: 'DRAFT', label: 'Draft' }, { status: 'RELEASED', label: 'Released' }, { status: 'ACKNOWLEDGED', label: 'Acknowledged' },
@@ -51,7 +52,8 @@ export function OrderDetail() {
     <>
       <PageHeader
         title={<span className="font-mono">{po?.po_number ?? 'Purchase order'}</span>}
-        meta={po ? `${po.supplier_name_snapshot}${ref ? ` · for ${ref}` : ''}` : q.isError ? 'Purchase order' : 'Loading…'}
+        meta={po ? [po.supplier_name_snapshot, ref ? `for ${ref}` : null, supplierRefLine(po.supplier_reference, po.supplier_quote_refs)].filter(Boolean).join(' · ')
+          : q.isError ? 'Purchase order' : 'Loading…'}
         action={
           <div className="flex items-center gap-[12px]">
             {po && <PrintLink to={printHref.purchaseOrder(po.id)} />}
@@ -143,7 +145,7 @@ function Lines({ po }: { po: PoDetail }) {
         </div>
         <div className="flex w-full flex-col">
           {po.lines.map((l) => {
-            const offered = [l.offered_make, l.offered_part_number].filter(Boolean).join(' ');
+            const offered = l.offered_make ?? '';
             return (
               <div key={l.id} role="row" className="flex w-full items-center gap-[14px] overflow-clip border-b border-line px-[14px] py-[12px]">
                 <div className="flex min-w-px flex-1 flex-col items-start gap-[2px] overflow-clip whitespace-nowrap">
@@ -151,7 +153,9 @@ function Lines({ po }: { po: PoDetail }) {
                   <span className="max-w-full truncate text-[14px] font-medium leading-[20px] text-fg">
                     {l.item_name}{l.product_condition ? ` (${l.product_condition})` : ''}
                   </span>
-                  {offered && <span className="max-w-full truncate text-[12px] leading-[16px] text-fg-2">Offered: {offered}</span>}
+                  {offered && <span className="max-w-full truncate text-[12px] leading-[16px] text-fg-2">Offered make: {offered}</span>}
+                  {/* 057: part number from where it was entered (supplier quote / sales order / Item Master), never retyped */}
+                  <PartNo part={l.part_number ?? l.offered_part_number} source={l.part_number ? l.part_source : 'SUPPLIER_QUOTE'} />
                 </div>
                 <Num w={80}>{formatQty(l.quantity, l.uom)}</Num>
                 <Num w={90}>{formatQty(l.received_quantity)}</Num>

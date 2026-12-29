@@ -21,7 +21,7 @@ import {
   RequiredLabel, SkeletonRows, StateCard, TD, TH, THead, TR, cx, errorBody, useRequired,
 } from '../../../ui/desktop';
 import { num, useCreateGrn, useStoresPo, type StoresPoDetail, type StoresPoLine } from '../api';
-import { ItemCell } from '../ui';
+import { ItemCell, supplierRefsText } from '../ui';
 
 const GAP = 12;
 const COLS = { ordered: 120, received: 200 };
@@ -86,7 +86,7 @@ function CreateGrnForm({ po }: { po: StoresPoDetail }) {
 
   return (
     <>
-      <PageHeader title={`Create GRN · ${po.po_number}`} meta={[po.supplier_name, shipRef].filter(Boolean).join(' · ')} />
+      <PageHeader title={`Create GRN · ${po.po_number}`} meta={[po.supplier_name, supplierRefsText(po.supplier_reference, po.supplier_quote_refs), shipRef].filter(Boolean).join(' · ')} />
       <PageContent>
         <CardShell>
           <div className="flex w-full items-start gap-[16px] overflow-clip">
@@ -167,7 +167,7 @@ function LineRow({ l, value, onChange }: { l: StoresPoLine; value: number; onCha
   const step = (d: 1 | -1) => onChange(Math.max(0, Math.min(max, d > 0 ? value + 1 : Math.ceil(value) - 1)));
   return (
     <TR gap={GAP} className="hover:bg-transparent">
-      <TD grow><ItemCell code={l.item_code} name={l.item_name} /></TD>
+      <TD grow><ItemCell code={l.item_code} name={l.item_name} part={l.part_number} partSource={l.part_source} /></TD>
       <TD w={COLS.ordered}>
         <div className="flex flex-col">
           <span className="whitespace-nowrap font-mono text-[14px] leading-[20px] text-fg">{formatQty(l.ordered_quantity, l.uom)}</span>

@@ -11,6 +11,7 @@ import type { QuoteRevision } from '../api';
 import { ConditionBadge, MiniHead, MiniRow, type Col } from './local';
 import { cellText, itemLabel, useItems } from './data';
 import { NoHsnBadge } from '../order/ui';
+import { PartNo } from '../../../ui/references';
 
 type Line = QuoteRevision['lines'][number];
 const money = (v: string | null | undefined) => (v == null ? '—' : formatPaise(v));
@@ -29,8 +30,11 @@ export function SalesLinesTable({ lines }: { lines: Line[] }) {
           gap={10}
           cols={SALES_COLS}
           cells={[
-            <span className={cellText.strong} title={l.description_snapshot}>
-              {itemLabel(items.map[l.item_id]?.item_code, l.description_snapshot)}{l.alternative_label ? ` · ${l.alternative_label}` : ''}
+            <span className="flex min-w-px flex-col" title={l.description_snapshot}>
+              <span className={cellText.strong}>
+                {itemLabel(items.map[l.item_id]?.item_code, l.description_snapshot)}{l.alternative_label ? ` · ${l.alternative_label}` : ''}
+              </span>
+              <PartNo part={l.part_number} source={l.part_source} />
             </span>,
             <ConditionBadge value={l.product_condition} />,
             <span className={cellText.num}>{formatQty(l.qty, l.uom)}</span>,
@@ -64,6 +68,7 @@ export function BuilderLinesTable({ lines, locked }: { lines: Line[]; locked: bo
                 <p className="line-clamp-2 text-[14px] font-medium leading-[20px] text-fg">
                   {itemLabel(items.map[l.item_id]?.item_code, l.description_snapshot)}{l.alternative_label ? ` · ${l.alternative_label}` : ''}
                 </p>
+                <PartNo part={l.part_number} source={l.part_source} />
                 <p className={cx('whitespace-nowrap text-[12px] leading-[16px]', zero ? 'text-st-blocked-fg' : 'text-fg-2')}>
                   {formatQty(l.ledger_allocatable_qty, l.uom)} allocatable · indicative
                 </p>

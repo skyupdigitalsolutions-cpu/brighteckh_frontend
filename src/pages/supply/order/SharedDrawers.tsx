@@ -31,11 +31,14 @@ export function AttachAuthorisationDrawer({ open, onClose, order, subtitle, onDo
   const m = useSupplyMutation((b: Parameters<typeof supplyApi.addAuthorisation>[1]) => supplyApi.addAuthorisation(order.id, b));
 
   const email = source === 'EMAIL_AUTHORISATION';
+  // 057: the customer PO number Sales typed on the order is THE reference: shown read-only here, never typed twice
+  const orderRef = source === 'CUSTOMER_PO' ? order.customer_order_reference?.trim() || null : null;
+  const refValue = orderRef ?? ref;
   const refRequired = source === 'CUSTOMER_PO' || email;
   // Mandatory (OrderAuthorisationDto + DB CHECKs): source, date, evidence file; the PO number for CUSTOMER PO and the
   // sender email for EMAIL AUTHORISATION. An order confirmation's reference stays optional.
   const req = useRequired({
-    ref: { label: email ? 'Sender email' : 'Reference', value: ref, when: refRequired, message: email ? 'Enter the sender’s email.' : 'Enter the PO number.' },
+    ref: { label: email ? 'Sender email' : 'Reference', value: refValue, when: refRequired, message: email ? 'Enter the sender’s email.' : 'Enter the PO number.' },
     dated: { label: 'Dated', value: dated, message: 'Pick the date on the evidence.' },
     ev: { label: 'Evidence file', value: ev.uri, message: ev.busy ? 'Wait for the upload to finish.' : 'Attach the evidence file.' },
   });
@@ -48,7 +51,7 @@ export function AttachAuthorisationDrawer({ open, onClose, order, subtitle, onDo
       source_kind: source,
       received_at: `${dated}T00:00:00+05:30`,
       evidence_uri: ev.uri!,
-      ...(source === 'CUSTOMER_PO' && ref.trim() ? { source_reference: ref.trim() } : {}),
+      ...(source === 'CUSTOMER_PO' && refValue.trim() ? { source_reference: refValue.trim() } : {}),
       ...(source === 'ORDER_CONFIRMATION' && ref.trim() ? { source_reference: ref.trim() } : {}),
       ...(email ? { customer_email_sender: ref.trim() } : {}),
     }, {
@@ -84,7 +87,9 @@ export function AttachAuthorisationDrawer({ open, onClose, order, subtitle, onDo
           label={email ? 'Sender email' : 'Reference'}
           required={refRequired}
           type={email ? 'email' : 'text'}
-          value={ref}
+          value={refValue}
+          readOnly={!!orderRef}
+          helper={orderRef ? 'From the sales order (typed when the order was created)' : undefined}
           maxLength={email ? 254 : 160}
           onChange={(e) => setRef(e.target.value)}
           placeholder={email ? 'buyer@customer.com' : source === 'CUSTOMER_PO' ? 'Customer PO number' : 'Confirmation reference'}

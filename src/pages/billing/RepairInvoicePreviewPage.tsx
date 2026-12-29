@@ -12,9 +12,11 @@ import { InvoiceLinesTable, TaxTotals, type InvoiceLineView } from '../supply/ou
 import { billingApi, rupeeTextToPaise, useBatch, useBillingMutation, type BillKind, type InvoiceBody } from './api';
 import { Check, DetailFrame } from './ui';
 import { useQuery } from '@tanstack/react-query';
+import { customerRefsLine } from '../../ui/references';
 
 type PreviewLine = {
   line_no: number; job_id: string; description: string; hsn_sac: string; quantity: string | number; uom: string; unit_price: string | number;
+  part_number?: string | null; part_source?: string | null;
   taxable_paise: number | string; cgst_rate: string | number; sgst_rate: string | number; igst_rate: string | number;
 };
 
@@ -48,7 +50,7 @@ function Preview({ batchId }: { batchId: string }) {
   const issue = useBillingMutation(() => billingApi.issue({ ...body, bill_kind: kind ?? pq.data?.bill_kind ?? 'TAX_INVOICE' }));
   const p = pq.data;
   const lines: InvoiceLineView[] = ((p?.lines ?? []) as unknown as PreviewLine[]).map((l) => ({
-    key: `${l.job_id}-${l.line_no}`, description: l.description, hsn: l.hsn_sac, qty: formatQty(String(l.quantity), l.uom),
+    key: `${l.job_id}-${l.line_no}`, description: l.description, hsn: l.hsn_sac, qty: formatQty(String(l.quantity), l.uom), part: l.part_number, partSource: l.part_source,
     rate: rupeeTextToPaise(String(l.unit_price)), taxable: String(l.taxable_paise), cgstRate: String(l.cgst_rate), sgstRate: String(l.sgst_rate),
     igstRate: String(l.igst_rate),
   }));
@@ -59,7 +61,7 @@ function Preview({ batchId }: { batchId: string }) {
 
   return (
     <>
-      <PageHeader title="New repair invoice" meta={`${b.customer_name ?? ''} · challan ${b.delivery_challan?.challan_number ?? '—'}`}
+      <PageHeader title="New repair invoice" meta={[b.customer_name ?? '', `challan ${b.delivery_challan?.challan_number ?? '—'}`, customerRefsLine(p?.customer_dc_refs, p?.customer_order_refs)].filter(Boolean).join(' · ')}
         action={<Button busy={issue.isPending} disabled={!canIssue}
           onClick={() => issue.mutate(undefined, { onSuccess: (inv) => nav(`/f/repair-invoices/${inv.id}`, { state: { issued: true } }) })}>
           {kind === 'CASH_BILL' ? 'Issue cash bill' : 'Issue invoice'}

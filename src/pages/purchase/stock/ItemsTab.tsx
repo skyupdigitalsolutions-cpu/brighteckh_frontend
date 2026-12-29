@@ -12,6 +12,7 @@
 // and the drawer's Approve (DRAFT / UNDER_REVIEW -> APPROVED). Management stays view-only. "Use in BOM" is still not shown.
 // Loading / empty / error states are the kit's (not drawn).
 import { useState } from 'react';
+import { TextInput } from '../../../ui/desktop/Fields';
 import { useNavigate } from 'react-router-dom';
 import { IconBox, IconChartBar, IconCheck, IconCopy, IconEye, IconPlus, IconSearch } from '@tabler/icons-react';
 import { useMe } from '../../../auth/AuthProvider';
@@ -143,6 +144,7 @@ function ItemRowView({ r, onOpen }: { r: ItemRow; onOpen: () => void }) {
       <TD grow kind="custom">
         <span className="flex min-w-px items-center gap-[8px]">
           <span className="truncate text-[14px] font-medium leading-[20px] text-fg">{r.standard_name}</span>
+          {r.part_number && <span className="shrink-0 font-mono text-[12px] leading-[16px] text-fg-2" data-testid="part-no">P/N {r.part_number}</span>}
           {/* a product invoice refuses an item with no HSN code (GET /stock/items hsn_valid); Finance / Purchase set it in HSN codes */}
           {(r as { hsn_valid?: boolean }).hsn_valid === false && (
             <span title="No HSN code: a product invoice cannot be issued for this item until one is added (Stock › HSN codes)." data-testid="no-hsn">
@@ -220,6 +222,7 @@ function ItemDrawer({ id, canApprove, onClose }: { id: string | null; canApprove
             <FactRow label="Classification (CC / SS / TT)">{it.cc} / {it.ss} / {it.tt}</FactRow>
             <FactRow label="Use case">{it.use_case}</FactRow>
             {it.short_description && <FactRow label="Description">{it.short_description}</FactRow>}
+            <FactRow label="Part number"><PartEditor id={it.id} part={it.part_number} manufacturer={it.manufacturer} canEdit={canApprove} onSaved={() => void q.refetch()} /></FactRow>
             <FactRow label="Created">{it.created_by_name} · {formatDate(it.created_at)}</FactRow>
             {it.tech_approved_at && <FactRow label="Approved">{it.tech_approved_by_name ?? '—'} · {formatDate(it.tech_approved_at)}</FactRow>}
           </div>
@@ -243,5 +246,49 @@ function ItemDrawer({ id, canApprove, onClose }: { id: string | null; canApprove
         </>
       )}
     </Drawer>
+  );
+}
+
+/**
+ * 057: the item's part number (+ manufacturer) is entered ONCE here and read by every RFQ, quote, PO, GRN and invoice line of the
+ * item, so a correction made here shows everywhere at once. Purchase edits; everyone else sees it read-only.
+ */
+function PartEditor({ id, part, manufacturer, canEdit, onSaved }: {
+  id: string; part?: string | null; manufacturer?: string | null; canEdit: boolean; onSaved: () => void;
+}) {
+  const toast = useToast();
+  const [editing, setEditing] = useState(false);
+  const [pn, setPn] = useState('');
+  const [mf, setMf] = useState('');
+  const m = useMdMutation((b: { part_number: string | null; manufacturer: string | null }) => mdApi.updateItem(id, b));
+  const needMf = !!pn.trim() && !mf.trim();
+  if (!editing) {
+    return (
+      <span className="flex min-w-0 items-center gap-[8px]">
+        <span className="truncate font-mono" data-testid="item-part-number">{part ? `${part}${manufacturer ? ` · ${manufacturer}` : ''}` : '—'}</span>
+        {canEdit && (
+          <Button kind="secondary" onClick={() => { setPn(part ?? ''); setMf(manufacturer ?? ''); m.reset(); setEditing(true); }}>
+            {part ? 'Edit' : 'Add'}
+          </Button>
+        )}
+      </span>
+    );
+  }
+  return (
+    <span className="flex w-full flex-col gap-[8px]">
+      <TextInput label="Part number" mono value={pn} maxLength={120} onChange={(e) => setPn(e.target.value)} helper="Leave empty to remove it" />
+      <TextInput label="Manufacturer" value={mf} maxLength={200} onChange={(e) => setMf(e.target.value)} required={!!pn.trim()}
+        error={needMf ? 'Enter the manufacturer of this part number.' : null} />
+      <span className="flex gap-[8px]">
+        <Button kind="primary" busy={m.isPending} disabled={needMf}
+          onClick={() => m.mutate({ part_number: pn.trim() || null, manufacturer: pn.trim() ? mf.trim() : null }, {
+            onSuccess: () => { toast({ tone: 'success', title: 'Part number saved', body: 'Every line of this item now shows it.' }); setEditing(false); onSaved(); },
+            onError: (e) => toast({ tone: 'blocked', title: "The part number wasn't saved", body: errorBody(e) }),
+          })}>
+          Save
+        </Button>
+        <Button kind="secondary" onClick={() => setEditing(false)}>Cancel</Button>
+      </span>
+    </span>
   );
 }

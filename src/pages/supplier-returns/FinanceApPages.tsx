@@ -17,6 +17,7 @@ import {
 import { Blocked, FinanceApTabs } from '../returns/ui';
 import { useApRequests, useCompanyConfig, useSupplierInvoices, type ApInboxRow } from './api';
 import { ApPostDrawer } from './SupplierDrawers';
+import { SupplierRefsCell } from '../../ui/references';
 
 const GAP = 12;
 const PAGE = 25;
@@ -70,7 +71,7 @@ export function ApRequestsPage() {
               {q.isPending ? <SkeletonRows rows={6} widths={[100, 170, 100, 110, 90, 100, 80, 120]} /> : pg.rows.map((r) => (
                 <TR key={r.id} gap={GAP}>
                   <TD w={W.srn}><Link className="truncate font-mono text-[13px] font-medium leading-[18px] text-fg hover:underline" to={`/f/supplier-ap/returns/${r.case_id}`}>{r.case_number ?? 'Case'}</Link></TD>
-                  <TD w={W.supplier} kind="strong">{r.supplier_name_snapshot}</TD>
+                  <TD w={W.supplier}><SupplierRefsCell name={r.supplier_name_snapshot} po={r.po_number} reference={r.po_supplier_reference} quoteRefs={r.po_supplier_quote_refs} /></TD>
                   <TD w={W.kind} kind="text">{r.request_kind === 'SUPPLIER_REFUND' ? 'Supplier refund' : 'Vendor credit'}</TD>
                   <TD w={W.invoice} kind="id">{r.supplier_invoice_number}</TD>
                   <TD w={W.amount} kind="number" align="right">{formatPaise(r.amount_paise)}</TD>
@@ -131,7 +132,7 @@ export function SupplierInvoicesPage() {
                   </TD>
                   <TD w={W.date} kind="text">{formatDate(i.invoice_date)}</TD>
                   <TD w={W.po} kind="id">{i.po_number}</TD>
-                  <TD w={W.supplier} kind="strong">{i.supplier_name_snapshot}</TD>
+                  <TD w={W.supplier}><SupplierRefsCell name={i.supplier_name_snapshot} reference={i.po_supplier_reference} quoteRefs={i.po_supplier_quote_refs} /></TD>
                   <TD w={W.total} kind="number" align="right">{formatPaise(i.total_paise)}</TD>
                   <TD w={W.paid} kind="number" align="right">{formatPaise(i.paid_paise)}</TD>
                   <TD w={W.credited} kind="number" align="right">{formatPaise(i.credited_paise)}</TD>
