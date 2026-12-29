@@ -13,8 +13,8 @@
 // CONSUMED, SOUT-<CO>-000001 assigned (stated on the confirm drawer and in the result alert).
 // API over Figma:
 //   - Item code (CMP-…) isn't on any outward read: the line shows the order line description (OUT-1).
-//   - "not tracked" serials: the API doesn't say which items are serial-tracked (OUT-3); a picked line with no serials
-//     shows "not tracked" because the server refuses a serial-tracked pick without them.
+//   - serials: the outward line says `serial_tracking` (29 Dec 2026); the pick form requires exactly one serial per unit for
+//     such an item (the server's pick guard), and a picked line with no serials shows "not tracked".
 //   - Cancel reason (51981): POST /sales-outwards/:id/cancel takes no body → GapNote OUT-2, no input.
 //   - Tracking "Dispatched · Ravi Kumar": the dispatcher is an id only → "Dispatched" + time.
 //   - Pick checks (51250…) are the operator's confirmations; they're sent as the verification_note text.
@@ -246,7 +246,11 @@ function PickPanel({ line, index, info, onPicked }: { line: OutwardLine; index: 
   const [note, setNote] = useState('');
   const pick = useSupplyMutation((b: PickBody) => supplyApi.pick(line.id, b));
   const list = serials.split(/[\n,]+/).map((s) => s.trim()).filter(Boolean);
-  const ready = done.every(Boolean);
+  // serial_tracking (outward read, 29 Dec 2026): the pick guard needs exactly one serial per unit for such an item
+  const tracked = (line as { serial_tracking?: boolean }).serial_tracking === true;
+  const need = Number(line.outward_qty);
+  const serialsOk = !tracked || list.length === need;
+  const ready = done.every(Boolean) && serialsOk;
 
   const submit = () => pick.mutate({
     verification_note: [...checks, note.trim()].filter(Boolean).join('; '),
@@ -270,18 +274,24 @@ function PickPanel({ line, index, info, onPicked }: { line: OutwardLine; index: 
         </button>
       ))}
       <TextInput
-        label="Serial numbers"
+        label={tracked ? 'Serial numbers *' : 'Serial numbers (only if serial-tracked)'}
+        aria-required={tracked}
+        data-testid="pick-serials"
         value={serials}
         onChange={(e) => setSerials(e.target.value)}
         mono
         placeholder="One per unit, comma separated"
-        helper={list.length ? `${list.length} entered · ${qty} on this line` : 'Required for serial-tracked items (one per unit); leave empty otherwise'}
+        helper={tracked
+          ? `Serial-tracked item: enter exactly ${need} (${list.length} entered)`
+          : list.length ? `${list.length} entered · ${qty} on this line` : 'This item is not serial-tracked; leave empty unless you want to record them'}
+        error={tracked && list.length > 0 && list.length !== need ? `Enter exactly ${need} serial number${need === 1 ? '' : 's'} (${list.length} entered).` : undefined}
       />
       <TextAreaField label="Verification note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Anything else checked (optional)" />
-      <GapNote code="OUT-3">The outward read doesn't say whether this item is serial-tracked; the server refuses a pick of a serial-tracked item without one serial per unit.</GapNote>
       <FormErrors error={pick.error} title="The line wasn't picked" />
       <div className="min-h-px w-px flex-1" />
-      {!ready && <p className="text-[12px] leading-[16px] text-fg-2">Tick all three checks to mark this line picked.</p>}
+      {!ready && <p className="text-[12px] leading-[16px] text-fg-2" data-testid="pick-still-needed">
+        {[!done.every(Boolean) ? 'Tick all three checks' : '', !serialsOk ? `enter ${need} serial number${need === 1 ? '' : 's'}` : ''].filter(Boolean).join(' and ')} to mark this line picked.
+      </p>}
       <Button block disabled={!ready} busy={pick.isPending} icon={<Ic icon={IconCheck} size={18} />} onClick={submit}>Mark picked</Button>
     </>
   );

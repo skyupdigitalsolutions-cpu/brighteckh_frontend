@@ -133,7 +133,8 @@ export type ExternalEngineer = {
   created_by_name: string | null;
 };
 export type ExternalEngineerBody = { full_name: string; mobile: string; email?: string; vendor_id: string; skills?: string };
-export type ExternalEngineerPatch = Partial<ExternalEngineerBody> & { is_active?: boolean };
+/** null clears email / skills (UpdateExternalEngineerDto accepts null). */
+export type ExternalEngineerPatch = Partial<Omit<ExternalEngineerBody, 'email' | 'skills'>> & { email?: string | null; skills?: string | null; is_active?: boolean };
 
 const xk = {
   all: ['external-engineers'] as const,

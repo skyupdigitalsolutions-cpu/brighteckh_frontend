@@ -116,7 +116,9 @@ function EngineerDrawer({ value, onClose }: { value: ExternalEngineer | 'new' | 
   });
   const submit = () => {
     if (!req.ok || !vendor) { req.showAll(); return; }
-    const body = { full_name: name.trim(), mobile: mobile.trim(), vendor_id: vendor, ...(email.trim() ? { email: email.trim() } : {}), ...(skills.trim() ? { skills: skills.trim() } : {}) };
+    // create: blanks are left out; edit: a blank email / skills is sent as null so the old value is cleared (server accepts null)
+    const opt = (v: string) => (v.trim() ? v.trim() : row ? null : undefined);
+    const body = { full_name: name.trim(), mobile: mobile.trim(), vendor_id: vendor, email: opt(email), skills: opt(skills) };
     save.mutate(row ? { id: row.id, body: { ...body, is_active: isActive } } : { body }, {
       onSuccess: (r) => { toast({ tone: 'success', title: row ? 'External engineer updated' : `${r.engineer_code} added`, body: r.full_name }); onClose(); },
     });
@@ -138,7 +140,7 @@ function EngineerDrawer({ value, onClose }: { value: ExternalEngineer | 'new' | 
         </>
       )}
     >
-      <TextInput label="Name" value={name} maxLength={200} onChange={(e) => setName(e.target.value)} {...req.bind('name')} />
+      <TextInput label="Name" value={name} maxLength={160} onChange={(e) => setName(e.target.value)} {...req.bind('name')} />
       <TextInput label="Mobile" value={mobile} inputMode="tel" onChange={(e) => setMobile(e.target.value)} placeholder="98450 12345" {...req.bind('mobile')} />
       <TextInput label="Email (optional)" value={email} type="email" onChange={(e) => setEmail(e.target.value)} />
       <LookupPicker

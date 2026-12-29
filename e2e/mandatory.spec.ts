@@ -112,6 +112,32 @@ test('SALES · New customer: name + mobile is enough, no note is sent, a duplica
   await expect(d).toBeVisible();   // not closed: nothing was saved
 });
 
+// Same rule for suppliers (B-140): Legal name + mobile is enough, no note is sent, a duplicate GSTIN / name answer still blocks.
+test('PURCHASE · New supplier: legal name + mobile is enough, no note is sent, a duplicate still blocks the save', async ({ page }) => {
+  let posted: Record<string, unknown> | null = null;
+  await page.route('**/api/suppliers', (r) => {
+    if (r.request().method() !== 'POST') return r.continue();
+    posted = r.request().postDataJSON();
+    return r.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({
+      statusCode: 409, error: 'DUPLICATE', duplicates: [],
+      message: 'This GSTIN is already registered to supplier SUP-00001 (Volt Components). Use that supplier instead of creating a duplicate.' }) });
+  });
+  await openAs(page, 'PURCHASE', '/p/stock/suppliers');
+  await page.getByRole('button', { name: 'New supplier', exact: true }).first().click();
+  const d = page.getByRole('dialog').first();
+  const save = d.getByRole('button', { name: 'Save supplier', exact: true });
+  await expect(save).toBeDisabled();
+  await expect(d.getByLabel('Duplicate review note', { exact: true })).toHaveCount(0);
+  await d.getByLabel('Legal name', { exact: true }).fill(`Mandatory supplier ${Date.now()}`);
+  await d.getByLabel('Mobile', { exact: true }).fill('9876501235');
+  await expect(save).toBeEnabled();
+  await save.click();
+  await expect.poll(() => posted).not.toBeNull();
+  expect(posted).not.toHaveProperty('duplicate_review_note');
+  await expect(d.getByText(/already registered to supplier SUP-00001/)).toBeVisible();
+  await expect(d).toBeVisible();
+});
+
 // Login: the first screen everyone sees must never look broken. Browser autofill can keep the saved password away from the
 // page (no input event) until the user interacts, so "Sign in" is NEVER disabled; submit reads the inputs' real values.
 test('signed out · /login: Sign in is never disabled; empty submit shows the fields; autofilled values are sent', async ({ page }) => {

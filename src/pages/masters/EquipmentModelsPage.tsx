@@ -165,7 +165,7 @@ function NewEquipmentDrawer({ onClose, onSaved }: { onClose: () => void; onSaved
         </>
       )}
     >
-      <TextInput label="Equipment model name" helper="Make + model as written on the unit, e.g. Siemens 6SE7021 drive" value={name} maxLength={300} onChange={(e) => setName(e.target.value)} {...req.bind('assembly_name')} />
+      <TextInput label="Equipment model name" helper="Make + model as written on the unit, e.g. Siemens 6SE7021 drive" value={name} maxLength={250} onChange={(e) => setName(e.target.value)} {...req.bind('assembly_name')} />
       <FieldRow gap={12}>
         <ChoiceChips label="Repairable" value={repairable} options={YES_NO} onChange={setRepairable} required error={req.error('repairable')} />
         <ChoiceChips label="Saleable" value={saleable} options={YES_NO} onChange={setSaleable} required error={req.error('saleable')} />

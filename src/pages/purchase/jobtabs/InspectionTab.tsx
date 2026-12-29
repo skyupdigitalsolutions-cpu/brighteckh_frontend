@@ -23,7 +23,6 @@ import { StatusPill } from '../../../ui/desktop/Badge';
 import { Button } from '../../../ui/desktop/Button';
 import { EmptyState, ErrorState, StateCard, errorBody } from '../../../ui/desktop/States';
 import { FormErrors, InlineAlert } from '../../../ui/desktop/Feedback';
-import { MissingFields } from '../../../ui/forms/required';
 import { useToast } from '../../../ui/desktop/Toast';
 import { AuthedImage } from '../../../ui/desktop/AuthedImage';
 import { Ic } from '../../../ui/desktop/Icon';
@@ -226,7 +225,8 @@ function ReviewCard({ jobId, report, canReview }: { jobId: string; report: Inspe
         <div className="min-h-px w-px flex-1" />
         <FormErrors error={m.error} title="The review wasn't saved" />
         {/* A RETURN needs a comment (DB CHECK on br03_inspection_reviews + ReviewInspectionDto); ACCEPT does not. */}
-        <MissingFields missing={comment.trim() ? [] : ['Comment to engineer (to return the report)']} />
+        {/* Accept needs nothing: say what Return needs as a hint, not as a missing field of the whole form */}
+        {!comment.trim() && <p className="text-[12px] leading-[16px] text-fg-2">To return the report, write a comment to the engineer first. Accepting needs no comment.</p>}
         <div className="flex w-full items-start gap-[10px] [&>*]:min-w-px [&>*]:flex-1">
           <Button kind="secondary" icon={<Ic icon={IconRefresh} size={18} />} disabled={m.isPending || !comment.trim()} onClick={() => submit('RETURN')}>Return for v{displayVersion(report.current_version_no) + 1}</Button>
           <Button kind="primary" icon={<Ic icon={IconCheck} size={18} />} busy={m.isPending && m.variables?.decision === 'ACCEPT'} disabled={m.isPending} onClick={() => submit('ACCEPT')}>Accept report</Button>

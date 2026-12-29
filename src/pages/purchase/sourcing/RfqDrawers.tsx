@@ -137,9 +137,14 @@ export function RecordOfferDrawer({ open, onClose, rfq, jobId, preselectInvite, 
       message: rfq.invites.length ? 'Choose the supplier who quoted.' : 'Invite the supplier on the Suppliers tab first.',
     },
   };
-  rfq.lines.forEach((rl) => {
-    spec[`price:${rl.id}`] = { label: one ? 'Unit price' : `Line ${rl.line_no}: Unit price`, value: get(rl.id).price, message: 'Enter the unit price.' };
-  });
+  // The server takes an offer for any of the RFQ's lines (RecordOfferDto: at least one line). A supplier often quotes only some
+  // parts, so a line with no unit price = "not quoted" and is left out; at least one line must be priced.
+  const priced = rfq.lines.filter((rl) => get(rl.id).price.trim() !== '');
+  if (one) {
+    spec[`price:${rfq.lines[0].id}`] = { label: 'Unit price', value: get(rfq.lines[0].id).price, message: 'Enter the unit price.' };
+  } else {
+    spec.anyPrice = { label: 'A unit price on at least one line', value: priced.length ? 'ok' : '', message: 'Enter the unit price of each line the supplier quoted.' };
+  }
   const req = useRequired(spec);
 
   const lineErrors = (id: string, qty: number) => {
@@ -159,7 +164,7 @@ export function RecordOfferDrawer({ open, onClose, rfq, jobId, preselectInvite, 
     setTried(true);
     if (!req.ok) { req.showAll(); return; }
     if (bad) return;
-    const body: OfferLineBody[] = rfq.lines.map((rl) => {
+    const body: OfferLineBody[] = priced.map((rl) => {
       const l = get(rl.id);
       return {
         rfq_line_id: rl.id,
@@ -232,7 +237,8 @@ export function RecordOfferDrawer({ open, onClose, rfq, jobId, preselectInvite, 
               onChange={(v) => set(rl.id, { cond: v })}
             />
             <FieldRow gap={12}>
-              <NumberInput mono="number" label="Unit price (₹)" value={l.price} onChange={(e) => set(rl.id, { price: e.target.value })} {...req.bind(`price:${rl.id}`)} error={req.error(`price:${rl.id}`) ?? er?.price} />
+              <NumberInput mono="number" label={one ? 'Unit price (₹)' : 'Unit price (₹) · leave empty if not quoted'} value={l.price} onChange={(e) => set(rl.id, { price: e.target.value })}
+                {...(one ? req.bind(`price:${rl.id}`) : {})} error={(one ? req.error(`price:${rl.id}`) : null) ?? er?.price} />
               <NumberInput mono="number" label="Discount (₹)" value={l.disc} placeholder="0" onChange={(e) => set(rl.id, { disc: e.target.value })} error={er?.disc} />
             </FieldRow>
             <FieldRow gap={12}>
