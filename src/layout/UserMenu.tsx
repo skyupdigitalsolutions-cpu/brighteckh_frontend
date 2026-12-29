@@ -14,7 +14,6 @@ import { BottomSheet, Button } from '../ui/primitives';
 import { Avatar, initials as initialsOf } from '../ui/desktop/Avatar';
 import { ActionItem, MenuDivider, MenuSurface } from '../ui/desktop/Menu';
 import { Popover, useAnchor } from '../ui/desktop/Popover';
-import { cx } from '../ui/desktop/Icon';
 
 export const initials = initialsOf;
 
@@ -34,9 +33,9 @@ export function Identity() {
   );
 }
 
-/** Desktop: the top-nav "User" block (avatar 40 brand gradient + name 14/20 Medium + role 12/16 secondary) + menu. */
-/** showName: show the name + role next to the avatar from 1440 wide (the top nav passes false when its pills need the room). */
-export function UserMenuDesktop({ showName = true }: { showName?: boolean }) {
+/** Desktop: the top-nav "User" block = the 40px initials avatar only (header pass, 29 Dec 2026: every panel the same); the full
+ *  name, login, role and company are in the menu it opens. */
+export function UserMenuDesktop() {
   const theme = useTheme();
   const me = useMe();
   const { logout, companyName, companyCode } = useAuth();
@@ -54,19 +53,16 @@ export function UserMenuDesktop({ showName = true }: { showName?: boolean }) {
         aria-label={`Account: ${me.full_name}, ${ROLE_LABEL[me.role]}`}
         title={`${me.full_name} · ${ROLE_LABEL[me.role]}`}
         onClick={a.toggle}
-        className={cx('flex shrink-0 items-center gap-[10px] overflow-clip text-left', showName && 'min-[1440px]:pr-[8px]')}
+        data-testid="user-avatar"
+        className="flex shrink-0 items-center overflow-clip rounded-full text-left"
       >
         <Avatar name={me.full_name} brand size={40} />
-        <span className={cx('hidden flex-col items-start overflow-clip whitespace-nowrap', showName && 'min-[1440px]:flex')}>
-          <span className="text-[14px] font-medium leading-[20px] text-fg">{me.full_name}</span>
-          <span className="text-[12px] leading-[16px] text-fg-2">{ROLE_LABEL[me.role]}</span>
-        </span>
       </button>
       <Popover open={a.open} onClose={a.close} anchorRef={a.ref} align="end" scrim={0.4} width={280} label="Account">
         <MenuSurface variant="popover">
           <div className="flex w-full flex-col items-start gap-[2px] overflow-clip whitespace-nowrap px-[12px] pb-[10px] pt-[8px]">
             <p className="text-[14px] font-medium leading-[20px] text-fg">{me.full_name}</p>
-            <p className="text-[12px] leading-[16px] text-fg-2">{me.login_id} · {me.role}</p>
+            <p className="text-[12px] leading-[16px] text-fg-2">{ROLE_LABEL[me.role]} · {me.login_id}</p>
             <p className="text-[12px] leading-[16px] text-fg-muted">
               Company: {companyName ?? '…'}{companyCode ? ` (${companyCode})` : ''}
             </p>

@@ -23,7 +23,8 @@ export function TableCard({ children, className, fill }: { children: ReactNode; 
 /** Toolbar strip above a table (glass, radius 30, p-10, gap 10, glass shadow). Put a <ToolbarSpacer/> between left and right groups. */
 export function ToolbarCard({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className={cx('glass flex w-full items-center gap-[10px] overflow-clip rounded-t-toolbar p-[10px] shadow-glass', className)}>
+    // flex-wrap (header pass, 29 Dec 2026): when tabs + search + actions don't fit one row they wrap; a button is never clipped.
+    <div className={cx('glass flex w-full flex-wrap items-center gap-[10px] rounded-t-toolbar p-[10px] shadow-glass', className)}>
       {children}
     </div>
   );

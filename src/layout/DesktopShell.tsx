@@ -4,18 +4,20 @@
 // Pages render <PageHeader/> + <PageContent> themselves (they are direct children of the gap-20 stack).
 //
 // Top nav (72 tall, glass, radius 36, pl-20 pr-12 py-12, gap 20):
-//   Brand (mark 36×35.5 + wordmark 112×9.2 over "JMS" 11/14 SemiBold secondary, gap 10 / 3)
+//   Brand: logo mark 36×35.5 only (header pass 29 Dec 2026: the wordmark + "JMS" text were removed to give the pills room)
 //   Nav (flex-1, centred, gap 2): pill h-44 px-13 radius 22, 14/20; active = brand gradient + drop shadow
-//     0 6 8 rgba(173,51,38,.3) + Medium white; default = Regular secondary. Below 1440 wide, or with more than 8 pills: compact pills (h-40 px-10),
-//     wordmark + user name hidden, and the pills wrap to a second row rather than scroll (all always visible).
+//     0 6 8 rgba(173,51,38,.3) + Medium white; default = Regular secondary. Below 1440 wide compact pills (h-40 px-10).
+//     ALWAYS one row: pills that don't fit move into a visible "More" menu (badge = sum of theirs; active style if the page is in it).
 //   Right (gap 8): theme toggle (subtle, p-4, gap 2, radius 22; 36px segments, active = accent fill; light / dark),
 //     search (44 round subtle, 20px icon), notifications (44 round subtle, 20px bell + unread badge; NotificationBell.tsx), company indicator
-//     (company-accent, pl-10 pr-12 py-8, radius 18, 16px building + Data/ID white), 1×28 divider, user block.
+//     (company-accent, pl-10 pr-12 py-8, radius 18, 16px building + Data/ID white), 1×28 divider, user = 40px initials avatar
+//     only (name + role in its menu). Phones (< 640): theme toggle + company move into the account menu.
 // Items a role can't use are not rendered at all (rule: hidden, not disabled).
 import { activeNavLeaf, useNavCounts, useNavGroups } from '../api/notifications';
 import { NavBadge, useSeenOnOpen } from '../ui/desktop/NavBadge';
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
-import { IconBuildingFactory2, IconMoon, IconSearch, IconSun, IconTools } from '@tabler/icons-react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { IconBuildingFactory2, IconChevronDown, IconMenu2, IconMoon, IconSearch, IconSun, IconTools } from '@tabler/icons-react';
 import type { Role } from '../api/types';
 import { useAuth, useMe } from '../auth/AuthProvider';
 import { homeFor, isNavActive, navFor, ROLE_LABEL } from '../auth/access';
@@ -23,7 +25,8 @@ import { useIsBr10Authoriser } from '../pages/mis/api';
 import { Ic, cx } from '../ui/desktop/Icon';
 import { IconButton } from '../ui/desktop/Button';
 import { EmptyState, StateCard } from '../ui/desktop/States';
-import { useAnchor } from '../ui/desktop/Popover';
+import { Popover, useAnchor } from '../ui/desktop/Popover';
+import { MenuSurface } from '../ui/desktop/Menu';
 import { ToastProvider } from '../ui/desktop/Toast';
 import { PageHeader } from '../ui/desktop/PageHeader';
 import { PageContent } from '../ui/desktop/Glass';
@@ -33,7 +36,6 @@ import { NotificationBell } from './NotificationBell';
 import { LogoMark } from '../ui/LogoMark';
 import { ErrorBoundary } from './ErrorBoundary';
 import { setTheme, useTheme, type Theme } from '../lib/theme';
-import logoWordmark from '../assets/brand/logo-wordmark.svg';
 
 /** Route guard by role: a role that can't use a section is sent to its own home. */
 export function RoleGate({ roles }: { roles: Role[] }) {
@@ -88,70 +90,133 @@ function ThemeToggle() {
   );
 }
 
-/** Most pills that still fit one row at Figma size next to the wordmark and the user name (1440 wide). */
-const ROOMY_MAX_PILLS = 8;
-
 export { NavBadge, useSeenOnOpen } from '../ui/desktop/NavBadge';
+
+const PILL = 'flex h-[40px] shrink-0 items-center justify-center whitespace-nowrap rounded-t-pill px-[10px] text-[14px] leading-[20px] min-[1440px]:h-[44px] min-[1440px]:px-[13px]';
+const PILL_GAP = 2;
+
+/**
+ * How many pills fit on the ONE nav row (header pass, 29 Dec 2026): every pill is measured in a hidden copy of the row; the ones
+ * that don't fit go into "More" (one visible button, never a hidden scroll or a second row). Re-measured on resize and whenever a
+ * badge changes a pill's width.
+ */
+function useFittingCount(n: number, deps: unknown[]) {
+  const box = useRef<HTMLDivElement>(null);
+  const measure = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState(n);
+  useLayoutEffect(() => {
+    const calc = () => {
+      const width = box.current?.clientWidth ?? 0;
+      const kids = Array.from(measure.current?.children ?? []) as HTMLElement[];
+      if (!width || kids.length < n + 1) return;
+      const widths = kids.slice(0, n).map((k) => k.offsetWidth);
+      const more = kids[n].offsetWidth;
+      const total = widths.reduce((t, w) => t + w, 0) + PILL_GAP * Math.max(0, n - 1);
+      if (total <= width) { setFit(n); return; }
+      let used = more;
+      let k = 0;
+      while (k < n && used + widths[k] + PILL_GAP <= width) { used += widths[k] + PILL_GAP; k += 1; }
+      setFit(k);
+    };
+    calc();
+    const ro = new ResizeObserver(calc);
+    if (box.current) ro.observe(box.current);
+    if (measure.current) ro.observe(measure.current);
+    return () => ro.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [n, ...deps]);
+  return { box, measure, fit };
+}
 
 function TopNav() {
   const me = useMe();
   const loc = useLocation();
   const authoriser = useIsBr10Authoriser(me.role, navFor(me.role).some((i) => i.gate === 'br10Authoriser'));
   const items = navFor(me.role).filter((i) => i.gate !== 'br10Authoriser' || authoriser);
-  // Figma-size bar (pills h-44 px-13, wordmark, user name) only where it fits one row: from 1440 wide (the shell's max
-  // content width) and for up to 8 pills. Purchase (10) / Management (9) always use the compact bar so they stay on one row.
-  const roomy = items.length <= ROOMY_MAX_PILLS;
   const search = useAnchor<HTMLButtonElement>();
+  const more = useAnchor<HTMLButtonElement>();
   const counts = useNavCounts();
   const groups = useNavGroups();
   // the sub-tab being viewed (longest leaf route under the active pill) is marked seen; the pill badge is the sum of its sub-tabs
   const activePill = items.find((it) => isNavActive(it, loc.pathname))?.to;
   useSeenOnOpen(activePill ? activeNavLeaf(loc.pathname, counts.data, activePill) : undefined, counts.data);
+  const badgeOf = (to: string) => groups.data?.[to] ?? counts.data?.[to];
+  const { box, measure, fit } = useFittingCount(items.length, [groups.data, counts.data]);
+  const shown = items.slice(0, fit);
+  const hidden = items.slice(fit);
+  const hiddenActive = hidden.some((it) => isNavActive(it, loc.pathname));
+  const hiddenFresh = hidden.reduce((t, it) => t + (badgeOf(it.to)?.fresh ?? 0), 0);
+  const hiddenPending = hidden.reduce((t, it) => t + (badgeOf(it.to)?.pending ?? 0), 0);
+  const moreLabel = fit === 0 ? 'Menu' : 'More';
+  const pill = (active: boolean) => cx(PILL, active ? 'pill-active-shadow bg-brand-gradient font-medium text-fg-inverse' : 'font-normal text-fg-2 hover:text-fg');
+  useEffect(() => { more.close(); }, [loc.pathname]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div data-shell-nav data-app-chrome className={cx('glass flex min-h-[72px] w-full shrink-0 items-center gap-[16px] rounded-t-nav py-[12px] pl-[20px] pr-[12px]', roomy && 'min-[1440px]:gap-[20px]')}>
-      <Link to={homeFor(me.role)} className="flex shrink-0 items-center gap-[10px] overflow-clip" aria-label="Brightech JMS home">
+    <div data-shell-nav data-app-chrome className="glass flex h-[72px] w-full shrink-0 items-center gap-[8px] rounded-t-nav py-[12px] pl-[12px] pr-[8px] sm:gap-[16px] sm:pl-[20px] sm:pr-[12px]">
+      {/* Logo only (header pass, 29 Dec 2026): the wordmark is gone so the pills fit one row. */}
+      <Link to={homeFor(me.role)} className="flex shrink-0 items-center overflow-clip" aria-label="Brightech JMS home" title="Brightech JMS">
         <LogoMark className="h-[35.5px] w-[36px] shrink-0" />
-        <span className={cx('hidden flex-col items-start gap-[3px] overflow-clip', roomy && 'min-[1440px]:flex')}>
-          <img src={logoWordmark} alt="Brightech Group" className="h-[9.2px] w-[112px] shrink-0" />
-          <span className="whitespace-nowrap text-[11px] font-semibold leading-[14px] tracking-[0.44px] text-fg-2">JMS</span>
-        </span>
       </Link>
 
-      {/* Every pill is always visible — never a hidden sideways scroll (users took off-screen pills for missing pages).
-          From 1440 wide, roles with up to 8 pills get the Figma-size bar (h-44, px-13, wordmark, user name); otherwise the pills and
-          the brand / user block compact (h-40, px-10; wordmark and user name hidden), and if the row still doesn't fit
-          the pills wrap onto a second centred row and the bar grows. */}
-      <nav aria-label="Main" className="flex min-w-px flex-1 flex-wrap items-center justify-center gap-x-[2px] gap-y-[6px]">
-        {items.map((it) => {
-          const active = isNavActive(it, loc.pathname);
-          return (
-            <Link
-              key={it.to}
-              to={it.to}
-              aria-current={active ? 'page' : undefined}
-              className={cx(
-                'flex h-[40px] shrink-0 items-center justify-center whitespace-nowrap rounded-t-pill px-[10px] text-[14px] leading-[20px]',
-                roomy && 'min-[1440px]:h-[44px] min-[1440px]:px-[13px]',
-                active ? 'pill-active-shadow bg-brand-gradient font-medium text-fg-inverse' : 'font-normal text-fg-2 hover:text-fg',
-              )}
-            >
-              {it.label}
-              <NavBadge count={groups.data?.[it.to] ?? counts.data?.[it.to]} label={it.label} />
-            </Link>
-          );
-        })}
-      </nav>
+      {/* ONE row, always: the pills that fit, then "More" with the rest (and their badges). */}
+      <div ref={box} className="relative flex h-[44px] min-w-px flex-1 items-center justify-center overflow-hidden">
+        <div ref={measure} aria-hidden className="pointer-events-none invisible absolute left-0 top-0 flex items-center" style={{ gap: PILL_GAP }}>
+          {items.map((it) => (
+            <span key={it.to} className={pill(false)}>{it.label}<NavBadge count={badgeOf(it.to)} label={`measure-${it.label}`} /></span>
+          ))}
+          <span className={cx(pill(false), 'gap-[4px]')}>
+            <Ic icon={IconMenu2} size={16} />{fit === 0 ? 'Menu' : 'More'}<Ic icon={IconChevronDown} size={14} />
+            {hiddenFresh > 0 && <span className="ml-[6px] inline-flex h-[18px] min-w-[18px] px-[5px]">{hiddenFresh > 99 ? '99+' : hiddenFresh}</span>}
+          </span>
+        </div>
+        <nav aria-label="Main" className="flex min-w-px items-center" style={{ gap: PILL_GAP }} data-testid="nav-row">
+          {shown.map((it) => {
+            const active = isNavActive(it, loc.pathname);
+            return (
+              <Link key={it.to} to={it.to} aria-current={active ? 'page' : undefined} className={pill(active)}>
+                {it.label}
+                <NavBadge count={badgeOf(it.to)} label={it.label} />
+              </Link>
+            );
+          })}
+          {hidden.length > 0 && (
+            <button ref={more.ref} type="button" aria-haspopup="menu" aria-expanded={more.open} onClick={more.toggle} data-testid="nav-more"
+              aria-label={`${moreLabel}: ${hidden.map((h) => h.label).join(', ')}`} className={cx(pill(hiddenActive), 'gap-[4px]')}>
+              <Ic icon={IconMenu2} size={16} />{moreLabel}<Ic icon={IconChevronDown} size={14} />
+              <NavBadge count={hiddenFresh > 0 ? { fresh: hiddenFresh, pending: hiddenPending } : undefined} label={moreLabel} />
+            </button>
+          )}
+        </nav>
+      </div>
+      <Popover open={more.open} onClose={more.close} anchorRef={more.ref} align="end" scrim={0.25} width={260} label="More sections">
+        <MenuSurface variant="popover">
+          <nav aria-label="More sections" className="flex w-full flex-col" data-testid="nav-more-menu">
+            {hidden.map((it) => {
+              const active = isNavActive(it, loc.pathname);
+              return (
+                <Link key={it.to} to={it.to} aria-current={active ? 'page' : undefined} onClick={more.close}
+                  className={cx('flex w-full items-center justify-between rounded-[12px] px-[12px] py-[10px] text-[14px] leading-[20px]',
+                    active ? 'bg-subtle font-medium text-fg' : 'text-fg-2 hover:bg-subtle hover:text-fg')}>
+                  {it.label}
+                  <NavBadge count={badgeOf(it.to)} label={it.label} />
+                </Link>
+              );
+            })}
+          </nav>
+        </MenuSurface>
+      </Popover>
 
-      <div className="flex shrink-0 items-center gap-[8px] overflow-clip">
-        <ThemeToggle />
+      <div className="flex shrink-0 items-center gap-[8px]">
+        {/* phones: theme + company live in the account menu so the bar stays one line */}
+        <span className="hidden sm:contents"><ThemeToggle /></span>
         <IconButton ref={search.ref} label="Search" onClick={search.toggle}>
           <Ic icon={IconSearch} size={20} />
         </IconButton>
         <NotificationBell />
-        <CompanyBadge />
-        <span className="h-[28px] w-px shrink-0 bg-line" aria-hidden />
-        <UserMenuDesktop showName={roomy} />
+        <span className="hidden sm:contents"><CompanyBadge /></span>
+        <span className="hidden h-[28px] w-px shrink-0 bg-line sm:block" aria-hidden />
+        {/* initials only; the full name + role are in the account menu */}
+        <UserMenuDesktop />
       </div>
 
       <SearchPalette open={search.open} onClose={search.close} />

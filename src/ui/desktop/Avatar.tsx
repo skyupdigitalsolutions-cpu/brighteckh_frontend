@@ -7,8 +7,13 @@
 // - AvatarStack: Team overlap (-10px) with a "+n" subtle chip.
 import { cx } from './Icon';
 
-export const initials = (name: string) =>
-  name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('') || '?';
+/** Always 2 letters (header pass, 29 Dec 2026): first + last word's initial; a one-word name gives its first two letters. */
+export const initials = (name: string) => {
+  const w = name.split(/\s+/).filter(Boolean);
+  if (w.length === 0) return '?';
+  if (w.length === 1) return w[0].slice(0, 2).toUpperCase();
+  return (w[0][0] + w[w.length - 1][0]).toUpperCase();
+};
 
 const PALETTE = ['#7b6fd6', '#2ba597', '#f5a300'];
 function colourFor(seed: string) {
