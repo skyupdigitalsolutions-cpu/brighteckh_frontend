@@ -74,7 +74,7 @@ export function useExternalAssign(jobId: string, open: boolean, listClassName?: 
       />
       <TextInput label="Reason" placeholder="In-house engineers fully booked" value={reason} onChange={(e) => setReason(e.target.value)} {...req.bind('reason')} />
       <div className="flex w-full gap-[12px] [&>*]:min-w-px [&>*]:flex-1">
-        <DateField label="Expected return" value={due} min={todayIso()} onChange={(e) => setDue(e.target.value)} {...req.bind('due')} />
+        <DateField bound="future" label="Expected return" value={due} min={todayIso()} onChange={(e) => setDue(e.target.value)} {...req.bind('due')} />
         <TextInput label="Agreed cost (₹)" inputMode="decimal" placeholder="4,500.00" value={cost} onChange={(e) => setCost(e.target.value)} {...req.bind('cost')} />
       </div>
       <FormErrors error={act.error} title="The job wasn't sent out" />

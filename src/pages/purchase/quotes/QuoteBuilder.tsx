@@ -590,7 +590,7 @@ export function QuoteBuilder({ job, quote, responses, canWork, canSeeCost, start
             )}
 
             {editable ? (
-              <DateField label="Valid until" min={todayIst()} value={form.validUntil} onChange={(e) => setForm((f) => ({ ...f, validUntil: e.target.value }))}
+              <DateField bound="future" label="Valid until" min={todayIst()} value={form.validUntil} onChange={(e) => setForm((f) => ({ ...f, validUntil: e.target.value }))}
                 error={validityPast ? "Valid until can't be in the past." : undefined} />
             ) : (
               <SumRow label="Valid until" value={latest?.valid_until ? formatDate(latest.valid_until) : '—'} />

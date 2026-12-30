@@ -283,7 +283,7 @@ export function StepDrawer({ step, row, jobId, jobNumber, onClose }: {
           <LookupPicker label="External vendor" source={subcontractorSource} value={vendor} onChange={(vid) => setVendor(vid)}
             helper="Suppliers marked as service subcontractors (Stock › Suppliers)" {...req.bind('vendor')} />
           <TextAreaField label="Reason" rows={3} maxLength={1000} placeholder="e.g. In-house workload exceeded this week" value={v('reason')} onChange={set('reason')} {...req.bind('reason')} />
-          <DateField label="Expected return date" min={todayIso()} value={v('date')} onChange={set('date')} {...req.bind('date')} />
+          <DateField bound="future" label="Expected return date" min={todayIso()} value={v('date')} onChange={set('date')} {...req.bind('date')} />
           <TextInput label="Agreed external cost (₹, before tax)" inputMode="decimal" placeholder="4,500" value={v('cost')} onChange={set('cost')} {...req.bind('cost')} />
         </>
       )}

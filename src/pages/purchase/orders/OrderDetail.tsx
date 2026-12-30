@@ -31,6 +31,7 @@ import {
 } from './api';
 import { EvidenceThumb } from '../../../ui/desktop/Evidence';
 import { PartNo, supplierRefLine } from '../../../ui/references';
+import { todayIst } from '../../../ui/dateBounds';
 
 const STAGES = [
   { status: 'DRAFT', label: 'Draft' }, { status: 'RELEASED', label: 'Released' }, { status: 'ACKNOWLEDGED', label: 'Acknowledged' },
@@ -272,7 +273,7 @@ function RightCard({ po, onDone }: { po: PoDetail; onDone: (b: Banner) => void }
         <>
           <Head>Record acknowledgement</Head>
           <CompactField label="Supplier reference" value={f.a} onChange={set('a')} helper="Optional · their order / SO number" />
-          <CompactField label="Confirmed delivery" type="date" value={f.b} onChange={set('b')} />
+          <CompactField label="Confirmed delivery" type="date" min={todayIst()} value={f.b} onChange={set('b')} />
           <CompactField label="Notes" value={f.c} onChange={set('c')} helper="Optional" />
           <GapNote code="GAP-PO-2">&ldquo;Acknowledged on&rdquo; isn&apos;t an input: the server records the time you save it.</GapNote>
           <div className="min-h-px w-px flex-1" />
@@ -297,7 +298,7 @@ function RightCard({ po, onDone }: { po: PoDetail; onDone: (b: Banner) => void }
           <AckFacts po={po} />
           <CompactField label="Carrier" value={f.a} onChange={set('a')} />
           <CompactField label="Tracking / AWB" value={f.b} onChange={set('b')} />
-          <CompactField label="Expected" type="date" value={f.c} onChange={set('c')} />
+          <CompactField label="Expected" type="date" min={todayIst()} value={f.c} onChange={set('c')} />
           <CompactField label="Notes" value={f.d} onChange={set('d')} helper="Optional" />
           <GapNote code="GAP-PO-2">&ldquo;Shipped on&rdquo; isn&apos;t an input: the server records the time you save it.</GapNote>
           <div className="min-h-px w-px flex-1" />

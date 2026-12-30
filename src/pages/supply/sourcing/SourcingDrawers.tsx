@@ -279,7 +279,7 @@ export function BuildQuoteDrawer({ open, detail, onClose }: { open: boolean; det
       )}
       {!quote && (
         <>
-          <DateField label="Valid until" required min={todayIst()} value={validity} onChange={(e) => setValidity(e.target.value)}
+          <DateField bound="future" label="Valid until" required min={todayIst()} value={validity} onChange={(e) => setValidity(e.target.value)}
             error={validity && validity < todayIst() ? "Valid until can't be in the past." : undefined} />
           <FieldRow gap={12}>
             <TextInput label="Payment terms" value={payment} onChange={(e) => setPayment(e.target.value)} placeholder="30 days from invoice" />

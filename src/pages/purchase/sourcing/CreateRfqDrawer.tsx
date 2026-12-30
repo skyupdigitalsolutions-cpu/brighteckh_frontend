@@ -138,7 +138,7 @@ export function CreateRfqDrawer({ open, onClose, jobId, jobNumber, shortages, pr
             />
             <FieldRow>
               <TextInput label="Preferred make / part" value={d.make} onChange={(e) => patch(s.id, { make: e.target.value })} />
-              <DateField label="Needed by" value={d.by} onChange={(e) => patch(s.id, { by: e.target.value })} />
+              <DateField bound="future" label="Needed by" value={d.by} onChange={(e) => patch(s.id, { by: e.target.value })} />
             </FieldRow>
             <TextInput label="Preference reason" value={d.reason} onChange={(e) => patch(s.id, { reason: e.target.value })} {...req.bind(`reason:${s.id}`)} />
           </div>

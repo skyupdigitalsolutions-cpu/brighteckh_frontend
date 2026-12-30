@@ -36,6 +36,7 @@ import {
   useAcknowledgePo, useCreatePo, useJobPurchaseOrders, usePoGrns, usePurchaseOrder, useRecordShipment, useReleasePo,
   type PurchaseOrder, type PurchaseOrderRow,
 } from './data';
+import { todayIst } from '../../../ui/dateBounds';
 
 const STAGES = [
   { status: 'DRAFT', label: 'Draft' }, { status: 'RELEASED', label: 'Released' }, { status: 'ACKNOWLEDGED', label: 'Acknowledged' },
@@ -208,7 +209,7 @@ function NextAction({ po }: { po: PurchaseOrder }) {
         <>
           {head('Record acknowledgement')}
           <CompactField label="Supplier reference" value={f.a} onChange={set('a')} helper="Optional — their order / SO number" />
-          <CompactField label="Expected delivery" type="date" value={f.b} onChange={set('b')} />
+          <CompactField label="Expected delivery" type="date" min={todayIst()} value={f.b} onChange={set('b')} />
           <CompactField label="Notes" value={f.c} onChange={set('c')} />
           <div className="min-h-px w-px flex-1" />
           <FormErrors error={ack.error} title="The acknowledgement wasn't saved" />
@@ -224,7 +225,7 @@ function NextAction({ po }: { po: PurchaseOrder }) {
           {head('Record shipment')}
           <CompactField label="Carrier" value={f.a} onChange={set('a')} />
           <CompactField label="Tracking / AWB" value={f.b} onChange={set('b')} />
-          <CompactField label="Expected" type="date" value={f.c} onChange={set('c')} />
+          <CompactField label="Expected" type="date" min={todayIst()} value={f.c} onChange={set('c')} />
           <CompactField label="Notes" value={f.d} onChange={set('d')} helper="Optional" />
           <GapNote code="G-B6-1">Figma&apos;s &ldquo;Shipped on&rdquo; date isn&apos;t stored: the shipment API takes carrier, AWB / LR, expected arrival and notes only.</GapNote>
           <div className="min-h-px w-px flex-1" />

@@ -332,7 +332,7 @@ function AddHolidayDrawer({ open, onClose, data }: { open: boolean; onClose: () 
         </>
       )}
     >
-      <DateField label="Date" value={date} onChange={(e) => setDate(e.target.value)} helper="Only future holidays can be removed later" {...req.bind('date')} />
+      <DateField bound="future" label="Date" value={date} onChange={(e) => setDate(e.target.value)} helper="Only future holidays can be removed later" {...req.bind('date')} />
       <TextInput label="Holiday name" value={name} onChange={(e) => setName(e.target.value)} maxLength={150} placeholder="e.g. Deepavali" {...req.bind('name')} />
       <FormErrors error={m.error} title="The holiday wasn't added" />
     </Drawer>

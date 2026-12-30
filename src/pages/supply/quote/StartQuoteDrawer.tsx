@@ -82,7 +82,7 @@ export function StartQuoteDrawer({ open, onClose, initialEnquiry }: { open: bool
         source={enquirySource}
         {...req.bind('enquiry')}
       />
-      <DateField label="Valid until" min={todayIst()} value={validity} onChange={(e) => setValidity(e.target.value)} {...req.bind('validity')} />
+      <DateField bound="future" label="Valid until" min={todayIst()} value={validity} onChange={(e) => setValidity(e.target.value)} {...req.bind('validity')} />
       <FieldRow gap={12}>
         <TextInput label="Payment terms" value={payment} onChange={(e) => setPayment(e.target.value)} placeholder="30 days from invoice" />
         <TextInput label="Delivery terms" value={delivery} onChange={(e) => setDelivery(e.target.value)} placeholder="Ex-works Bengaluru · 5 days" />

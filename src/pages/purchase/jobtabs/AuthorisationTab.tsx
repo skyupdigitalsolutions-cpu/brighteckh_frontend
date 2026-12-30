@@ -52,6 +52,7 @@ import {
   useRecordCustomerAuthority, useReleaseJob, useReserveMaterial, useStockRecheck, useVerifyCustomerAuthority,
   useVerifyOrderAllocation, type CustomerAuthority, type QuoteResponseEvent, type StockRecheck, type StockRecheckLine,
 } from './data';
+import { nowIstMinute } from '../../../ui/dateBounds';
 
 type StepState = 'done' | 'current' | 'pending';
 type Step = { title: string; meta: ReactNode; badge?: { tone: Tone; label: string }; done: boolean };
@@ -354,7 +355,7 @@ function RecordAuthorityDrawer({ open, onClose, suggestedPreTax, suggestedTax }:
       {isEmail ? (
         <>
           <CompactField label={<RequiredLabel required>Sender email</RequiredLabel>} aria-required value={sender} onChange={(e) => setSender(e.target.value)} onBlur={() => req.touch('sender')} error={req.error('sender')} />
-          <CompactField label={<RequiredLabel required>Received at</RequiredLabel>} aria-required type="datetime-local" value={receivedAt} onChange={(e) => setReceivedAt(e.target.value)} onBlur={() => req.touch('receivedAt')} error={req.error('receivedAt')} />
+          <CompactField label={<RequiredLabel required>Received at</RequiredLabel>} aria-required type="datetime-local" max={nowIstMinute()} value={receivedAt} onChange={(e) => setReceivedAt(e.target.value)} onBlur={() => req.touch('receivedAt')} error={req.error('receivedAt')} />
         </>
       ) : (
         <CompactField label={<RequiredLabel required>{refLabel}</RequiredLabel>} aria-required value={ref} onChange={(e) => setRef(e.target.value)} onBlur={() => req.touch('ref')} error={req.error('ref')} />

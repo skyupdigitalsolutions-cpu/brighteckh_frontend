@@ -20,6 +20,7 @@ import { Select } from '../../ui/desktop/Select';
 import { RequiredLabel, useRequired } from '../../ui/forms/required';
 import { qk, useInspectionReport, useJobMaterialRequests } from './data';
 import { JobFrame, useJobAction } from './JobFrame';
+import { todayIst } from '../../ui/dateBounds';
 
 export function MaterialRequestPage() {
   const { jobId = '' } = useParams();
@@ -97,7 +98,7 @@ function CreateRequest({ job }: { job: JobDetail }) {
           id="needed-by"
           type="date"
           value={date}
-          min={new Date().toISOString().slice(0, 10)}
+          min={todayIst()}
           onChange={(e) => setDate(e.target.value)}
           className="h-[52px] rounded-xl border border-line-strong bg-surface px-3 text-base focus:border-line-focus focus:outline-none"
         />

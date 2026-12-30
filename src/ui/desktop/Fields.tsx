@@ -18,6 +18,7 @@ import { cx, Ic } from './Icon';
 import { Button } from './Button';
 import { RequiredLabel, isRequiredLabel } from '../forms/required';
 import { Select, optionsFromChildren } from './Select';
+import { dateBoundError, dateLimits, type DateBound } from '../dateBounds';
 
 // ---------------------------------------------------------------- Field wrapper
 export function Field({ label, helper, error, children, htmlFor, className, required }: {
@@ -146,20 +147,26 @@ export function SelectField({ label, helper, error, className, id, disabled, pla
 }
 
 // ---------------------------------------------------------------- Date / date-time (native picker, Figma calendar icon)
-export function DateField({ label, helper, error, className, id, disabled, withTime, required, ...rest }: Omit<BaseProps, 'mono'> & InputHTMLAttributes<HTMLInputElement> & { withTime?: boolean }) {
+// `bound` (src/ui/dateBounds.ts, same rule as the API): 'past' (DEFAULT) = a record, today / now or earlier; 'future' = a plan,
+// today / now or later; 'none' only for a value that is neither. Extra `min` / `max` (e.g. "after dispatch") tighten it.
+export function DateField({ label, helper, error, className, id, disabled, withTime, required, bound = 'past', min, max, ...rest }: Omit<BaseProps, 'mono'> & InputHTMLAttributes<HTMLInputElement> & { withTime?: boolean; bound?: DateBound }) {
   const auto = useId();
   const fid = id ?? auto;
   const ref = useRef<HTMLInputElement>(null);
+  const limits = dateLimits(bound, withTime, { min: min == null ? undefined : String(min), max: max == null ? undefined : String(max) });
+  const shownError = error || dateBoundError(rest.value, bound, withTime) || undefined;
   return (
-    <Field label={label} helper={helper} error={error} htmlFor={fid} className={className} required={required}>
-      <div className={boxState(!!error, disabled)}>
+    <Field label={label} helper={helper} error={shownError} htmlFor={fid} className={className} required={required}>
+      <div className={boxState(!!shownError, disabled)}>
         <input
           ref={ref}
           id={fid}
           type={withTime ? 'datetime-local' : 'date'}
           disabled={disabled}
-          aria-invalid={!!error || undefined}
+          aria-invalid={!!shownError || undefined}
           aria-required={isRequiredLabel(label, required) || undefined}
+          min={limits.min}
+          max={limits.max}
           {...rest}
           className={cx(inputText(false), '[&::-webkit-calendar-picker-indicator]:hidden')}
         />

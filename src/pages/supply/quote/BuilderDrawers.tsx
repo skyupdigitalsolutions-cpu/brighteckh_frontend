@@ -215,7 +215,7 @@ export function NewRevisionDrawer({ open, onClose, quoteId, from, quoteNumber, o
         helper="Required — saved in revision history"
         {...req.bind('reason')}
       />
-      <DateField label="Valid until" min={todayIst()} value={f.validity} onChange={set('validity')} {...req.bind('validity')} />
+      <DateField bound="future" label="Valid until" min={todayIst()} value={f.validity} onChange={set('validity')} {...req.bind('validity')} />
       <FieldRow gap={12}>
         <TextInput label="Payment terms" value={f.payment} onChange={set('payment')} />
         <TextInput label="Delivery terms" value={f.delivery} onChange={set('delivery')} />

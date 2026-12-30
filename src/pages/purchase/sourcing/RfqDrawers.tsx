@@ -244,7 +244,7 @@ export function RecordOfferDrawer({ open, onClose, rfq, jobId, preselectInvite, 
             <FieldRow gap={12}>
               <NumberInput mono="number" label="Delivery (days)" inputMode="numeric" value={l.days} onChange={(e) => set(rl.id, { days: e.target.value })} error={er?.days} />
               {one
-                ? <DateField label="Valid until" value={validUntil} onChange={(e) => setValidUntil(e.target.value)} />
+                ? <DateField bound="future" label="Valid until" value={validUntil} onChange={(e) => setValidUntil(e.target.value)} />
                 : <div />}
             </FieldRow>
             <div className="flex w-full items-center gap-[8px] overflow-clip rounded-[14px] bg-brand-subtle px-[16px] py-[12px] text-[14px] leading-[20px] text-fg">
@@ -255,7 +255,7 @@ export function RecordOfferDrawer({ open, onClose, rfq, jobId, preselectInvite, 
           </div>
         );
       })}
-      {!one && <DateField label="Valid until" value={validUntil} onChange={(e) => setValidUntil(e.target.value)} />}
+      {!one && <DateField bound="future" label="Valid until" value={validUntil} onChange={(e) => setValidUntil(e.target.value)} />}
       <FormErrors error={m.error} />
     </Drawer>
   );
