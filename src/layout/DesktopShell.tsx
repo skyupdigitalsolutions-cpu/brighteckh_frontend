@@ -160,14 +160,17 @@ function TopNav() {
 
       {/* ONE row, always: the pills that fit, then "More" with the rest (and their badges). */}
       <div ref={box} className="relative flex h-[44px] min-w-px flex-1 items-center justify-center overflow-hidden">
-        <div ref={measure} aria-hidden className="pointer-events-none invisible absolute left-0 top-0 flex items-center" style={{ gap: PILL_GAP }}>
-          {items.map((it) => (
-            <span key={it.to} className={pill(false)}>{it.label}<NavBadge count={badgeOf(it.to)} label={`measure-${it.label}`} /></span>
-          ))}
-          <span className={cx(pill(false), 'gap-[4px]')}>
-            <Ic icon={IconMenu2} size={16} />{fit === 0 ? 'Menu' : 'More'}<Ic icon={IconChevronDown} size={14} />
-            {hiddenFresh > 0 && <span className="ml-[6px] inline-flex h-[18px] min-w-[18px] px-[5px]">{hiddenFresh > 99 ? '99+' : hiddenFresh}</span>}
-          </span>
+        {/* the hidden measuring copy sits in its own clipped layer, so the visible row's box never counts it as overflow */}
+        <div aria-hidden className="pointer-events-none invisible absolute inset-0 overflow-hidden">
+          <div ref={measure} className="absolute left-0 top-0 flex w-max items-center" style={{ gap: PILL_GAP }}>
+            {items.map((it) => (
+              <span key={it.to} className={pill(false)}>{it.label}<NavBadge count={badgeOf(it.to)} label={`measure-${it.label}`} /></span>
+            ))}
+            <span className={cx(pill(false), 'gap-[4px]')}>
+              <Ic icon={IconMenu2} size={16} />{fit === 0 ? 'Menu' : 'More'}<Ic icon={IconChevronDown} size={14} />
+              {hiddenFresh > 0 && <span className="ml-[6px] inline-flex h-[18px] min-w-[18px] px-[5px]">{hiddenFresh > 99 ? '99+' : hiddenFresh}</span>}
+            </span>
+          </div>
         </div>
         <nav aria-label="Main" className="flex min-w-px items-center" style={{ gap: PILL_GAP }} data-testid="nav-row">
           {shown.map((it) => {

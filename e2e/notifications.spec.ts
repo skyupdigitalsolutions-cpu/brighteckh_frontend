@@ -84,6 +84,30 @@ test('SYSTEM_ADMIN · Settings › Notifications tab renders', async ({ page }) 
 type Leaf = { key: string; parent: string; label: string; pending: number; fresh: number };
 type Group = { key: string; pending: number; fresh: number };
 type NavCountsBody = { unread: number; tabs: Leaf[]; groups: Group[] };
+
+// The top bar is one row (header change, 29 Dec 2026): pills that don't fit are not rendered in it, they sit in the "More"
+// popover with their own badge. A pill's badge is looked up in the bar, else inside "More" (opened on demand).
+const esc = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+async function settledNav(page: Page) {
+  const nav = page.getByRole('navigation', { name: 'Main' });
+  await expect(nav).toBeVisible();
+  // the row is measured after mount / fonts: wait until the pill split stops changing
+  let last = '';
+  await expect.poll(async () => {
+    const now = `${await nav.getByRole('link').count()}|${await page.getByTestId('nav-more').count()}`;
+    const same = now === last; last = now; return same;
+  }, { intervals: [250, 250, 250, 500, 500, 1000] }).toBe(true);
+  return nav;
+}
+async function pillBadge(page: Page, label: string) {
+  const nav = await settledNav(page);
+  const inBar = nav.getByRole('link', { name: new RegExp(`^${esc(label)}`) });
+  if (await inBar.count()) return inBar.first().getByTestId(`nav-badge-${label}`);
+  const menu = page.getByTestId('nav-more-menu');
+  if (!(await menu.isVisible())) await page.getByTestId('nav-more').click();
+  await expect(menu).toBeVisible();
+  return menu.getByRole('link', { name: new RegExp(`^${esc(label)}`) }).first().getByTestId(`nav-badge-${label}`);
+}
 for (const role of ROLES.filter((r) => r !== 'ENGINEER')) {
   test(`${role} · pill badges = sum of this role's sub-tabs; opening a badged sub-tab clears it`, async ({ page }) => {
     const first = page.waitForResponse((r) => r.url().endsWith('/api/notifications/nav-counts') && r.status() === 200);
@@ -98,18 +122,30 @@ for (const role of ROLES.filter((r) => r !== 'ENGINEER')) {
       expect(g.fresh).toBe(body.tabs.filter((t) => t.parent === g.key).reduce((n, t) => n + t.fresh, 0));
     }
 
-    const nav = page.getByRole('navigation', { name: 'Main' });
-    await expect(nav).toBeVisible();
+    await settledNav(page);
     const home = homeFor(role as Role);
+    // "More" badge = sum of the pills it holds (the home pill never badges)
+    const more = page.getByTestId('nav-more');
+    if (await more.count()) {
+      const label = (await more.getAttribute('aria-label')) ?? '';
+      const moreLabel = label.split(':')[0];
+      const hiddenLabels = label.slice(label.indexOf(':') + 1).split(',').map((x) => x.trim()).filter(Boolean);
+      const sum = navFor(role as Role).filter((i) => hiddenLabels.includes(i.label) && i.to !== home)
+        .reduce((n, i) => n + (body.groups.find((x) => x.key === i.to)?.fresh ?? 0), 0);
+      const mb = more.getByTestId(`nav-badge-${moreLabel}`);
+      if (sum > 0) await expect(mb).toHaveText(sum > 99 ? '99+' : String(sum));
+      else await expect(mb).toHaveCount(0);
+    }
     for (const item of navFor(role as Role)) {
       const g = body.groups.find((x) => x.key === item.to);
-      const pill = nav.getByRole('link', { name: new RegExp(`^${item.label}`) }).first();
+      const b = await pillBadge(page, item.label);
       if (!g || g.fresh === 0 || item.to === home) {
-        if (item.to !== home) await expect(pill.getByTestId(`nav-badge-${item.label}`)).toHaveCount(0);
+        if (item.to !== home) await expect(b).toHaveCount(0);
         continue;
       }
-      await expect(pill.getByTestId(`nav-badge-${item.label}`)).toHaveText(g.fresh > 99 ? '99+' : String(g.fresh));
+      await expect(b).toHaveText(g.fresh > 99 ? '99+' : String(g.fresh));
     }
+    await page.keyboard.press('Escape');
 
     // open the first badged sub-tab (not the home page): its share leaves the pill badge
     const leaf = body.tabs.find((t) => t.fresh > 0 && t.parent !== home);
@@ -120,9 +156,9 @@ for (const role of ROLES.filter((r) => r !== 'ENGINEER')) {
       await page.goto(leaf.key, { waitUntil: 'domcontentloaded' });
       await seen;
       const rest = group.fresh - leaf.fresh;
-      const pillBadge = nav.getByRole('link', { name: new RegExp(`^${item.label}`) }).first().getByTestId(`nav-badge-${item.label}`);
-      if (rest > 0) await expect(pillBadge).toHaveText(rest > 99 ? '99+' : String(rest));
-      else await expect(pillBadge).toHaveCount(0);
+      const pb = await pillBadge(page, item.label);
+      if (rest > 0) await expect(pb).toHaveText(rest > 99 ? '99+' : String(rest));
+      else await expect(pb).toHaveCount(0);
     }
   });
 }
@@ -149,16 +185,17 @@ test('PURCHASE · pill shows the sum of its sub-tabs; each sub-tab shows its own
   } satisfies NavCountsBody }));
 
   await openAs(page, 'PURCHASE', '/p/returns/supplier');
-  const nav = page.getByRole('navigation', { name: 'Main' });
-  await expect(nav.getByTestId('nav-badge-Sales & Supply')).toHaveText('5');
-  await expect(nav.getByTestId('nav-badge-Returns')).toHaveText('5');
+  await expect(await pillBadge(page, 'Sales & Supply')).toHaveText('5');
+  await expect(await pillBadge(page, 'Returns')).toHaveText('5');
+  await page.keyboard.press('Escape');
   // sub-tabs of Returns: each its own count
   await expect(page.getByTestId('nav-badge-Customer returns (RMA)')).toHaveText('1');
   await expect(page.getByTestId('nav-badge-Supplier returns')).toHaveText('4');
 
   // open Sales & Supply › Orders: Orders is marked seen, Quotes to price keeps its badge, the pill drops to 2
   await page.goto('/p/supply/orders', { waitUntil: 'domcontentloaded' });
-  await expect(nav.getByTestId('nav-badge-Sales & Supply')).toHaveText('2');
+  await expect(await pillBadge(page, 'Sales & Supply')).toHaveText('2');
+  await page.keyboard.press('Escape');
   await expect(page.getByTestId('nav-badge-Quotes to price')).toHaveText('2');
   await expect(page.getByTestId('nav-badge-Orders')).toHaveCount(0);
   expect(ordersSeen).toBe(true);

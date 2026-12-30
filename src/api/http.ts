@@ -60,6 +60,9 @@ http.interceptors.request.use((cfg) => {
 // if a rotated token is replayed, so concurrent 401s must share ONE POST /auth/refresh.
 let refreshing: Promise<string | null> | null = null;
 function refreshAccess(): Promise<string | null> {
+  // Another tab may have rotated the token since this one loaded: use the stored (latest) one, never a stale in-memory copy,
+  // or the replay revokes the login in every tab.
+  if (!refreshing) refreshToken = read(() => localStorage, REFRESH_KEY) ?? refreshToken;
   if (!refreshToken) return Promise.resolve(null);
   refreshing ??= axios
     .post<TokenPair>(`${API_ORIGIN}/api/auth/refresh`, { refresh_token: refreshToken })

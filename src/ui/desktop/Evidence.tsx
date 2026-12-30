@@ -79,7 +79,7 @@ export function EvidenceThumb({ fileUri, name, size = 72, className, badge }: {
   if (!server || failed) {
     return (
       <div className={box} style={style} title={`${name}: ${failed ? 'the file could not be loaded' : 'not uploaded (no file stored on the server)'}`}>
-        <span className="flex flex-col items-center gap-0.5 px-1 text-center text-[10px] leading-[12px] text-fg-2">
+        <span className="flex w-full min-w-0 flex-col items-center gap-0.5 break-words px-0.5 text-center text-[10px] leading-[12px] text-fg-2">
           <Ic icon={IconPhotoOff} size={18} className="text-fg-muted" />{failed ? 'Unavailable' : 'Not uploaded'}
         </span>
         {badge}

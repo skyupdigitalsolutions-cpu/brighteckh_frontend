@@ -71,12 +71,27 @@ for (const role of ROLES) {
       if (/Failed to load resource/.test(t)) return; // the response listener reports (or allow-lists) it with its URL
       issues.push({ page: current, kind: 'console.error', detail: t.slice(0, 300) });
     });
+    // A POST /auth/refresh rotates the refresh token. Navigating while it is in flight drops the new token, and the next page
+    // replays the old one, which revokes the login (by design). So every navigation first waits for a pending refresh.
+    let refreshPending = 0;
+    page.on('request', (q) => { if (q.url().endsWith('/api/auth/refresh')) refreshPending++; });
+    const doneRefresh = (q: { url(): string }) => { if (q.url().endsWith('/api/auth/refresh')) refreshPending = Math.max(0, refreshPending - 1); };
+    page.on('requestfinished', doneRefresh);
+    page.on('requestfailed', doneRefresh);
+    const goto = async (to: string) => {
+      await expect.poll(() => refreshPending, { timeout: 15_000 }).toBe(0).catch(() => undefined);
+      await page.waitForTimeout(refreshPending ? 0 : 50); // let the app store the rotated token
+      await page.goto(to, { waitUntil: 'domcontentloaded' });
+    };
     page.on('response', (r) => {
       const u = r.url();
       if (!u.includes('/api/') || r.status() < 400) return;
       const detail = `${r.request().method()} ${u.replace(/^https?:\/\/[^/]+/, '')}`;
       if (r.status() === 404 && EXPECTED_404.test(detail)) return;
       if (r.status() === 400 && EXPECTED_400.test(detail)) return;
+      // The access token lasts 15 min and a crawl runs longer: the first GET after expiry is a 401, the app refreshes and retries
+      // (single-flight POST /auth/refresh). Not a glitch; a session that can't be refreshed shows as the /login redirect check.
+      if (r.status() === 401 && r.request().method() === 'GET') return;
       issues.push({ page: current, kind: `api ${r.status()}`, detail });
     });
 
@@ -118,7 +133,7 @@ for (const role of ROLES) {
       pages.push(path);
       console.log(`[crawl] ${role} visit ${visited} ${path}`);
       current = path;
-      await page.goto(path, { waitUntil: 'domcontentloaded' });
+      await goto(path);
       await settle(page);
       await inspect(page, path, issues, mobile);
       await collect();
@@ -138,7 +153,7 @@ for (const role of ROLES) {
       }
 
       // buttons that open drawers: open each once (per page shape), check it, close it
-      await probeDrawers(page, path, issues, probed, drawersChecked);
+      await probeDrawers(page, path, issues, probed, drawersChecked, goto);
     }
 
     const report = { role, visited, pages, drawers: [...drawersChecked], issues };
@@ -150,6 +165,9 @@ for (const role of ROLES) {
 
 async function inspect(page: Page, path: string, issues: Issue[], mobile: boolean) {
   if (/\/login(\?|$)/.test(new URL(page.url()).pathname)) { issues.push({ page: path, kind: 'redirect', detail: 'sent to /login' }); return; }
+  // give a slow first paint (e.g. a token refresh in flight) a few seconds before calling the page blank
+  await expect.poll(async () => (await page.locator('#root').innerText().catch(() => '')).trim().length, { timeout: 10_000 })
+    .toBeGreaterThanOrEqual(20).catch(() => {});
   const root = (await page.locator('#root').innerText().catch(() => '')).trim();
   if (root.length < 20) issues.push({ page: path, kind: 'blank', detail: 'blank #root' });
   if (await page.getByTestId('error-boundary').count()) {
@@ -167,7 +185,7 @@ async function inspect(page: Page, path: string, issues: Issue[], mobile: boolea
 const DIALOG = '[role="dialog"]';
 
 /** Click the page's candidate buttons; check every drawer that opens (as is, then with its first picker filled), close it. */
-async function probeDrawers(page: Page, path: string, issues: Issue[], probed: Set<string>, checked: Set<string>) {
+async function probeDrawers(page: Page, path: string, issues: Issue[], probed: Set<string>, checked: Set<string>, goto: (to: string) => Promise<void>) {
   const labels: string[] = await page.$$eval('button', (bs, skip) => {
     const re = new RegExp(skip, 'i');
     const out: string[] = [];
@@ -213,7 +231,7 @@ async function probeDrawers(page: Page, path: string, issues: Issue[], probed: S
     // a button that navigated or left a menu open: get back to a clean copy of the page
     if (new URL(page.url()).pathname + new URL(page.url()).search !== path || (await page.locator('[role="menu"], [role="listbox"]').count())) {
       await page.keyboard.press('Escape').catch(() => undefined);
-      await page.goto(path, { waitUntil: 'domcontentloaded' });
+      await goto(path);
       await settle(page);
       await page.$$eval('button', (bs) => bs.forEach((b, i) => b.setAttribute('data-crawl-btn', String(i)))).catch(() => undefined);
     }

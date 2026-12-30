@@ -50,7 +50,7 @@ export function CardHead({ title, right }: { title: string; right?: ReactNode })
 
 /** Loading placeholder bar. */
 export function Skel({ w, h = 14, dark }: { w: number | string; h?: number; dark?: boolean }) {
-  return <span className={cx('block shrink-0 animate-pulse rounded-[6px]', dark ? 'bg-dash-skeleton' : 'bg-disabled')} style={{ width: w, height: h }} aria-hidden />;
+  return <span className={cx('block max-w-full shrink-0 animate-pulse rounded-[6px]', dark ? 'bg-dash-skeleton' : 'bg-disabled')} style={{ width: w, height: h }} aria-hidden />;
 }
 
 // ------------------------------------------------------------------ Row 1 · Today's priorities

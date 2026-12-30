@@ -73,8 +73,8 @@ function GlanceCard({ rgb, flag, value, line, sub, to, title }: {
         <span className="whitespace-nowrap text-[11px] font-semibold leading-[14px] tracking-[0.44px] text-dash-text">{flag}</span>
       </span>
       <p className={cx('max-w-full whitespace-nowrap font-mono font-semibold text-dash-text', valueSize)} title={title}>{value}</p>
-      <p className="text-[14px] leading-[20px] text-dash-text-2">{line}</p>
-      {sub && <p className="text-[12px] leading-[16px] text-dash-text-2">{sub}</p>}
+      <p className="max-w-full text-[14px] leading-[20px] text-dash-text-2">{line}</p>
+      {sub && <p className="max-w-full text-[12px] leading-[16px] text-dash-text-2">{sub}</p>}
     </>
   );
   return to ? <Link to={to} className={cls} style={style}>{inner}</Link> : <div className={cls} style={style}>{inner}</div>;
