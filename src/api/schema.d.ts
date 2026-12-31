@@ -1162,6 +1162,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/outsourcings/{id}/work-entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The external engineer's work on this send-out (inspection, material needs, repair result, photos), oldest first */
+        get: operations["OutsourcingController_listWork"];
+        put?: never;
+        /** PURCHASE: record the external engineer's work on their behalf (they have no login). Append-only; attributed to the send-out's named external engineer. Audit BR02_EXTERNAL_WORK_RECORDED. */
+        post: operations["OutsourcingController_recordWork"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/management/engineer-work": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** MANAGEMENT: completed jobs by INTERNAL vs EXTERNAL engineers, per engineer, in a date range (one count per job; see basis) */
+        get: operations["OutsourcingController_engineerWork"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sales-sourcing/enquiries": {
         parameters: {
             query?: never;
@@ -4458,6 +4493,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/jobs/{id}/customer-request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the customer asked for (inward unit: reported fault, equipment, serial, DC) + the default first quote line. The customer quote describes this, never the engineer's material request. */
+        get: operations["Br04Controller_getCustomerRequest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/quotes/{id}": {
         parameters: {
             query?: never;
@@ -7716,6 +7768,147 @@ export interface components {
         };
         CancelOutsourcingDto: {
             reason: string;
+        };
+        ExternalWorkEntry: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            outsourcing_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            external_engineer_id: string;
+            external_engineer_name: string;
+            external_engineer_code: string;
+            /** @enum {string} */
+            entry_kind: "INSPECTION" | "MATERIAL_NEED" | "REPAIR_RESULT" | "PHOTO";
+            description: string | null;
+            inspection_outcome: string | null;
+            root_cause: string | null;
+            parts_replaced_summary: string | null;
+            /** Format: uuid */
+            item_id: string | null;
+            item_code: string | null;
+            item_name: string | null;
+            /** @description decimal string */
+            quantity: string | null;
+            uom: string | null;
+            file_uri: string | null;
+            file_name: string | null;
+            /** @enum {string|null} */
+            media_type: "PHOTO" | "VIDEO" | null;
+            /** Format: uuid */
+            recorded_by_id: string;
+            /** @description the Purchase user who entered it */
+            recorded_by_name: string | null;
+            /** Format: date-time */
+            recorded_at: string;
+        };
+        ExternalWorkList: {
+            /** Format: uuid */
+            outsourcing_id: string;
+            /** Format: uuid */
+            external_engineer_id: string | null;
+            external_engineer_name: string | null;
+            /** @description false = no named external engineer, or the send-out / job is closed: nothing can be added */
+            can_record: boolean;
+            /** @description why entries cannot be added (plain sentence) */
+            record_blocker: string | null;
+            /** @description oldest first */
+            entries: components["schemas"]["ExternalWorkEntry"][];
+        };
+        CreateExternalWorkDto: {
+            /** @enum {string} */
+            entry_kind: "INSPECTION" | "MATERIAL_NEED" | "REPAIR_RESULT" | "PHOTO";
+            /** @description INSPECTION: findings · MATERIAL_NEED: part description · REPAIR_RESULT: work performed · PHOTO: caption (optional) */
+            description?: string;
+            /**
+             * @description INSPECTION only (the BR-03 outcomes)
+             * @enum {string}
+             */
+            inspection_outcome?: "REPAIR_REQUIRED" | "NO_FAULT_FOUND" | "NOT_REPAIRABLE" | "EXTERNAL_REPAIR_REQUIRED" | "FURTHER_INSPECTION_REQUIRED";
+            /** @description REPAIR_RESULT only */
+            root_cause?: string;
+            /** @description REPAIR_RESULT only */
+            parts_replaced_summary?: string;
+            /**
+             * Format: uuid
+             * @description MATERIAL_NEED only: the Item Master item, when the part is catalogued
+             */
+            item_id?: string;
+            /**
+             * @description MATERIAL_NEED only
+             * @example 2
+             */
+            quantity?: number;
+            /**
+             * @description MATERIAL_NEED only
+             * @example NOS
+             */
+            uom?: string;
+            /**
+             * @description PHOTO only: POST /uploads first
+             * @example /api/uploads/00000000-0000-4000-8000-000000000000
+             */
+            file_uri?: string;
+            /** @description PHOTO only */
+            file_name?: string;
+            /**
+             * @description PHOTO only (default PHOTO)
+             * @enum {string}
+             */
+            media_type?: "PHOTO" | "VIDEO";
+        };
+        EngineerWorkTotals: {
+            internal: number;
+            external: number;
+            all: number;
+        };
+        EngineerWorkRow: {
+            /** @enum {string} */
+            kind: "INTERNAL" | "EXTERNAL";
+            /**
+             * Format: uuid
+             * @description employee id (INTERNAL) / external engineer id (EXTERNAL); null = vendor send-out with no named engineer
+             */
+            engineer_id: string | null;
+            engineer_code: string | null;
+            engineer_name: string;
+            /** @description EXTERNAL: their vendor */
+            vendor_name: string | null;
+            /** @description false = inactive / suspended now (still counted for the period) */
+            is_active: boolean;
+            completed_jobs: number;
+        };
+        EngineerWorkJob: {
+            /** Format: uuid */
+            job_id: string;
+            job_number: string;
+            customer_name: string | null;
+            /** @enum {string} */
+            kind: "INTERNAL" | "EXTERNAL";
+            /** Format: uuid */
+            engineer_id: string | null;
+            engineer_name: string;
+            /**
+             * Format: date-time
+             * @description INTERNAL: first technical handoff · EXTERNAL: received back from the external engineer
+             */
+            completed_at: string;
+        };
+        EngineerWorkSummary: {
+            /** @example 2026-12-01 */
+            from: string;
+            /** @example 2026-12-31 */
+            to: string;
+            basis: string;
+            totals: components["schemas"]["EngineerWorkTotals"];
+            /** @description INTERNAL first, then EXTERNAL; most completed first; active engineers with 0 included */
+            rows: components["schemas"]["EngineerWorkRow"][];
+            /** @description the completed jobs behind the counts, newest first (max 500) */
+            jobs: components["schemas"]["EngineerWorkJob"][];
+            /** @description true = more than 500 jobs; the counts are complete, the list is not */
+            jobs_truncated: boolean;
         };
         SourcingEnquiryRow: {
             /** Format: uuid */
@@ -14103,8 +14296,11 @@ export interface components {
             uploaded_at: string;
         };
         JobPhotoRow: {
-            /** @enum {string} */
-            stage: "UNIT" | "CUSTODY" | "INSPECTION" | "REPAIR";
+            /**
+             * @description EXTERNAL = entered by Purchase for the external engineer (062)
+             * @enum {string}
+             */
+            stage: "UNIT" | "CUSTODY" | "INSPECTION" | "EXTERNAL" | "REPAIR";
             /** Format: uuid */
             id: string;
             /** @description "/api/uploads/<id>" for a server upload: GET it with the bearer token */
@@ -14122,6 +14318,8 @@ export interface components {
              * @description INSPECTION only: the report version
              */
             inspection_version_id: string | null;
+            /** @description EXTERNAL only: the external engineer the photo is attributed to (uploaded_by = the Purchase user who entered it) */
+            external_engineer_name: string | null;
             /** @description false = the reference is not a server upload (never uploaded); nothing to show */
             viewable: boolean;
         };
@@ -15229,6 +15427,23 @@ export interface components {
             /** @enum {string} */
             quote_type: "ITEM" | "ASSEMBLED";
         };
+        QuoteCustomerRequest: {
+            /** Format: uuid */
+            job_id: string;
+            job_number: string;
+            /** @description Fault reported by the customer at inward */
+            reported_fault: string | null;
+            assembly_name: string | null;
+            observed_make: string | null;
+            observed_model: string | null;
+            serial_number: string | null;
+            customer_dc_number: string | null;
+            /**
+             * @description Default first quote line
+             * @example Repair of AC drive 7.5 kW (S/N X123) — reported fault: no output
+             */
+            suggested_line_description: string;
+        };
         QuoteRevisionWithLines: {
             /** Format: uuid */
             id: string;
@@ -15341,6 +15556,8 @@ export interface components {
             quote_type: "ITEM" | "ASSEMBLED";
             /** @description Ordered by revision_no */
             revisions: components["schemas"]["QuoteRevisionWithLines"][];
+            /** @description The customer's ask (inward unit); never the engineer's material request */
+            customer_request: components["schemas"]["QuoteCustomerRequest"] | null;
         };
         ReviseQuoteDto: {
             revision_reason: string;
@@ -19338,8 +19555,8 @@ export interface components {
              */
             quote_line_type: "REPAIR_SERVICE" | "MATERIAL" | "LABOUR" | "INSPECTION" | "TESTING" | "EXTERNAL" | "FREIGHT" | "OTHER" | "PRODUCT_SALE" | null;
             /**
-             * @description Omitted = keep the current HSN/SAC. Required unless PRODUCT_SALE (item HSN applies): null / blank is refused for every other line type (DB check br08_gst_rate_config).
-             * @example 998732
+             * @description PRODUCT_SALE only: fallback HSN (omitted = keep, null = none, the item HSN applies). Service / repair rows always carry SAC 998732 (061): omit it; any other value is refused.
+             * @example 8504
              */
             hsn_sac?: string | null;
             /**
@@ -23812,6 +24029,184 @@ export interface operations {
                 };
             };
             /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    OutsourcingController_listWork: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExternalWorkList"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE | MANAGEMENT */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    OutsourcingController_recordWork: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateExternalWorkDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExternalWorkList"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    OutsourcingController_engineerWork: {
+        parameters: {
+            query?: {
+                /** @description From (YYYY-MM-DD, company timezone, inclusive). Default: first day of this month. */
+                from?: string;
+                /** @description To (YYYY-MM-DD, inclusive). Default: today. */
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EngineerWorkSummary"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: MANAGEMENT */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -36053,6 +36448,63 @@ export interface operations {
                 };
             };
             /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br04Controller_getCustomerRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteCustomerRequest"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE | SALES | MANAGEMENT | FINANCE */
             403: {
                 headers: {
                     [name: string]: unknown;

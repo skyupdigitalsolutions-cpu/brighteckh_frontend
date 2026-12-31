@@ -304,7 +304,7 @@ export function RepairQuotePrint() {
               ...(freight ? [{ label: 'Freight', value: formatINR(rev.freight_charge) }] : []),
               { label: 'Tax', value: formatINR(rev.tax_total) },
             ]}
-            notes={[{ label: 'Terms', body: s(rev.terms_snapshot) }]}
+            notes={[{ label: 'Your request', body: s(quote.customer_request?.reported_fault) }, { label: 'Terms', body: s(rev.terms_snapshot) }]}
             signatures={['Customer acceptance: signature and date', `For ${issuer?.name ?? ''} · Authorised signatory`]} />
         );
       }}

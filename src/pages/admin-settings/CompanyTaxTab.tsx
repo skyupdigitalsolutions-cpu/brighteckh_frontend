@@ -4,13 +4,13 @@
 //
 // Data: AdminCompanySettings.profile (BR-08 entity profile + legal_name + udyam_number, 027) and the GLOBAL GST rows.
 // Save = PUT /admin/settings/companies/:id/profile (changed fields only) + PUT /admin/settings/gst-rates for a changed
-// product rate (PRODUCT_SALE row) or service SAC (default row).
+// product rate (PRODUCT_SALE row). Service / repair SAC is fixed at 998732 (061): shown locked, never asked.
 // Deviations (API over Figma):
 // - Invoice prefix is the BR-08 doc_prefix: 1–12 capitals/digits, no hyphen (Figma's "INV-BLR" is not a valid prefix).
 //   Real invoice number = <PREFIX>/<n>/<YY-YY>. Prefix, state and GSTIN freeze once BR-08 documents exist (server rule).
 // - Financial year and the delivery-challan format are fixed by the system (br08_next_doc_number): shown locked with the
 //   real format, not editable.
-// - Product GST rate and service SAC are GLOBAL (one row for every company) — helper says so.
+// - Product GST rate is GLOBAL (one row for every company) — helper says so. Service SAC = 998732 always (client, 31 Dec 2026).
 // - "Invoice copies printed" has no API: GapNote instead of the chips.
 // - State is the 2-digit GST state code (no state list endpoint); the name shows beside it.
 // - Account number: the API returns the full number; it is shown masked and only replaced when the admin types a new one.
@@ -43,16 +43,18 @@ export function CompanyTaxTab() {
   );
 }
 
+/** Service / repair SAC: fixed by the server for every repair invoice line (migration 061). */
+const SERVICE_SAC = '998732';
+
 const gstKey = (d: CompanySettings) => d.gst_rates.map((r) => r.id).join(',');
 
 function initial(d: CompanySettings) {
   const p = d.profile;
   const product = d.gst_rates.find((r) => r.quote_line_type === 'PRODUCT_SALE');
-  const service = d.gst_rates.find((r) => r.quote_line_type == null);
   return {
     legal_name: p.legal_name ?? '', gstin: p.gstin ?? '', state_code: p.state_code ?? '', registered_address: p.registered_address ?? '',
     udyam_number: p.udyam_number ?? '', doc_prefix: p.doc_prefix ?? '',
-    product_rate: product ? formatQty(product.igst_rate) : '', service_sac: service?.hsn_sac ?? '',
+    product_rate: product ? formatQty(product.igst_rate) : '',
     bank_name: p.bank_name ?? '', bank_branch: p.bank_branch ?? '', bank_account_no: '', bank_ifsc: p.bank_ifsc ?? '',
   };
 }
@@ -70,7 +72,6 @@ function validate(f: Form, hasAccount: boolean): Partial<Record<keyof Form, stri
   const rate = Number(f.product_rate);
   if (f.product_rate === '' || !Number.isFinite(rate) || rate < 0 || rate > 100) e.product_rate = 'Enter the GST rate as a percentage.';
   else if (Math.round(rate * 100) % 2 !== 0) e.product_rate = 'Rate must split evenly into CGST + SGST.';
-  if (!/^[0-9]{4,8}$/.test(f.service_sac)) e.service_sac = 'SAC is 4–8 digits.';
   const anyBank = f.bank_name || f.bank_branch || f.bank_ifsc || f.bank_account_no || hasAccount;
   if (anyBank) {
     if (!f.bank_name.trim()) e.bank_name = 'Bank name is required.';
@@ -113,10 +114,6 @@ function CompanyTaxForm({ data, justSaved, onSaved }: { data: CompanySettings; j
     }
     if (Object.keys(body).length) await settingsApi.profile(data.company.id, body as ProfileBody);
     if (changed.includes('product_rate')) await settingsApi.gstRate({ quote_line_type: 'PRODUCT_SALE', igst_rate: Number(f.product_rate) });
-    if (changed.includes('service_sac')) {
-      const svc = data.gst_rates.find((r) => r.quote_line_type == null);
-      await settingsApi.gstRate({ quote_line_type: null, hsn_sac: f.service_sac, igst_rate: Number(svc?.igst_rate ?? 18) });
-    }
   });
 
   function save() {
@@ -173,9 +170,9 @@ function CompanyTaxForm({ data, justSaved, onSaved }: { data: CompanySettings; j
           />
           <Pair>
             <SField label="Product GST rate" required value={f.product_rate} onChange={set('product_rate')} error={shown('product_rate')} inputMode="decimal" trailing="%" />
-            <SField label="Service SAC" required value={f.service_sac} onChange={set('service_sac')} error={shown('service_sac')} maxLength={8} inputMode="numeric" />
+            <SField label="Service / repair SAC" value={SERVICE_SAC} locked helper="Fixed: every repair invoice line uses it automatically." />
           </Pair>
-          <Note>GST rate and SAC apply to every company. Product / goods HSN varies per item — set on each item in Stock › Items, not here.</Note>
+          <Note>The product GST rate applies to every company. Product / goods HSN varies per item — set on each item in Stock › Items, not here.</Note>
           <div className="flex w-full flex-col gap-[6px]">
             <p className="text-[14px] font-medium leading-[20px] text-fg">Invoice copies printed</p>
             <GapNote code="NO API">Invoice copies (original / duplicate / triplicate) aren't a setting in the backend yet.</GapNote>

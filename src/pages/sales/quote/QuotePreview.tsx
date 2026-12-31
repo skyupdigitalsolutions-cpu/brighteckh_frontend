@@ -75,6 +75,12 @@ export function QuotePreview({ open, onClose, quote, rev, companyId, customerNam
                 </div>
               ))}
             </div>
+            {quote.customer_request?.reported_fault?.trim() && (
+              <div className="flex w-full flex-col gap-[2px]">
+                <p className="text-[12px] leading-[16px] text-fg-2">Your request</p>
+                <p className="break-words text-[14px] leading-[20px]">{quote.customer_request.reported_fault}</p>
+              </div>
+            )}
             {rev.lines.map((l) => (
               <div key={l.id} className="flex w-full items-center gap-[10px] border-b border-line py-[8px] text-[14px] leading-[20px]">
                 <p className="min-w-px flex-1">{l.line_description}</p>

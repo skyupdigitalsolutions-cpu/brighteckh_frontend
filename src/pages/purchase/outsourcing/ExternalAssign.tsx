@@ -59,8 +59,9 @@ export function useExternalAssign(jobId: string, open: boolean, listClassName?: 
     <>
       {blocker && <InlineAlert tone="blocked" title="Can't send this job out">{blocker}</InlineAlert>}
       <InlineAlert tone="neutral" title="How it works">
-        The job goes to the engineer's vendor on a job-work challan (Outsourced tab: ship, then receive back). After it comes back an internal
-        engineer tests it and hands it off as usual.
+        The job goes to the engineer's vendor on a job-work challan (Outsourced tab: ship, then receive back). External engineers have no
+        login: you record their inspection, material needs, repair result and photos on the send-out, in their name. After it comes back
+        an internal engineer tests it and hands it off as usual.
       </InlineAlert>
       <LookupRadioList
         value={eng?.id ?? null}

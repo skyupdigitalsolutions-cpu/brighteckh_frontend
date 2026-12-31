@@ -19,11 +19,12 @@ export type InvoiceLineView = {
 
 const W = { hsn: 90, qty: 70, rate: 110, taxable: 120 };
 
-export function InvoiceLinesTable({ lines }: { lines: InvoiceLineView[] }) {
+/** codeLabel: 'SAC' on repair invoices (service SAC, fixed 998732), 'HSN' on product invoices (per item). */
+export function InvoiceLinesTable({ lines, codeLabel = 'HSN' }: { lines: InvoiceLineView[]; codeLabel?: 'HSN' | 'SAC' }) {
   return (
     <div className="flex w-full flex-col">
       <HeadRow>
-        <Th grow>Item</Th><Th w={W.hsn}>HSN</Th><Th w={W.qty} right>Qty</Th><Th w={W.rate} right>Rate</Th><Th w={W.taxable} right>Taxable</Th>
+        <Th grow>Item</Th><Th w={W.hsn}>{codeLabel}</Th><Th w={W.qty} right>Qty</Th><Th w={W.rate} right>Rate</Th><Th w={W.taxable} right>Taxable</Th>
       </HeadRow>
       {lines.map((l) => (
         <DetailRow key={l.key}>

@@ -22,6 +22,7 @@ import {
   OUTSOURCE_LABEL, rupeesToPaise, subcontractorSource, todayIso, useJobCost, useJobOutsourcing, useOutsourceAction, useOutsourcing,
   type Outsourcing, type OutsourceAction, type OutsourceStatus,
 } from './api';
+import { ExternalWorkSection } from './ExternalWork';
 
 export const outsourceTone = (s: OutsourceStatus) =>
   s === 'RECEIVED_BACK' ? 'success' as const : s === 'CANCELLED' ? 'neutral' as const : s === 'PLANNED' ? 'neutral' as const : 'progress' as const;
@@ -189,6 +190,7 @@ function SendOutView({ row, money, purchase, onStep, heading }: {
         <InlineAlert tone="progress" title="Back in the normal flow">The engineer reports and tests the unit as usual. Record the vendor invoice to fix the external cost.</InlineAlert>
       )}
       <div className="flex w-full flex-wrap gap-x-[32px] gap-y-[12px]">
+        {row.external_engineer_name && <Fact label="External engineer" mono={false}>{row.external_engineer_name}</Fact>}
         <Fact label="Expected back">{formatDate(row.expected_return_date)}</Fact>
         {money && <Fact label="Agreed cost">{formatPaise(row.agreed_cost_paise)}</Fact>}
         {row.challan_number && <Fact label="Challan">{row.challan_number}</Fact>}
@@ -204,6 +206,7 @@ function SendOutView({ row, money, purchase, onStep, heading }: {
         {row.received_at && <><dt className="text-fg-2">Received back</dt><dd>{formatDayTime(row.received_at)}{row.received_by_name ? ` · ${row.received_by_name}` : ''} · {row.received_condition}{row.vendor_return_reference ? ` (vendor ref. ${row.vendor_return_reference})` : ''}</dd></>}
         {row.cancelled_at && <><dt className="text-fg-2">Cancelled</dt><dd>{formatDayTime(row.cancelled_at)} · {row.cancel_reason}</dd></>}
       </dl>
+      <ExternalWorkSection row={row} purchase={purchase} />
       <div className="flex flex-wrap items-center gap-[8px]">
         {purchase && row.status === 'PLANNED' && <Button kind="primary" data-testid="outsource-ship" onClick={() => onStep('ship')}>Ship to vendor (issue challan)</Button>}
         {purchase && row.status === 'SENT' && <Button kind="secondary" data-testid="outsource-progress" onClick={() => onStep('in-progress')}>Vendor started work</Button>}

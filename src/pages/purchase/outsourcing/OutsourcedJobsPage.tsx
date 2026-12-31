@@ -27,13 +27,14 @@ const VIEWS: { key: View; label: string }[] = [
 const PAGE_SIZE = 20;
 const GAP = 12;
 
-/** Management Jobs pill: "All jobs" · "Outsourced" (Purchase has its own Outsourced pill instead). */
+/** Management Jobs pill: "All jobs" · "Outsourced" · "Engineer work" (Purchase has its own Outsourced pill instead). */
 export function JobsViewTabs() {
   if (useMe().role !== 'MANAGEMENT') return null;
   return (
     <TabBar shadow label="Jobs sections">
       <TabLink to="/mg/jobs" end label="All jobs" />
       <TabLink to="/mg/jobs/outsourced" label="Outsourced" />
+      <TabLink to="/mg/jobs/engineer-work" label="Engineer work" />
     </TabBar>
   );
 }

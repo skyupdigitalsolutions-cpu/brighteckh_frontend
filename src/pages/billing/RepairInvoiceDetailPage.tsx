@@ -79,7 +79,7 @@ function Detail({ inv }: { inv: InvoiceDetail }) {
             { label: 'Invoice date', value: formatDate(inv.invoice_date) },
             { label: 'Due', value: `${formatDate(inv.due_date)} · ${inv.credit_days} days` },
           ]} />
-          <InvoiceLinesTable lines={lines} />
+          <InvoiceLinesTable lines={lines} codeLabel="SAC" />
           <TaxTotals regime={cash ? null : inv.tax_regime} lines={lines} sub={inv.sub_total_paise} cgst={inv.cgst_paise} sgst={inv.sgst_paise} igst={inv.igst_paise} total={inv.total_paise} words={inv.total_in_words} />
         </Card>
         <div className="flex w-full items-start gap-[20px]">

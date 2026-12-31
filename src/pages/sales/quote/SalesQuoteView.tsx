@@ -39,7 +39,7 @@ import {
   type ResponseEvent, type ResponseRecorded, type SalesQuote, type SalesRevision, type SalesStage,
 } from './api';
 import {
-  BannerBadge, Card, DetailLines, DetailRow, LockChip, LockNote, LockedBanner, MetaItem, OutcomeBadge, PaneLines, Totals,
+  BannerBadge, Card, CustomerAsk, DetailLines, DetailRow, LockChip, LockNote, LockedBanner, MetaItem, OutcomeBadge, PaneLines, Totals,
 } from './parts';
 import { RecordResponseDrawer } from './RecordResponseDrawer';
 import { QuotePreview } from './QuotePreview';
@@ -228,6 +228,7 @@ function SendCard({ m, onSent, className }: { m: Model; onSent: (f: Flash) => vo
         <InlineAlert tone="neutral" title="Released to another Sales colleague">Only the Sales person Purchase released it to can send it.</InlineAlert>
       )}
       {m.canTakeOver && <TakeOver m={m} quoteId={quote.id} />}
+      <CustomerAsk quote={quote} />
       <PaneLines lines={rev.lines} />
       <Totals quote={quote} rev={rev} variant="pane" />
       {quote.quote_type === 'ASSEMBLED' && <p className="text-[12px] leading-[16px] text-fg-2">Assembled quotation — every component line is shown to the customer (full breakup).</p>}
@@ -364,9 +365,9 @@ function PageBody({ m, quote, onFlash, onRecord }: { m: Model; quote: SalesQuote
       <div className="flex min-h-[742px] w-full items-stretch gap-[20px]">
         <Card className="min-w-px flex-1 gap-[14px]">
           <h2 className="whitespace-nowrap text-[18px] font-semibold leading-[24px] text-fg">{quote.quote_number} · revision {rev.revision_no}</h2>
+          <CustomerAsk quote={quote} />
           <DetailLines lines={rev.lines} />
           <Totals quote={quote} rev={rev} variant="detail" />
-          {quote.quote_type === 'ASSEMBLED' && <p className="text-[12px] leading-[16px] text-fg-2">Assembled quotation — every component line is shown to the customer (full breakup).</p>}
         </Card>
         <Card className="w-[460px] shrink-0 gap-[14px]">
           <ResponseBlock m={m} onRecord={onRecord} />

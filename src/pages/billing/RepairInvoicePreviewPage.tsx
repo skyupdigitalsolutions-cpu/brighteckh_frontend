@@ -101,7 +101,7 @@ function Preview({ batchId }: { batchId: string }) {
                 { label: 'Invoice date', value: formatDate(p.invoice_date) },
                 { label: 'Due', value: `${formatDate(p.due_date)} · ${p.credit_days} days` },
               ]} />
-              <InvoiceLinesTable lines={lines} />
+              <InvoiceLinesTable lines={lines} codeLabel="SAC" />
               <TaxTotals regime={p.bill_kind === 'CASH_BILL' ? null : p.tax_regime} lines={lines} sub={String(p.sub_total_paise)} cgst={String(p.cgst_paise)}
                 sgst={String(p.sgst_paise)} igst={String(p.igst_paise)} total={String(p.total_paise)} words={p.total_in_words} />
             </>

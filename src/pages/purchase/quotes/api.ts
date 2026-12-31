@@ -18,6 +18,16 @@ export type OfferLine = S<'Br04SupplierOfferLinesRow'>;
 export const LINE_TYPES: LineType[] = ['REPAIR_SERVICE', 'MATERIAL', 'LABOUR', 'INSPECTION', 'TESTING', 'EXTERNAL', 'FREIGHT', 'OTHER'];
 export const QUOTE_TYPES: QuoteType[] = ['ITEM', 'ASSEMBLED'];
 
+/** What the customer asked for (inward unit) + the default first quote line. Client feedback 31 Dec 2026: the customer quote
+ *  describes this; the engineer's material request stays internal (costing / RFQ / PO only). */
+export type CustomerRequest = S<'QuoteCustomerRequest'>;
+export const useCustomerRequest = (jobId: string | undefined) =>
+  useQuery({
+    queryKey: ['purchase', 'job', jobId ?? '', 'customer-request'] as const,
+    queryFn: () => http.get<CustomerRequest>(`/jobs/${jobId}/customer-request`).then((r) => r.data),
+    enabled: !!jobId,
+  });
+
 /** GET /jobs/{id}/quote-responses (BR-05; no @Roles → any signed-in role may read). Newest first. */
 export const quoteResponsesKey = (jobId: string) => ['purchase', 'job', jobId, 'quote-responses'] as const;
 export const useQuoteResponses = (jobId: string | undefined) =>

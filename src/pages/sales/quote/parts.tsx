@@ -55,6 +55,18 @@ export function LockedBanner({ children, badge }: { children: ReactNode; badge: 
   );
 }
 /** 177:137392 meta item: label 12/16 secondary, value 14/20 Medium (mono 13/18 Medium for ids), gap 2. */
+/** What the customer asked for (inward reported fault). The customer quote describes this, never the engineer's parts. */
+export function CustomerAsk({ quote }: { quote: SalesQuote }) {
+  const fault = quote.customer_request?.reported_fault?.trim();
+  if (!fault) return null;
+  return (
+    <div className="flex w-full flex-col gap-[2px] overflow-clip" data-testid="customer-request">
+      <p className="text-[12px] leading-[16px] text-fg-2">Customer&apos;s request</p>
+      <p className="break-words text-[14px] leading-[20px] text-fg">{fault}</p>
+    </div>
+  );
+}
+
 export function MetaItem({ label, value, mono }: { label: string; value: ReactNode; mono?: boolean }) {
   return (
     <div className="flex shrink-0 flex-col items-start gap-[2px] overflow-clip whitespace-nowrap">

@@ -53,7 +53,7 @@ import { apiErrorText } from '../../../api/http';
 import { useCompanyConfig } from '../../supplier-returns/api';
 import { enumLabel, formatDate, formatDateTime, formatINR, formatQty } from '../../../lib/format';
 import {
-  LINE_TYPES, QUOTE_TYPES, useJobOfferLines,
+  LINE_TYPES, QUOTE_TYPES, useCustomerRequest, useJobOfferLines,
   type LineType, type QuoteResponse, type QuoteType, type RevisionWithLines,
 } from './api';
 import { formatPaiseBig, isDecimal, lineTotalPaise, paiseToDec, toPaise } from './money';
@@ -73,7 +73,7 @@ export type Flash = { kind: 'saved' | 'revised' | 'released'; quoteId: string; r
 
 let seq = 0;
 const newKey = () => `n${++seq}`;
-const blankLine = (): DraftLine => ({ key: newKey(), isNew: true, line_type: 'MATERIAL', line_description: '', quantity: '1', uom: 'NOS', price: '' });
+const blankLine = (): DraftLine => ({ key: newKey(), isNew: true, line_type: 'REPAIR_SERVICE', line_description: '', quantity: '1', uom: 'NOS', price: '' });
 const trimDec = (v: string | null | undefined) => {
   if (v == null) return '';
   const m = /^(\d+)(?:\.(\d*?))?0*$/.exec(v);
@@ -246,22 +246,21 @@ export function QuoteBuilder({ job, quote, responses, canWork, canSeeCost, start
     procOffer: latest?.procurement_offer_line_id ?? '',
   }), [quote, latest]);
   const [form, setForm] = useState(initial);
-  // Carry-forward: a NEW quote starts from the job's latest sent material request (part, qty, UoM) instead of one blank line;
-  // Purchase adds the prices (and any labour / service lines). Only while the form is still the untouched blank line.
+  // Client feedback 31 Dec 2026: the customer quote presents WHAT THE CUSTOMER ASKED FOR. A NEW quote starts from the inward
+  // unit's request (one repair line: equipment + serial + reported fault); Purchase prices it, with the supplier / parts cost
+  // behind that price. The engineer's material request stays INTERNAL: shown below for costing only, never copied into lines.
+  const ask = useCustomerRequest(job.id);
   const mrs = useJobMrsDesk(isCreate && canWork ? job.id : undefined);
-  const [seededMr, setSeededMr] = useState<string | null>(null);
-  const sourceMr = (mrs.data ?? []).find((r) => !['DRAFT', 'WITHDRAWN'].includes(r.status) && r.lines.length > 0);
-  if (isCreate && sourceMr && seededMr !== sourceMr.id) {
-    setSeededMr(sourceMr.id);
+  const internalMr = (mrs.data ?? []).find((r) => !['DRAFT', 'WITHDRAWN'].includes(r.status) && r.lines.length > 0);
+  const [seededAsk, setSeededAsk] = useState(false);
+  if (isCreate && ask.data && !seededAsk) {
+    setSeededAsk(true);
     const untouched = form.lines.length === 1 && !form.lines[0]!.line_description.trim() && !form.lines[0]!.price.trim();
     if (untouched) {
       setForm((f) => ({
         ...f,
-        lines: sourceMr.lines.map<DraftLine>((l) => ({
-          key: newKey(), isNew: true, line_type: 'MATERIAL',
-          line_description: [l.item_code, l.item_name].filter(Boolean).join(' · ') || 'Material',
-          quantity: trimDec(l.quantity), uom: l.uom_snapshot, price: '',
-        })),
+        lines: [{ key: newKey(), isNew: true, line_type: 'REPAIR_SERVICE', line_description: ask.data.suggested_line_description,
+          quantity: '1', uom: 'NOS', price: '' }],
       }));
     }
   }
@@ -400,6 +399,28 @@ export function QuoteBuilder({ job, quote, responses, canWork, canSeeCost, start
               : <Badge tone="neutral" label={enumLabel(quote!.quote_type)} />}
           </div>
 
+          {/* What the customer asked for: the customer-facing lines describe this (client feedback 31 Dec 2026). */}
+          {ask.data && (
+            <div className="flex w-full flex-col gap-[4px] rounded-[8px] border border-line bg-subtle px-[14px] py-[10px]" data-testid="customer-request">
+              <span className="text-[12px] font-semibold leading-[16px] tracking-[0.24px] text-fg-2">Customer&apos;s request</span>
+              <span className="text-[14px] leading-[20px] text-fg">{ask.data.reported_fault?.trim() || 'No fault was recorded at inward.'}</span>
+              <span className="text-[12px] leading-[16px] text-fg-2">
+                {[ask.data.assembly_name, [ask.data.observed_make, ask.data.observed_model].filter(Boolean).join(' '),
+                  ask.data.serial_number ? `S/N ${ask.data.serial_number}` : null].filter(Boolean).join(' · ') || 'Equipment details not recorded'}
+              </span>
+            </div>
+          )}
+          {editable && internalMr && (
+            <div className="flex w-full flex-col gap-[4px] rounded-[8px] border border-dashed border-line px-[14px] py-[10px]" data-testid="internal-parts">
+              <span className="text-[12px] font-semibold leading-[16px] tracking-[0.24px] text-fg-2">
+                Engineer&apos;s parts ({internalMr.request_number ?? 'material request'}): internal, for costing only. Not shown to the customer.
+              </span>
+              <span className="text-[12px] leading-[16px] text-fg-2">
+                {internalMr.lines.map((l) => `${[l.item_code, l.item_name].filter(Boolean).join(' ') || 'Part'} × ${formatQty(l.quantity)} ${l.uom_snapshot}`).join(' · ')}
+              </span>
+            </div>
+          )}
+
           <div role="row" className="flex w-full items-start gap-[10px] overflow-clip rounded-[18px] bg-subtle px-[14px] py-[10px]">
             {[['Type', 140, false], ['Description', 0, false], ['Qty', 40, true], ['UoM', 44, false], ['Net unit price', 128, true], ['Line total', 104, true]].map(([t, w, r]) => (
               <div key={t as string} role="columnheader" className={cx('flex items-center overflow-clip', w ? 'shrink-0' : 'min-w-px flex-1', r ? 'justify-end' : false)} style={w ? { width: w as number } : undefined}>
@@ -468,8 +489,8 @@ export function QuoteBuilder({ job, quote, responses, canWork, canSeeCost, start
 
           {editable && (
             <div className="flex items-start overflow-clip">
-              {isCreate && sourceMr && seededMr === sourceMr.id && (
-                <span className="text-[12px] leading-[16px] text-fg-2" data-testid="lines-from-mr">Lines from {sourceMr.request_number ?? 'the material request'}: add the prices.</span>
+              {isCreate && seededAsk && ask.data && (
+                <span className="text-[12px] leading-[16px] text-fg-2" data-testid="lines-from-request">Line from the customer's request: add the price.</span>
               )}
               <Button kind="ghost" icon={<Ic icon={IconPlus} size={18} />} onClick={() => setForm((f) => ({ ...f, lines: [...f.lines, blankLine()] }))}>Add line</Button>
             </div>

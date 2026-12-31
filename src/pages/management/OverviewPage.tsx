@@ -19,6 +19,8 @@
 //          rule (BR-10's is UNVERIFIED). If a status has > 100 quotes the value covers the newest 100.
 //   G-MD-4 Attention: two-fail gate, SLA risk, overdue POs and quarantine holds have no Management read.
 import { TaskInbox } from '../../ui/desktop/TaskInbox';
+import { useEngineerWork } from './EngineerWorkPage';
+import { todayIst } from '../../ui/dateBounds';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { IconChecklist, IconLock } from '@tabler/icons-react';
@@ -247,6 +249,28 @@ function AttentionNeeded() {
   );
 }
 
+// ------------------------------------------------------------------ work done (062): internal vs external engineers, this month
+function WorkDoneThisMonth() {
+  const today = todayIst();
+  const q = useEngineerWork(`${today.slice(0, 8)}01`, today);
+  const t = q.data?.totals;
+  return (
+    <GlassCard strong radius="rounded-[24px]" className="flex w-full items-center gap-[24px] px-[24px] py-[16px]" data-testid="work-done-card">
+      <div className="flex min-w-px flex-1 flex-col gap-[2px]">
+        <h2 className="text-[16px] font-semibold leading-[22px] text-fg">Work done this month</h2>
+        <p className="text-[12px] leading-[16px] text-fg-2">Completed jobs by internal vs external engineers</p>
+      </div>
+      {q.isError ? <span className="text-[14px] text-fg-2">Couldn&apos;t load</span> : (
+        <>
+          <span className="text-[14px] leading-[20px] text-fg-2">Internal <b className="text-[18px] text-fg">{t ? t.internal : '…'}</b></span>
+          <span className="text-[14px] leading-[20px] text-fg-2">External <b className="text-[18px] text-fg">{t ? t.external : '…'}</b></span>
+        </>
+      )}
+      <Link to="/mg/jobs/engineer-work" className="whitespace-nowrap text-[14px] font-medium leading-[20px] text-brand-text hover:underline">Per engineer</Link>
+    </GlassCard>
+  );
+}
+
 // ------------------------------------------------------------------ page
 export function ManagementOverviewPage() {
   const { companyName } = useAuth();
@@ -281,6 +305,7 @@ export function ManagementOverviewPage() {
               <QuotePipeline draft={draft} withSales={withSales} sent={sent} accepted={accepted} />
               <AttentionNeeded />
             </div>
+            <WorkDoneThisMonth />
           </>
         )}
       </PageContent>

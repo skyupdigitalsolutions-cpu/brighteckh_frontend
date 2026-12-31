@@ -1,6 +1,7 @@
 // Management desk routes (M-D panel 177:140121, view only), mounted in App.tsx under /mg next to the BR-10 MIS routes.
 //   overview               → MD0 Business overview (landing page)
 //   jobs                   → MJ0 jobs list (Purchase JobsListPage, read-only for MANAGEMENT)
+//   jobs/engineer-work     → completed jobs by internal vs external engineers (062)
 //   jobs/:jobId/overview   → MJ1 job (Purchase JobWorkspace + JobOverviewTab, no tab bar, read-only)
 //   quotes                 → MQ0 quotes list (Purchase QuotesList, read-only)
 //   quotes/:quoteId        → MQ1 quote (JobWorkspace + JobQuoteTab, read-only, no Cost & margin)
@@ -27,6 +28,7 @@ import { AssembliesTab } from '../purchase/stock/AssembliesTab';
 import { AssemblyDetail } from '../purchase/stock/AssemblyDetail';
 import { ManagementMasterDataRoutes } from '../masters/routes';
 import { OutsourcedJobsPage } from '../purchase/outsourcing/OutsourcedJobsPage';
+import { EngineerWorkPage } from './EngineerWorkPage';
 
 export const ManagementDeskRoutes = (
   <>
@@ -34,6 +36,7 @@ export const ManagementDeskRoutes = (
     <Route path="jobs">
       <Route index element={<JobsListPage />} />
       <Route path="outsourced" element={<OutsourcedJobsPage />} />
+      <Route path="engineer-work" element={<EngineerWorkPage />} />
       <Route path=":jobId" element={<JobWorkspace />}>
         <Route index element={<Navigate to="overview" replace />} />
         <Route path="overview" element={<JobOverviewTab />} />
