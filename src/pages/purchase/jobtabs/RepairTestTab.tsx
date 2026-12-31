@@ -84,7 +84,7 @@ function MaterialCard({ s, isPurchase }: { s: RepairStatus; isPurchase: boolean 
   const toIssue = (resQ.data ?? []).filter((r) => r.reservation_status === 'COMMITTED' && !issuedRes.has(r.id));
   const issueAll = async () => {
     for (const r of toIssue) await issue.mutateAsync(r.id);
-    toast({ tone: 'success', title: 'Material issued', body: `${toIssue.length} reserved ${toIssue.length === 1 ? 'line' : 'lines'} issued to the engineer.` });
+    toast({ tone: 'success', title: 'Material issued', body: `${toIssue.length} reserved ${toIssue.length === 1 ? 'line' : 'lines'} issued to ${s.external_engineer ? s.external_engineer.full_name : 'the engineer'}.` });
   };
   return (
     <TabCard className="shrink-0" anchor="ISSUE_PARTS">
@@ -92,7 +92,7 @@ function MaterialCard({ s, isPurchase }: { s: RepairStatus; isPurchase: boolean 
         <h2 className={h2}>Material with engineer</h2>
         {isPurchase && toIssue.length > 0 && (
           <Button kind="secondary" icon={<Ic icon={IconStack2} size={18} />} busy={issue.isPending} onClick={() => { void issueAll().catch(() => undefined); }}>
-            Issue reserved{toIssue.length > 1 ? ` · ${toIssue.length}` : ''}
+            {s.external_engineer ? `Issue to ${s.external_engineer.full_name}` : 'Issue reserved'}{toIssue.length > 1 ? ` · ${toIssue.length}` : ''}
           </Button>
         )}
       </div>
@@ -136,7 +136,9 @@ function TestsCard({ s }: { s: RepairStatus }) {
         <h2 className={h2}>Test cycles</h2>
         {open && <Badge tone={toneOf('slaState', open.state)} label={`SLA ${open.state}${open.due_at && open.state !== 'MET' ? ` · DUE ${formatTime(open.due_at)}` : ''}`} />}
       </div>
-      {t.runs.length === 0 ? (
+      {t.runs.length === 0 && s.external_engineer ? (
+        <p className="text-[14px] leading-[20px] text-fg-2">No in-house test for an external engineer&apos;s job: once their repair result is recorded and the unit is back, it is released for dispatch.</p>
+      ) : t.runs.length === 0 ? (
         <p className="text-[14px] leading-[20px] text-fg-2">{s.repair_report ? 'Repair report submitted — the engineer starts test cycle 1 from the app.' : 'Testing starts after the engineer submits the repair report.'}</p>
       ) : (
         <div role="table" className="flex w-full flex-col gap-[14px]">
@@ -268,6 +270,28 @@ function DecisionPanel({ s, isPurchase }: { s: RepairStatus; isPurchase: boolean
             <p className="text-[12px] leading-[16px] text-fg-2">Dispatch &amp; invoice are BR-08.</p>
           </>
         ) : <p className="text-[14px] leading-[20px] text-fg-2">Waiting for Purchase to release the job for dispatch.</p>}
+      </>
+    );
+  }
+
+  if (s.external_engineer) {
+    // 063: an external engineer's job: no test / handoff; released on the recorded repair result once the unit is back
+    const blocker = s.external_release_blocker;
+    return (
+      <>
+        <div className="flex w-full items-center overflow-clip"><h2 className={h2}>Release for dispatch</h2></div>
+        <p className="text-[14px] leading-[20px] text-fg-2">External engineer · {s.external_engineer.full_name}. No in-house test or handoff for this job.</p>
+        {blocker ? <InlineAlert tone="neutral" title="Not ready yet">{blocker}</InlineAlert>
+          : <InlineAlert tone="success" title="Ready to release">The repair result is recorded and the unit is back.</InlineAlert>}
+        {isPurchase ? (
+          <>
+            <CompactField label="Release note" helper="Optional" value={comment} onChange={(e) => setComment(e.target.value)} disabled={release.isPending || !!blocker} />
+            <div className="min-h-px w-px flex-1" />
+            <FormErrors error={release.error} title="The job wasn't released for dispatch" />
+            <Button kind="primary" block icon={<Ic icon={IconTruckDelivery} size={18} />} busy={release.isPending} disabled={!!blocker} data-testid="xw-release"
+              onClick={() => release.mutate(comment.trim(), { onSuccess: () => { setComment(''); toast({ tone: 'success', title: 'Released for dispatch', body: job.job_number }); } })}>Release for dispatch</Button>
+          </>
+        ) : <p className="text-[14px] leading-[20px] text-fg-2">Waiting for Purchase.</p>}
       </>
     );
   }

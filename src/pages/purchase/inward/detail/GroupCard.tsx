@@ -208,7 +208,8 @@ function JobSlot({ job, canWork, onAssign }: { job: UnitJob; canWork: boolean; o
   const q = useJob(job.jobId);
   const a = q.data?.current_assignment ?? null;
   const eng = useEngineersByIds([a?.engineer_id]);
-  const engName = a ? eng.data?.[a.engineer_id]?.full_name ?? `Engineer ${shortId(a.engineer_id)}` : '';
+  const engName = a?.external_engineer_name ? `${a.external_engineer_name} (external)`
+    : a ? eng.data?.[a.engineer_id]?.full_name ?? `Engineer ${shortId(a.engineer_id)}` : '';
   const line = q.isPending ? 'Loading…'
     : q.isError ? "Couldn't load the job"
       : a ? `${engName} · ${a.response === 'PENDING' ? 'PENDING · awaiting custody' : enumLabel(a.response)}`

@@ -115,7 +115,11 @@ export const useJobReleases = (jobId: string, enabled = true) =>
 /** One hook per BR-05 write; each refreshes everything under the job (stepper, Material tab reservations, progress). */
 function useJobWrite<A, R>(jobId: string, fn: (a: A) => Promise<R>) {
   const qc = useQueryClient();
-  return useMutation({ mutationFn: fn, onSuccess: () => qc.invalidateQueries({ queryKey: pk.job(jobId) }) });
+  return useMutation({
+    mutationFn: fn,
+    // the external engineer's section (063) lists the same issues / release, so it refreshes too
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: pk.job(jobId) }), qc.invalidateQueries({ queryKey: ['outsourcing', 'work'] })]),
+  });
 }
 export const useRecordCustomerAuthority = (jobId: string) =>
   useJobWrite(jobId, (b: CustomerAuthorityBody) => post<CustomerAuthority>(`/jobs/${jobId}/customer-authority`, b));

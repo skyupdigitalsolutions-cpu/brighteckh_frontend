@@ -2,9 +2,9 @@
 //  (1) The repair quote presents WHAT THE CUSTOMER ASKED FOR: the builder seeds one repair line from the inward unit's request and
 //      shows the engineer's parts only as an internal costing note; no line is copied from the material request.
 //  (2) Service / repair SAC is fixed at 998732: Admin › Company & tax shows it locked (no input).
-//  (3) External engineers have no login: Purchase records their work on the send-out (mocked API here, so nothing is written on
-//      staging; the write path is covered by the backend suite test/external-engineer-work.e2e-spec.ts). Management sees completed
-//      jobs by internal vs external engineers with a date range.
+//  (3) External engineers have no login (063: a complete path): Purchase records their inspection + parts and their repair result
+//      on the send-out (mocked API here, so nothing is written on staging; the write path is covered by the backend suite
+//      test/external-engineer-work.e2e-spec.ts). Management sees completed jobs by internal vs external engineers with a date range.
 import { expect, test } from '@playwright/test';
 import { openAs } from './role-smoke';
 import { API, apiLogin, expectHealthy } from './support';
@@ -54,51 +54,98 @@ test.describe('client feedback 31 Dec 2026', () => {
     await expect(page.getByLabel('Service SAC', { exact: true })).toHaveCount(0);
   });
 
-  test('(3) Purchase records the external engineer\'s work on the send-out (mocked), attributed to them', async ({ page, request }) => {
+  test('(3) external engineer path (063, mocked): Purchase records the inspection + parts, then the repair result, in their name', async ({ page, request }) => {
     const job = await firstJob(request);
     test.skip(!job, 'no job in the demo company');
     const row = {
       id: FAKE_SENDOUT, job_id: job!.id, job_number: job!.job_number, job_status: 'OUTSOURCED', customer_name: 'UI Customer', assembly_name: 'AC drive',
       serial_number: 'SN-UI-1', vendor_id: FAKE_ENGINEER, vendor_name: 'UI Vendor', vendor_code: 'SUP-UI', external_engineer_id: FAKE_ENGINEER,
-      external_engineer_name: 'Ravi (external)', reason: 'Specialist repair', expected_return_date: '2027-01-15', status: 'SENT', overdue: false,
+      external_engineer_name: 'Ravi', reason: 'Specialist repair', expected_return_date: '2027-01-15', status: 'SENT', overdue: false,
       challan_number: '1/UI/NA/2026-27', challan_date: '2026-12-31', carrier_name: 'Own vehicle', carrier_reference: null,
       created_at: '2026-12-31T05:00:00Z', created_by_name: 'Purchase', dispatched_at: '2026-12-31T06:00:00Z', dispatched_by_name: 'Purchase',
       in_progress_at: null, progress_note: null, received_at: null, received_by_name: null, received_condition: null, vendor_return_reference: null,
       vendor_invoice_number: null, vendor_invoice_date: null, cancelled_at: null, cancel_reason: null,
       agreed_cost_paise: '250000', vendor_invoice_amount_paise: null, external_cost_paise: '250000',
     };
-    const entries: Record<string, unknown>[] = [];
-    let posted: Record<string, unknown> | null = null;
-    const list = () => ({ outsourcing_id: FAKE_SENDOUT, external_engineer_id: FAKE_ENGINEER, external_engineer_name: 'Ravi (external)',
-      can_record: true, record_blocker: null, entries });
+    const ITEM = '00000000-0000-4000-8000-0000000000e4';
+    const ISSUE = '00000000-0000-4000-8000-0000000000e5';
+    const UPLOAD = '/api/uploads/00000000-0000-4000-8000-0000000000e6';
+    const base = {
+      is_current_engineer: true, inspection: null as unknown, material_requests: [] as unknown[], parts_to_issue: [], issues: [] as unknown[], repair: null as unknown,
+      dispatch_released_at: null, can_record_inspection: true, inspection_blocker: null, can_add_parts: false, parts_blocker: 'Record the external engineer\'s inspection first.',
+      can_issue_parts: false, can_record_repair: false, repair_blocker: 'Record the external engineer\'s inspection first.', can_return_parts: true, return_blocker: null,
+      can_release: false, release_blocker: 'Record the external engineer\'s repair result first.',
+    };
+    let official = { ...base };
+    const posts: Record<string, Record<string, unknown>> = {};
+    const list = () => ({ outsourcing_id: FAKE_SENDOUT, external_engineer_id: FAKE_ENGINEER, external_engineer_name: 'Ravi',
+      can_record: true, record_blocker: null, entries: [], official });
     await page.route(`**/api/jobs/${job!.id}/outsourcing`, (r) => r.fulfill({ json: { rows: [row], outsource_blocker: null, money_visible: true, authorised: true } }));
-    await page.route(`**/api/outsourcings/${FAKE_SENDOUT}/work-entries`, async (r) => {
-      if (r.request().method() === 'POST') {
-        posted = r.request().postDataJSON();
-        entries.push({ id: '00000000-0000-4000-8000-0000000000e3', outsourcing_id: FAKE_SENDOUT, job_id: job!.id, external_engineer_id: FAKE_ENGINEER,
-          external_engineer_name: 'Ravi (external)', external_engineer_code: 'XENG-BLR-0001', entry_kind: 'INSPECTION', description: posted!.description,
-          inspection_outcome: posted!.inspection_outcome, root_cause: null, parts_replaced_summary: null, item_id: null, item_code: null, item_name: null,
-          quantity: null, uom: null, file_uri: null, file_name: null, media_type: null, recorded_by_id: FAKE_ENGINEER, recorded_by_name: 'Demo Purchase',
-          recorded_at: new Date().toISOString() });
-      }
+    await page.route(`**/api/outsourcings/${FAKE_SENDOUT}/work-entries`, (r) => r.fulfill({ json: list() }));
+    await page.route('**/api/uploads**', (r) => (r.request().method() === 'POST'
+      ? r.fulfill({ json: { id: UPLOAD.split('/').pop(), file_uri: UPLOAD, file_name: 'insp.png', content_type: 'image/png', byte_size: 68 } })
+      : r.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64') })));
+    await page.route('**/api/lookups/item-bridge**', (r) => r.fulfill({ json: { rows: [{ item_bridge_id: '00000000-0000-4000-8000-0000000000e7', br01_item_id: ITEM,
+      item_code: '020202000123', item_name: 'IGBT module 1200 V', uom: 'NOS', approval_status: 'APPROVED', is_active: true }], total: 1, page: 1, page_size: 8 } }));
+    await page.route(`**/api/outsourcings/${FAKE_SENDOUT}/external-inspection`, (r) => {
+      posts.inspection = r.request().postDataJSON();
+      official = { ...official, inspection: { id: 'v', version_no: 0, outcome: 'REPAIR_REQUIRED', inspection_description: 'IGBT shorted on phase W',
+        submitted_at: new Date().toISOString(), recorded_by_name: 'Demo Purchase' },
+        material_requests: [{ id: 'm', request_number: 'MR-UI-1', status: 'PROCESSING', submitted_at: null,
+          lines: [{ item_code: '020202000123', item_name: 'IGBT module 1200 V', quantity: '2', uom: 'NOS' }] }],
+        can_add_parts: true, parts_blocker: null,
+        issues: [{ id: ISSUE, item_code: '020202000123', item_name: 'IGBT module 1200 V', uom: 'NOS', issued: '2', used: '0', returned: '0', held: '2',
+          issue_status: 'ACKNOWLEDGED', issued_at: new Date().toISOString() }],
+        can_record_repair: true, repair_blocker: null };
       return r.fulfill({ json: list() });
     });
+    await page.route(`**/api/outsourcings/${FAKE_SENDOUT}/external-repair`, (r) => {
+      posts.repair = r.request().postDataJSON();
+      official = { ...official, repair: { id: 'r', version_no: 1, work_performed: 'Replaced one IGBT', root_cause: null, parts_replaced_summary: null,
+        submitted_at: new Date().toISOString(), recorded_by_name: 'Demo Purchase' }, can_record_repair: false,
+        release_blocker: 'The unit is still with the external engineer: record its receipt back first.' };
+      return r.fulfill({ json: list() });
+    });
+
     const errors = await openAs(page, 'PURCHASE', `/p/jobs/${job!.id}/repair-test`);
     await expectHealthy(page, errors);
     const section = page.getByTestId('external-work');
-    await expect(section).toContainText('External engineer work · Ravi (external)');
-    await expect(section).toContainText('Nothing recorded yet.');
-    await section.getByTestId('xw-INSPECTION').click();
+    await expect(section).toContainText('External engineer · Ravi');
+    await expect(section).toContainText('no in-house test');
+    await expect(section.getByTestId('xw-repair')).toBeDisabled();
+
+    // 1. inspection + parts
+    await section.getByTestId('xw-inspect').click();
     const d = page.getByRole('dialog');
-    await expect(d).toContainText('Recorded for Ravi (external)');
+    await expect(d).toContainText('Recorded for Ravi');
+    await expect(d.getByTestId('xw-submit')).toBeDisabled();
     await d.getByLabel('Inspection outcome').click();
     await page.getByRole('option').filter({ hasText: /^repair required/i }).first().click();
     await d.getByLabel('Findings').fill('IGBT shorted on phase W');
+    await d.locator('input[type=file]').first().setInputFiles({ name: 'insp.png', mimeType: 'image/png',
+      buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64') });
+    await d.getByTestId('xw-part-search').fill('IGBT');
+    await d.getByTestId('xw-part-option').first().click();
+    await d.getByTestId('xw-part-line').getByRole('textbox').fill('2');
     await d.getByTestId('xw-submit').click();
     await expect(d).toHaveCount(0);
-    expect(posted).toMatchObject({ entry_kind: 'INSPECTION', inspection_outcome: 'REPAIR_REQUIRED', description: 'IGBT shorted on phase W' });
-    await expect(section).toContainText('IGBT shorted on phase W');
-    await expect(section).toContainText('by Ravi (external) (entered by Demo Purchase)');
+    expect(posts.inspection).toMatchObject({ outcome: 'REPAIR_REQUIRED', inspection_description: 'IGBT shorted on phase W',
+      photos: [{ file_uri: UPLOAD }], parts: { lines: [{ item_id: ITEM, quantity: 2 }] } });
+    await expect(section.getByTestId('xw-inspection')).toContainText('IGBT shorted on phase W');
+    await expect(section.getByTestId('xw-mr')).toContainText('MR-UI-1');
+
+    // 3. repair result with the parts used
+    await section.getByTestId('xw-repair').click();
+    const r = page.getByRole('dialog');
+    await expect(r).toContainText('This is the job\'s repair report');
+    await r.getByLabel('Work performed').fill('Replaced one IGBT');
+    await r.getByLabel('Used').fill('1');
+    await r.getByTestId('xw-submit').click();
+    await expect(r).toHaveCount(0);
+    expect(posts.repair).toMatchObject({ work_performed: 'Replaced one IGBT', parts_used: [{ issue_id: ISSUE, quantity: 1 }] });
+    await expect(section.getByTestId('xw-repair-result')).toContainText('Replaced one IGBT');
+    await expect(section).toContainText('still with the external engineer');
+    await expect(section.getByTestId('xw-return')).toBeVisible();
   });
 
   test('(3) Management: completed jobs by internal vs external engineers, per engineer, date range', async ({ page }) => {

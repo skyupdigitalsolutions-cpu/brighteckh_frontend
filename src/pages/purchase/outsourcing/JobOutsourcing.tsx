@@ -179,14 +179,16 @@ function SendOutView({ row, money, purchase, onStep, heading }: {
         <OutsourceBadge row={row} />
       </div>
       {row.status === 'PLANNED' && (
-        <InlineAlert tone="progress" title="Ready to ship">Issue the job-work delivery challan when the unit leaves. The job then shows as outsourced and no in-house work can start on it.</InlineAlert>
+        <InlineAlert tone="progress" title="Ready to ship">Issue the job-work delivery challan when the unit leaves. The job then shows as outsourced{row.external_engineer_id ? ': you keep recording the external engineer\'s steps here.' : ' and no in-house work can start on it.'}</InlineAlert>
       )}
       {atVendor && (
         <InlineAlert tone={row.overdue ? 'blocked' : 'progress'} title={row.overdue ? 'Past the expected return date' : 'At the vendor'}>
-          Expected back {formatDate(row.expected_return_date)}. Record the receipt when the unit returns: the engineer is then asked to test it.
+          Expected back {formatDate(row.expected_return_date)}. {row.external_engineer_id
+            ? 'Record the receipt when the unit returns; with the repair result recorded it is then released for dispatch (no in-house test).'
+            : 'Record the receipt when the unit returns: the engineer is then asked to test it.'}
         </InlineAlert>
       )}
-      {row.status === 'RECEIVED_BACK' && !row.vendor_invoice_number && (
+      {row.status === 'RECEIVED_BACK' && !row.vendor_invoice_number && !row.external_engineer_id && (
         <InlineAlert tone="progress" title="Back in the normal flow">The engineer reports and tests the unit as usual. Record the vendor invoice to fix the external cost.</InlineAlert>
       )}
       <div className="flex w-full flex-wrap gap-x-[32px] gap-y-[12px]">

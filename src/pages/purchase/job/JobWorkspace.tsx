@@ -142,7 +142,8 @@ export function JobWorkspace({ jobId: jobIdProp }: { jobId?: string } = {}) {
   const assembly = purchase
     ? (group ? assembliesQ.data?.[group.assembly_id] : undefined)
     : (row?.assembly_name ? { assembly_name: row.assembly_name } : undefined);
-  const engineerName = engineerId
+  const externalName = jobQ.data?.current_assignment?.external_engineer_name;   // 063: Purchase acts for an external engineer
+  const engineerName = externalName ? `${externalName} (external)` : engineerId
     ? (purchase ? engineersQ.data?.[engineerId]?.full_name : row?.current_engineer_name)
       ?? progressQ.data?.assignments.find((x) => x.is_current)?.engineer_name
       ?? null

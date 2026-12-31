@@ -1172,8 +1172,93 @@ export interface paths {
         /** The external engineer's work on this send-out (inspection, material needs, repair result, photos), oldest first */
         get: operations["OutsourcingController_listWork"];
         put?: never;
-        /** PURCHASE: record the external engineer's work on their behalf (they have no login). Append-only; attributed to the send-out's named external engineer. Audit BR02_EXTERNAL_WORK_RECORDED. */
+        /** PURCHASE: add a PHOTO of the external engineer's work (since 063 inspection / parts / repair are recorded with the external-inspection / external-parts / external-repair actions; other kinds = 400). Append-only. Audit BR02_EXTERNAL_WORK_RECORDED. */
         post: operations["OutsourcingController_recordWork"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/outsourcings/{id}/external-inspection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** PURCHASE: record the external engineer's inspection (findings, outcome, >= 1 photo) = the job's inspection report, accepted at once; optional parts = a material request in processing. Audit BR03_EXTERNAL_INSPECTION_RECORDED. */
+        post: operations["OutsourcingController_recordInspection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/outsourcings/{id}/external-parts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** PURCHASE: more parts the external engineer needs (another material request on their inspection). Audit BR03_EXTERNAL_MATERIAL_REQUEST_RECORDED. */
+        post: operations["OutsourcingController_recordParts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/outsourcings/{id}/external-repair": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** PURCHASE: record the external engineer's repair result (= the job's repair report) + the issued parts they used. No in-house test / handoff follows. Audit BR07_EXTERNAL_REPAIR_RECORDED. */
+        post: operations["OutsourcingController_recordRepair"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/outsourcings/{id}/issues/{issueId}/return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** PURCHASE: return parts the external engineer did not use to stock (one step). Audit BR07_EXTERNAL_RETURN_RECORDED. */
+        post: operations["OutsourcingController_returnParts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/outsourcings/{id}/release-for-dispatch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** PURCHASE: release the external job for dispatch on its recorded repair result (no test / handoff; the unit must be back). */
+        post: operations["OutsourcingController_releaseForDispatch"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1189,6 +1274,317 @@ export interface paths {
         };
         /** MANAGEMENT: completed jobs by INTERNAL vs EXTERNAL engineers, per engineer, in a date range (one count per job; see basis) */
         get: operations["OutsourcingController_engineerWork"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/jobs/{id}/material-issues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Material issued / consumed / returned for the job */
+        get: operations["Br07Controller_listMaterial"];
+        put?: never;
+        post: operations["Br07Controller_issueMaterial"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/material-issues/{id}/acknowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Br07Controller_acknowledgeIssue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/material-issues/{id}/consumptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Br07Controller_consume"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/material-consumptions/{id}/post": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Br07Controller_postConsumption"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/material-issues/{id}/returns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Br07Controller_requestReturn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/material-returns/{id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Br07Controller_verifyReturn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/jobs/{id}/repair-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Repair sessions + time totals */
+        get: operations["Br07Controller_getRepairSessions"];
+        put?: never;
+        post: operations["Br07Controller_startRepairSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/repair-sessions/{id}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Br07Controller_pauseRepairSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/repair-sessions/{id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Br07Controller_resumeRepairSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/repair-sessions/{id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Br07Controller_stopRepairSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/jobs/{id}/repair-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Repair report with all versions */
+        get: operations["Br07Controller_getRepairReport"];
+        put?: never;
+        post: operations["Br07Controller_submitRepairReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/jobs/{id}/test-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Test cycles, failure reviews and test-start SLA */
+        get: operations["Br07Controller_getTestRuns"];
+        put?: never;
+        post: operations["Br07Controller_startTestRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/test-runs/{id}/result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Br07Controller_recordTestResult"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/jobs/{id}/test-failure-reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Br07Controller_reviewFailures"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/jobs/{id}/technical-handoff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Br07Controller_technicalHandoff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/jobs/{id}/dispatch-release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Br07Controller_dispatchRelease"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/jobs/{id}/external-repair": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 063: Purchase records the external engineer's repair result (the job's official repair report) + parts used */
+        post: operations["Br07Controller_recordExternalRepair"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/material-issues/{id}/external-return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 063: Purchase returns parts the external engineer did not use to stock (one step, no second verifier) */
+        post: operations["Br07Controller_returnExternalParts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/jobs/{id}/repair-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One-call aggregate for the repair/test/dispatch screen */
+        get: operations["Br07Controller_getRepairStatus"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4747,283 +5143,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/jobs/{id}/material-issues": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Material issued / consumed / returned for the job */
-        get: operations["Br07Controller_listMaterial"];
-        put?: never;
-        post: operations["Br07Controller_issueMaterial"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/material-issues/{id}/acknowledge": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["Br07Controller_acknowledgeIssue"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/material-issues/{id}/consumptions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["Br07Controller_consume"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/material-consumptions/{id}/post": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["Br07Controller_postConsumption"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/material-issues/{id}/returns": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["Br07Controller_requestReturn"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/material-returns/{id}/verify": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["Br07Controller_verifyReturn"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/jobs/{id}/repair-sessions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Repair sessions + time totals */
-        get: operations["Br07Controller_getRepairSessions"];
-        put?: never;
-        post: operations["Br07Controller_startRepairSession"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/repair-sessions/{id}/pause": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["Br07Controller_pauseRepairSession"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/repair-sessions/{id}/resume": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["Br07Controller_resumeRepairSession"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/repair-sessions/{id}/stop": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["Br07Controller_stopRepairSession"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/jobs/{id}/repair-report": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Repair report with all versions */
-        get: operations["Br07Controller_getRepairReport"];
-        put?: never;
-        post: operations["Br07Controller_submitRepairReport"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/jobs/{id}/test-runs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Test cycles, failure reviews and test-start SLA */
-        get: operations["Br07Controller_getTestRuns"];
-        put?: never;
-        post: operations["Br07Controller_startTestRun"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/test-runs/{id}/result": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["Br07Controller_recordTestResult"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/jobs/{id}/test-failure-reviews": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["Br07Controller_reviewFailures"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/jobs/{id}/technical-handoff": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["Br07Controller_technicalHandoff"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/jobs/{id}/dispatch-release": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["Br07Controller_dispatchRelease"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/jobs/{id}/repair-status": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** One-call aggregate for the repair/test/dispatch screen */
-        get: operations["Br07Controller_getRepairStatus"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/br08/entity-profile": {
         parameters: {
             query?: never;
@@ -7394,6 +7513,8 @@ export interface components {
             responded_at: string | null;
             response_reason: string | null;
             reassignment_reason: string | null;
+            /** Format: uuid */
+            external_engineer_id: string | null;
         };
         MyJobRow: {
             /** Format: uuid */
@@ -7438,6 +7559,31 @@ export interface components {
             assembly_code: string;
             assembly_name: string;
         };
+        CurrentAssignment: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            assigned_by_id: string;
+            /** Format: uuid */
+            engineer_id: string;
+            /** Format: date-time */
+            assigned_at: string;
+            is_current: boolean;
+            /** @enum {string} */
+            response: "PENDING" | "ACCEPTED" | "DECLINED" | "REASSIGNED";
+            /** Format: date-time */
+            responded_at: string | null;
+            response_reason: string | null;
+            reassignment_reason: string | null;
+            /** Format: uuid */
+            external_engineer_id: string | null;
+            /** @description 063: the external engineer of an EXTERNAL assignment (engineer_id is then the Purchase user who acts for them); null = internal */
+            external_engineer_name: string | null;
+        };
         JobDetail: {
             /** Format: uuid */
             id: string;
@@ -7464,7 +7610,7 @@ export interface components {
             cancelled_at: string | null;
             cancel_reason: string | null;
             /** @description Current assignment, null if unassigned */
-            current_assignment: components["schemas"]["JobAssignmentsRow"] | null;
+            current_assignment: components["schemas"]["CurrentAssignment"] | null;
             /** @description Why POST /jobs/:id/cancel would be refused now (br02_job_cancel_blocker, same text); null = it can be cancelled. */
             cancel_blocker: string | null;
             /** @description 057: customer's DC number (inward receipt, live) */
@@ -7804,6 +7950,94 @@ export interface components {
             /** Format: date-time */
             recorded_at: string;
         };
+        ExternalInspectionRead: {
+            /** Format: uuid */
+            id: string;
+            version_no: number;
+            /** @enum {string} */
+            outcome: "REPAIR_REQUIRED" | "NO_FAULT_FOUND" | "NOT_REPAIRABLE" | "EXTERNAL_REPAIR_REQUIRED" | "FURTHER_INSPECTION_REQUIRED";
+            inspection_description: string;
+            /** Format: date-time */
+            submitted_at: string;
+            /** @description the Purchase user who entered it */
+            recorded_by_name: string | null;
+        };
+        ExternalPartRead: {
+            item_code: string;
+            item_name: string;
+            /** @description decimal string */
+            quantity: string;
+            uom: string;
+        };
+        ExternalMaterialRequestRead: {
+            /** Format: uuid */
+            id: string;
+            request_number: string;
+            status: string;
+            /** Format: date-time */
+            submitted_at: string | null;
+            lines: components["schemas"]["ExternalPartRead"][];
+        };
+        ExternalPartToIssue: {
+            /**
+             * Format: uuid
+             * @description BR-05 reservation: issue it with POST /jobs/:id/material-issues
+             */
+            reservation_id: string;
+            item_code: string | null;
+            item_name: string | null;
+            quantity: string;
+            uom: string | null;
+        };
+        ExternalIssueRead: {
+            /** Format: uuid */
+            id: string;
+            item_code: string | null;
+            item_name: string | null;
+            uom: string;
+            issued: string;
+            used: string;
+            returned: string;
+            /** @description still with the external engineer */
+            held: string;
+            issue_status: string;
+            /** Format: date-time */
+            issued_at: string | null;
+        };
+        ExternalRepairRead: {
+            /** Format: uuid */
+            id: string;
+            version_no: number;
+            work_performed: string;
+            root_cause: string | null;
+            parts_replaced_summary: string | null;
+            /** Format: date-time */
+            submitted_at: string;
+            recorded_by_name: string | null;
+        };
+        ExternalOfficialPath: {
+            /** @description this external engineer is the job's current engineer */
+            is_current_engineer: boolean;
+            inspection: components["schemas"]["ExternalInspectionRead"] | null;
+            material_requests: components["schemas"]["ExternalMaterialRequestRead"][];
+            /** @description reserved for the job, not yet handed to the external engineer */
+            parts_to_issue: components["schemas"]["ExternalPartToIssue"][];
+            issues: components["schemas"]["ExternalIssueRead"][];
+            repair: components["schemas"]["ExternalRepairRead"] | null;
+            /** Format: date-time */
+            dispatch_released_at: string | null;
+            can_record_inspection: boolean;
+            inspection_blocker: string | null;
+            can_add_parts: boolean;
+            parts_blocker: string | null;
+            can_issue_parts: boolean;
+            can_record_repair: boolean;
+            repair_blocker: string | null;
+            can_return_parts: boolean;
+            return_blocker: string | null;
+            can_release: boolean;
+            release_blocker: string | null;
+        };
         ExternalWorkList: {
             /** Format: uuid */
             outsourcing_id: string;
@@ -7816,6 +8050,8 @@ export interface components {
             record_blocker: string | null;
             /** @description oldest first */
             entries: components["schemas"]["ExternalWorkEntry"][];
+            /** @description 063: the external engineer's official records + what can be recorded next (null = no named engineer) */
+            official: components["schemas"]["ExternalOfficialPath"] | null;
         };
         CreateExternalWorkDto: {
             /** @enum {string} */
@@ -7858,6 +8094,70 @@ export interface components {
              * @enum {string}
              */
             media_type?: "PHOTO" | "VIDEO";
+        };
+        ExternalPhotoDto: {
+            /**
+             * @description POST /uploads first
+             * @example /api/uploads/00000000-0000-4000-8000-000000000000
+             */
+            file_uri: string;
+            file_name: string;
+        };
+        ExternalPartLineDto: {
+            /**
+             * Format: uuid
+             * @description Item Master item (APPROVED / ACTIVE: the material request takes requestable items only)
+             */
+            item_id: string;
+            /** @example 2 */
+            quantity: number;
+            preferred_manufacturer?: string;
+            preferred_part_number?: string;
+            /** @description required with a preferred manufacturer / part (same rule as the engineer request) */
+            preference_reason?: string;
+            technical_note?: string;
+        };
+        ExternalPartsDto: {
+            /** @description The parts the external engineer said are needed */
+            lines: components["schemas"]["ExternalPartLineDto"][];
+            /**
+             * @default NORMAL
+             * @enum {string}
+             */
+            priority: "NORMAL" | "URGENT" | "CRITICAL";
+            /** @example 2027-01-10 */
+            required_by_date?: string;
+            /** @description required with a required-by date */
+            required_by_reason?: string;
+        };
+        ExternalInspectionDto: {
+            /** @description What the external engineer found (they tell Purchase; Purchase enters it) */
+            inspection_description: string;
+            /** @enum {string} */
+            outcome: "REPAIR_REQUIRED" | "NO_FAULT_FOUND" | "NOT_REPAIRABLE" | "EXTERNAL_REPAIR_REQUIRED" | "FURTHER_INSPECTION_REQUIRED";
+            /** @description At least one inspection photo (the inspection report already requires one) */
+            photos: components["schemas"]["ExternalPhotoDto"][];
+            /** @description What changed, when the job already has an inspection report (default: names the external engineer) */
+            amendment_reason?: string;
+            /** @description The parts needed, if any: becomes the material request that drives sourcing */
+            parts?: components["schemas"]["ExternalPartsDto"];
+        };
+        ExternalPartUsedDto: {
+            issue_id: string;
+            quantity: number;
+        };
+        ExternalRepairDto: {
+            work_performed: string;
+            root_cause?: string;
+            parts_replaced_summary?: string;
+            parts_used?: components["schemas"]["ExternalPartUsedDto"][];
+        };
+        RequestReturnDto: {
+            quantity: number;
+            return_reason?: string;
+        };
+        DispatchReleaseDto: {
+            note?: string;
         };
         EngineerWorkTotals: {
             internal: number;
@@ -7909,6 +8209,713 @@ export interface components {
             jobs: components["schemas"]["EngineerWorkJob"][];
             /** @description true = more than 500 jobs; the counts are complete, the list is not */
             jobs_truncated: boolean;
+        };
+        IssueMaterialDto: {
+            br05_material_reservation_id: string;
+        };
+        MaterialIssued: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            br05_job_release_id: string;
+            /** Format: uuid */
+            br05_material_reservation_id: string;
+            /** Format: uuid */
+            inventory_reservation_id: string;
+            /** Format: uuid */
+            item_bridge_id: string;
+            /** Format: uuid */
+            item_id: string;
+            uom: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            issued_quantity: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            consumed_quantity: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            returned_quantity: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            return_pending_quantity: string;
+            /** Format: uuid */
+            issued_to_engineer_id: string;
+            /** Format: uuid */
+            assignment_id: string;
+            /** Format: uuid */
+            from_location_id: string;
+            /** Format: uuid */
+            to_location_id: string;
+            /** @enum {string} */
+            issue_status: "PENDING_POST" | "ISSUED" | "ACKNOWLEDGED";
+            /** Format: uuid */
+            issue_movement_ref: string | null;
+            /** Format: uuid */
+            issued_by_id: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            posted_at: string | null;
+            /** Format: uuid */
+            acknowledged_by_id: string | null;
+            /** Format: date-time */
+            acknowledged_at: string | null;
+            acknowledgement_note: string | null;
+            /**
+             * @description Status of the ledger reservation this issue fulfilled (normally CONSUMED)
+             * @enum {string|null}
+             */
+            ledger_reservation_status: "ACTIVE" | "RELEASED" | "CONSUMED" | "EXPIRED" | null;
+            /** @description Ledger allocatable qty after the issue */
+            allocatable_after: number;
+        };
+        Br07MaterialIssuesRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            br05_job_release_id: string;
+            /** Format: uuid */
+            br05_material_reservation_id: string;
+            /** Format: uuid */
+            inventory_reservation_id: string;
+            /** Format: uuid */
+            item_bridge_id: string;
+            /** Format: uuid */
+            item_id: string;
+            uom: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            issued_quantity: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            consumed_quantity: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            returned_quantity: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            return_pending_quantity: string;
+            /** Format: uuid */
+            issued_to_engineer_id: string;
+            /** Format: uuid */
+            assignment_id: string;
+            /** Format: uuid */
+            from_location_id: string;
+            /** Format: uuid */
+            to_location_id: string;
+            /** @enum {string} */
+            issue_status: "PENDING_POST" | "ISSUED" | "ACKNOWLEDGED";
+            /** Format: uuid */
+            issue_movement_ref: string | null;
+            /** Format: uuid */
+            issued_by_id: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            posted_at: string | null;
+            /** Format: uuid */
+            acknowledged_by_id: string | null;
+            /** Format: date-time */
+            acknowledged_at: string | null;
+            acknowledgement_note: string | null;
+        };
+        Br07MaterialConsumptionsRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            issue_id: string;
+            /** Format: uuid */
+            repair_session_id: string | null;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            quantity: string;
+            /** Format: uuid */
+            consumed_by_id: string;
+            note: string | null;
+            /** @enum {string} */
+            consumption_status: "PENDING_POST" | "POSTED";
+            /** Format: uuid */
+            movement_ref: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            posted_at: string | null;
+        };
+        Br07MaterialReturnsRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            issue_id: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            quantity: string;
+            return_reason: string | null;
+            /** Format: uuid */
+            requested_by_id: string;
+            /** Format: date-time */
+            requested_at: string;
+            /** @enum {string} */
+            return_status: "REQUESTED" | "VERIFIED" | "REJECTED";
+            /** Format: uuid */
+            verified_by_id: string | null;
+            /** Format: date-time */
+            verified_at: string | null;
+            verification_note: string | null;
+            /** Format: uuid */
+            movement_ref: string | null;
+            /** Format: date-time */
+            posted_at: string | null;
+            /** Format: uuid */
+            external_engineer_id: string | null;
+        };
+        JobMaterialResponse: {
+            issues: components["schemas"]["Br07MaterialIssuesRow"][];
+            consumptions: components["schemas"]["Br07MaterialConsumptionsRow"][];
+            returns: components["schemas"]["Br07MaterialReturnsRow"][];
+        };
+        AcknowledgeIssueDto: {
+            note?: string;
+        };
+        ConsumeMaterialDto: {
+            quantity: number;
+            repair_session_id?: string;
+            note?: string;
+        };
+        ConsumptionResult: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            issue_id: string;
+            /** Format: uuid */
+            repair_session_id: string | null;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            quantity: string;
+            /** Format: uuid */
+            consumed_by_id: string;
+            note: string | null;
+            /** @enum {string} */
+            consumption_status: "PENDING_POST" | "POSTED";
+            /** Format: uuid */
+            movement_ref: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            posted_at: string | null;
+            /**
+             * Format: uuid
+             * @description Only on re-post of an already POSTED consumption
+             */
+            item_id?: string;
+            /** @description Only on re-post of an already POSTED consumption */
+            uom?: string;
+            /**
+             * Format: uuid
+             * @description Only on re-post of an already POSTED consumption
+             */
+            held_location_id?: string;
+        };
+        VerifyReturnDto: {
+            /** @enum {string} */
+            decision: "VERIFY" | "REJECT";
+            note?: string;
+        };
+        ReturnVerified: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            issue_id: string;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            quantity: string;
+            return_reason: string | null;
+            /** Format: uuid */
+            requested_by_id: string;
+            /** Format: date-time */
+            requested_at: string;
+            /** @enum {string} */
+            return_status: "REQUESTED" | "VERIFIED" | "REJECTED";
+            /** Format: uuid */
+            verified_by_id: string | null;
+            /** Format: date-time */
+            verified_at: string | null;
+            verification_note: string | null;
+            /** Format: uuid */
+            movement_ref: string | null;
+            /** Format: date-time */
+            posted_at: string | null;
+            /** Format: uuid */
+            external_engineer_id: string | null;
+            /** @description Present only when decision=VERIFY (stock moved ENGINEER_HELD → MAIN_STORE) */
+            allocatable_after?: number;
+        };
+        Br07RepairSessionsRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            assignment_id: string;
+            /** Format: uuid */
+            engineer_id: string;
+            /** Format: date-time */
+            started_at: string;
+            /** Format: date-time */
+            completed_at: string | null;
+            /** @enum {string} */
+            status: "ACTIVE" | "PAUSED" | "COMPLETED";
+        };
+        Br07VRepairTimeTotalsRow: {
+            /** Format: uuid */
+            job_id: string | null;
+            /** Format: uuid */
+            engineer_id: string | null;
+            /** Format: uuid */
+            session_id: string | null;
+            status: string | null;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            active_seconds: string | null;
+            /**
+             * Format: int64
+             * @description bigint, returned as string
+             */
+            paused_seconds: string | null;
+        };
+        RepairSessionsResponse: {
+            /** @description Ordered by started_at */
+            sessions: components["schemas"]["Br07RepairSessionsRow"][];
+            time_totals: components["schemas"]["Br07VRepairTimeTotalsRow"][];
+        };
+        PauseRepairSessionDto: {
+            pause_reason: string;
+            pause_category?: string;
+        };
+        SubmitRepairReportDto: {
+            work_performed: string;
+            root_cause?: string;
+            parts_replaced_summary?: string;
+        };
+        Br07RepairReportsRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            engineer_id: string;
+            current_version_no: number;
+            /** @enum {string} */
+            status: "DRAFT" | "SUBMITTED";
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        Br07RepairReportVersionsRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            report_id: string;
+            version_no: number;
+            /** Format: uuid */
+            engineer_id: string;
+            /** Format: uuid */
+            assignment_id: string;
+            work_performed: string;
+            root_cause: string | null;
+            parts_replaced_summary: string | null;
+            /** Format: date-time */
+            submitted_at: string;
+        };
+        TestSlaStarted: {
+            /** @example BR07_TEST_START */
+            event_code: string;
+            /** @enum {string} */
+            priority: "NORMAL" | "URGENT" | "CRITICAL";
+            /**
+             * @description "<target_amount> <target_unit>" from br07_test_sla_targets (unit WORKING_HOUR | WORKING_DAY); null if no target
+             * @example 4 WORKING_HOUR
+             */
+            target: string | null;
+            /**
+             * Format: date-time
+             * @description Due time from the company working calendar (WORKING_HOUR = working minutes excl. lunch/holidays; WORKING_DAY = same clock time next working day). Null only when it cannot be computed — see due_at_reason.
+             */
+            due_at: string | null;
+            /** @description Why due_at is null (null when due_at is set) */
+            due_at_reason: string | null;
+            /** Format: uuid */
+            sla_instance_id: string;
+            /** Format: date-time */
+            started_at: string;
+        };
+        RepairReportSubmitted: {
+            report: components["schemas"]["Br07RepairReportsRow"];
+            /** @description The version just submitted */
+            version: components["schemas"]["Br07RepairReportVersionsRow"];
+            test_sla: components["schemas"]["TestSlaStarted"];
+        };
+        RepairReportDetail: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            engineer_id: string;
+            current_version_no: number;
+            /** @enum {string} */
+            status: "DRAFT" | "SUBMITTED";
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            /** @description Ordered by version_no */
+            versions: components["schemas"]["Br07RepairReportVersionsRow"][];
+        };
+        StartTestRunDto: {
+            test_procedure: string;
+        };
+        TestSlaClosed: {
+            /** @example BR07_TEST_START */
+            event_code: string;
+            /** @enum {string} */
+            priority: "NORMAL" | "URGENT" | "CRITICAL";
+            /**
+             * @description "<target_amount> <target_unit>" from br07_test_sla_targets (unit WORKING_HOUR | WORKING_DAY); null if no target
+             * @example 4 WORKING_HOUR
+             */
+            target: string | null;
+            /**
+             * Format: date-time
+             * @description Due time from the company working calendar (WORKING_HOUR = working minutes excl. lunch/holidays; WORKING_DAY = same clock time next working day). Null only when it cannot be computed — see due_at_reason.
+             */
+            due_at: string | null;
+            /** @description Why due_at is null (null when due_at is set) */
+            due_at_reason: string | null;
+            /** Format: uuid */
+            sla_instance_id: string;
+            /** Format: date-time */
+            started_at: string;
+            /** Format: date-time */
+            completed_at: string | null;
+            /**
+             * @description Stays OPEN while due_at is null
+             * @enum {string}
+             */
+            state: "OPEN" | "MET" | "BREACHED" | "PAUSED";
+            /**
+             * @description UNDETERMINED until working calendars exist (due_at null)
+             * @enum {string}
+             */
+            outcome: "OPEN" | "MET" | "BREACHED" | "PAUSED" | "UNDETERMINED";
+        };
+        TestRunStarted: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            repair_report_version_id: string;
+            cycle_no: number;
+            /** Format: uuid */
+            engineer_id: string;
+            /** Format: uuid */
+            assignment_id: string;
+            test_procedure: string;
+            /** Format: date-time */
+            started_at: string;
+            /** Format: date-time */
+            completed_at: string | null;
+            /** @enum {string|null} */
+            result: "PASS" | "FAIL" | null;
+            observations: string | null;
+            /** Format: uuid */
+            result_recorded_by_id: string | null;
+            /** Format: uuid */
+            sla_instance_id: string | null;
+            /** @description null if no open test-start SLA existed */
+            test_sla: components["schemas"]["TestSlaClosed"] | null;
+        };
+        Br07TestRunsRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            repair_report_version_id: string;
+            cycle_no: number;
+            /** Format: uuid */
+            engineer_id: string;
+            /** Format: uuid */
+            assignment_id: string;
+            test_procedure: string;
+            /** Format: date-time */
+            started_at: string;
+            /** Format: date-time */
+            completed_at: string | null;
+            /** @enum {string|null} */
+            result: "PASS" | "FAIL" | null;
+            observations: string | null;
+            /** Format: uuid */
+            result_recorded_by_id: string | null;
+            /** Format: uuid */
+            sla_instance_id: string | null;
+        };
+        Br07TestFailureReviewsRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            reviewed_test_run_id: string;
+            failed_cycles_at_review: number;
+            /** @enum {string} */
+            decision: "CONTINUE" | "STOP";
+            review_comment: string;
+            /** Format: uuid */
+            reviewed_by_id: string;
+            /** Format: date-time */
+            reviewed_at: string;
+        };
+        SlaInstancesRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            inward_id: string | null;
+            /** Format: uuid */
+            job_id: string | null;
+            /** Format: uuid */
+            assignment_id: string | null;
+            event_code: string;
+            /** Format: date-time */
+            started_at: string;
+            /** Format: date-time */
+            due_at: string | null;
+            /** Format: date-time */
+            completed_at: string | null;
+            approved_pause_minutes: number;
+            /** @enum {string} */
+            state: "OPEN" | "MET" | "BREACHED" | "PAUSED";
+            /** Format: date-time */
+            escalated_at: string | null;
+        };
+        TestSlaSummary: {
+            /** @example BR07_TEST_START */
+            event_code: string;
+            /** @enum {string} */
+            priority: "NORMAL" | "URGENT" | "CRITICAL";
+            /**
+             * @description "<target_amount> <target_unit>" from br07_test_sla_targets (unit WORKING_HOUR | WORKING_DAY); null if no target
+             * @example 4 WORKING_HOUR
+             */
+            target: string | null;
+            /**
+             * Format: date-time
+             * @description Due time from the company working calendar (WORKING_HOUR = working minutes excl. lunch/holidays; WORKING_DAY = same clock time next working day). Null only when it cannot be computed — see due_at_reason.
+             */
+            due_at: string | null;
+            /** @description Why due_at is null (null when due_at is set) */
+            due_at_reason: string | null;
+            instances: components["schemas"]["SlaInstancesRow"][];
+        };
+        TestRunsResponse: {
+            /** @description Ordered by cycle_no */
+            runs: components["schemas"]["Br07TestRunsRow"][];
+            failed_cycles: number;
+            /** @description True when a Purchase failure review must happen before the next test cycle */
+            purchase_review_required: boolean;
+            reviews: components["schemas"]["Br07TestFailureReviewsRow"][];
+            test_sla: components["schemas"]["TestSlaSummary"];
+        };
+        RecordTestResultDto: {
+            /** @enum {string} */
+            result: "PASS" | "FAIL";
+            observations?: string;
+        };
+        TestResultRecorded: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            repair_report_version_id: string;
+            cycle_no: number;
+            /** Format: uuid */
+            engineer_id: string;
+            /** Format: uuid */
+            assignment_id: string;
+            test_procedure: string;
+            /** Format: date-time */
+            started_at: string;
+            /** Format: date-time */
+            completed_at: string | null;
+            /** @enum {string|null} */
+            result: "PASS" | "FAIL" | null;
+            observations: string | null;
+            /** Format: uuid */
+            result_recorded_by_id: string | null;
+            /** Format: uuid */
+            sla_instance_id: string | null;
+            failed_cycles: number;
+            /** @description True when a Purchase failure review must happen before the next test cycle */
+            purchase_review_required: boolean;
+        };
+        FailureReviewDto: {
+            /** @enum {string} */
+            decision: "CONTINUE" | "STOP";
+            comment: string;
+        };
+        TechnicalHandoffDto: {
+            note?: string;
+        };
+        Br07TechnicalHandoffsRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            test_run_id: string;
+            /** Format: uuid */
+            engineer_id: string;
+            handoff_note: string | null;
+            /**
+             * Format: decimal
+             * @description numeric, returned as decimal string
+             */
+            outstanding_engineer_held_qty: string;
+            /** Format: date-time */
+            handed_off_at: string;
+        };
+        DispatchReleased: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            handoff_id: string | null;
+            /** Format: uuid */
+            released_by_id: string;
+            release_note: string | null;
+            /** Format: date-time */
+            released_at: string;
+            /** Format: uuid */
+            repair_report_version_id: string | null;
+            /** @description Snapshot of engineer-held material not yet consumed/returned (does NOT block release — open decision 4) */
+            outstanding_engineer_held_qty: number;
+        };
+        ExternalRepairRecorded: {
+            /** Format: uuid */
+            repair_report_version_id: string;
+            /** @description Parts-used rows posted to the ledger (ENGINEER_HELD -> CONSUMED) */
+            consumptions: number;
+        };
+        Br07DispatchReleasesRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            company_id: string;
+            /** Format: uuid */
+            job_id: string;
+            /** Format: uuid */
+            handoff_id: string | null;
+            /** Format: uuid */
+            released_by_id: string;
+            release_note: string | null;
+            /** Format: date-time */
+            released_at: string;
+            /** Format: uuid */
+            repair_report_version_id: string | null;
+        };
+        ExternalEngineerRef: {
+            /** Format: uuid */
+            id: string;
+            full_name: string;
+        };
+        RepairStatusResponse: {
+            material: components["schemas"]["JobMaterialResponse"];
+            repair_sessions: components["schemas"]["RepairSessionsResponse"];
+            /** @description Header only (no versions); null if none yet */
+            repair_report: components["schemas"]["Br07RepairReportsRow"] | null;
+            tests: components["schemas"]["TestRunsResponse"];
+            handoffs: components["schemas"]["Br07TechnicalHandoffsRow"][];
+            dispatch_release: components["schemas"]["Br07DispatchReleasesRow"] | null;
+            /** @description Why the CALLER cannot start a repair session now (plain text), or null. Zero parts is allowed (038): only unacknowledged issued parts or reserved-but-unissued parts block the start. */
+            repair_start_blocker: string | null;
+            /** @description 063: the external engineer of the current assignment (Purchase records their work), or null for an internal engineer */
+            external_engineer: components["schemas"]["ExternalEngineerRef"] | null;
+            /** @description 063: why this external job cannot be released for dispatch now (br07_external_release_blocker), null when it can (or not external) */
+            external_release_blocker: string | null;
         };
         SourcingEnquiryRow: {
             /** Format: uuid */
@@ -9013,8 +10020,10 @@ export interface components {
             current_assignment_id: string | null;
             /** Format: uuid */
             current_engineer_id: string | null;
-            /** @description employees.full_name of the current engineer */
+            /** @description the current engineer (an external engineer shows as "<name> (external)", 063) */
             current_engineer_name: string | null;
+            /** @description 063: the current external engineer id (null = internal engineer / none) */
+            current_external_engineer_id: string | null;
             /**
              * @description Current assignment response (PENDING = custody not yet acknowledged)
              * @enum {string|null}
@@ -9077,6 +10086,8 @@ export interface components {
             responded_at: string | null;
             response_reason: string | null;
             reassignment_reason: string | null;
+            /** Format: uuid */
+            external_engineer_id: string | null;
             engineer_name: string;
             assigned_by_name: string;
         };
@@ -15962,697 +16973,6 @@ export interface components {
             created_at: string;
             /** Format: date-time */
             committed_at: string | null;
-        };
-        IssueMaterialDto: {
-            br05_material_reservation_id: string;
-        };
-        MaterialIssued: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            br05_job_release_id: string;
-            /** Format: uuid */
-            br05_material_reservation_id: string;
-            /** Format: uuid */
-            inventory_reservation_id: string;
-            /** Format: uuid */
-            item_bridge_id: string;
-            /** Format: uuid */
-            item_id: string;
-            uom: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            issued_quantity: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            consumed_quantity: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            returned_quantity: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            return_pending_quantity: string;
-            /** Format: uuid */
-            issued_to_engineer_id: string;
-            /** Format: uuid */
-            assignment_id: string;
-            /** Format: uuid */
-            from_location_id: string;
-            /** Format: uuid */
-            to_location_id: string;
-            /** @enum {string} */
-            issue_status: "PENDING_POST" | "ISSUED" | "ACKNOWLEDGED";
-            /** Format: uuid */
-            issue_movement_ref: string | null;
-            /** Format: uuid */
-            issued_by_id: string;
-            /** Format: date-time */
-            created_at: string;
-            /** Format: date-time */
-            posted_at: string | null;
-            /** Format: uuid */
-            acknowledged_by_id: string | null;
-            /** Format: date-time */
-            acknowledged_at: string | null;
-            acknowledgement_note: string | null;
-            /**
-             * @description Status of the ledger reservation this issue fulfilled (normally CONSUMED)
-             * @enum {string|null}
-             */
-            ledger_reservation_status: "ACTIVE" | "RELEASED" | "CONSUMED" | "EXPIRED" | null;
-            /** @description Ledger allocatable qty after the issue */
-            allocatable_after: number;
-        };
-        Br07MaterialIssuesRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            br05_job_release_id: string;
-            /** Format: uuid */
-            br05_material_reservation_id: string;
-            /** Format: uuid */
-            inventory_reservation_id: string;
-            /** Format: uuid */
-            item_bridge_id: string;
-            /** Format: uuid */
-            item_id: string;
-            uom: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            issued_quantity: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            consumed_quantity: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            returned_quantity: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            return_pending_quantity: string;
-            /** Format: uuid */
-            issued_to_engineer_id: string;
-            /** Format: uuid */
-            assignment_id: string;
-            /** Format: uuid */
-            from_location_id: string;
-            /** Format: uuid */
-            to_location_id: string;
-            /** @enum {string} */
-            issue_status: "PENDING_POST" | "ISSUED" | "ACKNOWLEDGED";
-            /** Format: uuid */
-            issue_movement_ref: string | null;
-            /** Format: uuid */
-            issued_by_id: string;
-            /** Format: date-time */
-            created_at: string;
-            /** Format: date-time */
-            posted_at: string | null;
-            /** Format: uuid */
-            acknowledged_by_id: string | null;
-            /** Format: date-time */
-            acknowledged_at: string | null;
-            acknowledgement_note: string | null;
-        };
-        Br07MaterialConsumptionsRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            issue_id: string;
-            /** Format: uuid */
-            repair_session_id: string | null;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            quantity: string;
-            /** Format: uuid */
-            consumed_by_id: string;
-            note: string | null;
-            /** @enum {string} */
-            consumption_status: "PENDING_POST" | "POSTED";
-            /** Format: uuid */
-            movement_ref: string | null;
-            /** Format: date-time */
-            created_at: string;
-            /** Format: date-time */
-            posted_at: string | null;
-        };
-        Br07MaterialReturnsRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            issue_id: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            quantity: string;
-            return_reason: string | null;
-            /** Format: uuid */
-            requested_by_id: string;
-            /** Format: date-time */
-            requested_at: string;
-            /** @enum {string} */
-            return_status: "REQUESTED" | "VERIFIED" | "REJECTED";
-            /** Format: uuid */
-            verified_by_id: string | null;
-            /** Format: date-time */
-            verified_at: string | null;
-            verification_note: string | null;
-            /** Format: uuid */
-            movement_ref: string | null;
-            /** Format: date-time */
-            posted_at: string | null;
-        };
-        JobMaterialResponse: {
-            issues: components["schemas"]["Br07MaterialIssuesRow"][];
-            consumptions: components["schemas"]["Br07MaterialConsumptionsRow"][];
-            returns: components["schemas"]["Br07MaterialReturnsRow"][];
-        };
-        AcknowledgeIssueDto: {
-            note?: string;
-        };
-        ConsumeMaterialDto: {
-            quantity: number;
-            repair_session_id?: string;
-            note?: string;
-        };
-        ConsumptionResult: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            issue_id: string;
-            /** Format: uuid */
-            repair_session_id: string | null;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            quantity: string;
-            /** Format: uuid */
-            consumed_by_id: string;
-            note: string | null;
-            /** @enum {string} */
-            consumption_status: "PENDING_POST" | "POSTED";
-            /** Format: uuid */
-            movement_ref: string | null;
-            /** Format: date-time */
-            created_at: string;
-            /** Format: date-time */
-            posted_at: string | null;
-            /**
-             * Format: uuid
-             * @description Only on re-post of an already POSTED consumption
-             */
-            item_id?: string;
-            /** @description Only on re-post of an already POSTED consumption */
-            uom?: string;
-            /**
-             * Format: uuid
-             * @description Only on re-post of an already POSTED consumption
-             */
-            held_location_id?: string;
-        };
-        RequestReturnDto: {
-            quantity: number;
-            return_reason?: string;
-        };
-        VerifyReturnDto: {
-            /** @enum {string} */
-            decision: "VERIFY" | "REJECT";
-            note?: string;
-        };
-        ReturnVerified: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            issue_id: string;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            quantity: string;
-            return_reason: string | null;
-            /** Format: uuid */
-            requested_by_id: string;
-            /** Format: date-time */
-            requested_at: string;
-            /** @enum {string} */
-            return_status: "REQUESTED" | "VERIFIED" | "REJECTED";
-            /** Format: uuid */
-            verified_by_id: string | null;
-            /** Format: date-time */
-            verified_at: string | null;
-            verification_note: string | null;
-            /** Format: uuid */
-            movement_ref: string | null;
-            /** Format: date-time */
-            posted_at: string | null;
-            /** @description Present only when decision=VERIFY (stock moved ENGINEER_HELD → MAIN_STORE) */
-            allocatable_after?: number;
-        };
-        Br07RepairSessionsRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            assignment_id: string;
-            /** Format: uuid */
-            engineer_id: string;
-            /** Format: date-time */
-            started_at: string;
-            /** Format: date-time */
-            completed_at: string | null;
-            /** @enum {string} */
-            status: "ACTIVE" | "PAUSED" | "COMPLETED";
-        };
-        Br07VRepairTimeTotalsRow: {
-            /** Format: uuid */
-            job_id: string | null;
-            /** Format: uuid */
-            engineer_id: string | null;
-            /** Format: uuid */
-            session_id: string | null;
-            status: string | null;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            active_seconds: string | null;
-            /**
-             * Format: int64
-             * @description bigint, returned as string
-             */
-            paused_seconds: string | null;
-        };
-        RepairSessionsResponse: {
-            /** @description Ordered by started_at */
-            sessions: components["schemas"]["Br07RepairSessionsRow"][];
-            time_totals: components["schemas"]["Br07VRepairTimeTotalsRow"][];
-        };
-        PauseRepairSessionDto: {
-            pause_reason: string;
-            pause_category?: string;
-        };
-        SubmitRepairReportDto: {
-            work_performed: string;
-            root_cause?: string;
-            parts_replaced_summary?: string;
-        };
-        Br07RepairReportsRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            engineer_id: string;
-            current_version_no: number;
-            /** @enum {string} */
-            status: "DRAFT" | "SUBMITTED";
-            /** Format: date-time */
-            created_at: string;
-            /** Format: date-time */
-            updated_at: string;
-        };
-        Br07RepairReportVersionsRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            report_id: string;
-            version_no: number;
-            /** Format: uuid */
-            engineer_id: string;
-            /** Format: uuid */
-            assignment_id: string;
-            work_performed: string;
-            root_cause: string | null;
-            parts_replaced_summary: string | null;
-            /** Format: date-time */
-            submitted_at: string;
-        };
-        TestSlaStarted: {
-            /** @example BR07_TEST_START */
-            event_code: string;
-            /** @enum {string} */
-            priority: "NORMAL" | "URGENT" | "CRITICAL";
-            /**
-             * @description "<target_amount> <target_unit>" from br07_test_sla_targets (unit WORKING_HOUR | WORKING_DAY); null if no target
-             * @example 4 WORKING_HOUR
-             */
-            target: string | null;
-            /**
-             * Format: date-time
-             * @description Due time from the company working calendar (WORKING_HOUR = working minutes excl. lunch/holidays; WORKING_DAY = same clock time next working day). Null only when it cannot be computed — see due_at_reason.
-             */
-            due_at: string | null;
-            /** @description Why due_at is null (null when due_at is set) */
-            due_at_reason: string | null;
-            /** Format: uuid */
-            sla_instance_id: string;
-            /** Format: date-time */
-            started_at: string;
-        };
-        RepairReportSubmitted: {
-            report: components["schemas"]["Br07RepairReportsRow"];
-            /** @description The version just submitted */
-            version: components["schemas"]["Br07RepairReportVersionsRow"];
-            test_sla: components["schemas"]["TestSlaStarted"];
-        };
-        RepairReportDetail: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            engineer_id: string;
-            current_version_no: number;
-            /** @enum {string} */
-            status: "DRAFT" | "SUBMITTED";
-            /** Format: date-time */
-            created_at: string;
-            /** Format: date-time */
-            updated_at: string;
-            /** @description Ordered by version_no */
-            versions: components["schemas"]["Br07RepairReportVersionsRow"][];
-        };
-        StartTestRunDto: {
-            test_procedure: string;
-        };
-        TestSlaClosed: {
-            /** @example BR07_TEST_START */
-            event_code: string;
-            /** @enum {string} */
-            priority: "NORMAL" | "URGENT" | "CRITICAL";
-            /**
-             * @description "<target_amount> <target_unit>" from br07_test_sla_targets (unit WORKING_HOUR | WORKING_DAY); null if no target
-             * @example 4 WORKING_HOUR
-             */
-            target: string | null;
-            /**
-             * Format: date-time
-             * @description Due time from the company working calendar (WORKING_HOUR = working minutes excl. lunch/holidays; WORKING_DAY = same clock time next working day). Null only when it cannot be computed — see due_at_reason.
-             */
-            due_at: string | null;
-            /** @description Why due_at is null (null when due_at is set) */
-            due_at_reason: string | null;
-            /** Format: uuid */
-            sla_instance_id: string;
-            /** Format: date-time */
-            started_at: string;
-            /** Format: date-time */
-            completed_at: string | null;
-            /**
-             * @description Stays OPEN while due_at is null
-             * @enum {string}
-             */
-            state: "OPEN" | "MET" | "BREACHED" | "PAUSED";
-            /**
-             * @description UNDETERMINED until working calendars exist (due_at null)
-             * @enum {string}
-             */
-            outcome: "OPEN" | "MET" | "BREACHED" | "PAUSED" | "UNDETERMINED";
-        };
-        TestRunStarted: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            repair_report_version_id: string;
-            cycle_no: number;
-            /** Format: uuid */
-            engineer_id: string;
-            /** Format: uuid */
-            assignment_id: string;
-            test_procedure: string;
-            /** Format: date-time */
-            started_at: string;
-            /** Format: date-time */
-            completed_at: string | null;
-            /** @enum {string|null} */
-            result: "PASS" | "FAIL" | null;
-            observations: string | null;
-            /** Format: uuid */
-            result_recorded_by_id: string | null;
-            /** Format: uuid */
-            sla_instance_id: string | null;
-            /** @description null if no open test-start SLA existed */
-            test_sla: components["schemas"]["TestSlaClosed"] | null;
-        };
-        Br07TestRunsRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            repair_report_version_id: string;
-            cycle_no: number;
-            /** Format: uuid */
-            engineer_id: string;
-            /** Format: uuid */
-            assignment_id: string;
-            test_procedure: string;
-            /** Format: date-time */
-            started_at: string;
-            /** Format: date-time */
-            completed_at: string | null;
-            /** @enum {string|null} */
-            result: "PASS" | "FAIL" | null;
-            observations: string | null;
-            /** Format: uuid */
-            result_recorded_by_id: string | null;
-            /** Format: uuid */
-            sla_instance_id: string | null;
-        };
-        Br07TestFailureReviewsRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            reviewed_test_run_id: string;
-            failed_cycles_at_review: number;
-            /** @enum {string} */
-            decision: "CONTINUE" | "STOP";
-            review_comment: string;
-            /** Format: uuid */
-            reviewed_by_id: string;
-            /** Format: date-time */
-            reviewed_at: string;
-        };
-        SlaInstancesRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            inward_id: string | null;
-            /** Format: uuid */
-            job_id: string | null;
-            /** Format: uuid */
-            assignment_id: string | null;
-            event_code: string;
-            /** Format: date-time */
-            started_at: string;
-            /** Format: date-time */
-            due_at: string | null;
-            /** Format: date-time */
-            completed_at: string | null;
-            approved_pause_minutes: number;
-            /** @enum {string} */
-            state: "OPEN" | "MET" | "BREACHED" | "PAUSED";
-            /** Format: date-time */
-            escalated_at: string | null;
-        };
-        TestSlaSummary: {
-            /** @example BR07_TEST_START */
-            event_code: string;
-            /** @enum {string} */
-            priority: "NORMAL" | "URGENT" | "CRITICAL";
-            /**
-             * @description "<target_amount> <target_unit>" from br07_test_sla_targets (unit WORKING_HOUR | WORKING_DAY); null if no target
-             * @example 4 WORKING_HOUR
-             */
-            target: string | null;
-            /**
-             * Format: date-time
-             * @description Due time from the company working calendar (WORKING_HOUR = working minutes excl. lunch/holidays; WORKING_DAY = same clock time next working day). Null only when it cannot be computed — see due_at_reason.
-             */
-            due_at: string | null;
-            /** @description Why due_at is null (null when due_at is set) */
-            due_at_reason: string | null;
-            instances: components["schemas"]["SlaInstancesRow"][];
-        };
-        TestRunsResponse: {
-            /** @description Ordered by cycle_no */
-            runs: components["schemas"]["Br07TestRunsRow"][];
-            failed_cycles: number;
-            /** @description True when a Purchase failure review must happen before the next test cycle */
-            purchase_review_required: boolean;
-            reviews: components["schemas"]["Br07TestFailureReviewsRow"][];
-            test_sla: components["schemas"]["TestSlaSummary"];
-        };
-        RecordTestResultDto: {
-            /** @enum {string} */
-            result: "PASS" | "FAIL";
-            observations?: string;
-        };
-        TestResultRecorded: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            repair_report_version_id: string;
-            cycle_no: number;
-            /** Format: uuid */
-            engineer_id: string;
-            /** Format: uuid */
-            assignment_id: string;
-            test_procedure: string;
-            /** Format: date-time */
-            started_at: string;
-            /** Format: date-time */
-            completed_at: string | null;
-            /** @enum {string|null} */
-            result: "PASS" | "FAIL" | null;
-            observations: string | null;
-            /** Format: uuid */
-            result_recorded_by_id: string | null;
-            /** Format: uuid */
-            sla_instance_id: string | null;
-            failed_cycles: number;
-            /** @description True when a Purchase failure review must happen before the next test cycle */
-            purchase_review_required: boolean;
-        };
-        FailureReviewDto: {
-            /** @enum {string} */
-            decision: "CONTINUE" | "STOP";
-            comment: string;
-        };
-        TechnicalHandoffDto: {
-            note?: string;
-        };
-        Br07TechnicalHandoffsRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            test_run_id: string;
-            /** Format: uuid */
-            engineer_id: string;
-            handoff_note: string | null;
-            /**
-             * Format: decimal
-             * @description numeric, returned as decimal string
-             */
-            outstanding_engineer_held_qty: string;
-            /** Format: date-time */
-            handed_off_at: string;
-        };
-        DispatchReleaseDto: {
-            note?: string;
-        };
-        DispatchReleased: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            handoff_id: string;
-            /** Format: uuid */
-            released_by_id: string;
-            release_note: string | null;
-            /** Format: date-time */
-            released_at: string;
-            /** @description Snapshot of engineer-held material not yet consumed/returned (does NOT block release — open decision 4) */
-            outstanding_engineer_held_qty: number;
-        };
-        Br07DispatchReleasesRow: {
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            company_id: string;
-            /** Format: uuid */
-            job_id: string;
-            /** Format: uuid */
-            handoff_id: string;
-            /** Format: uuid */
-            released_by_id: string;
-            release_note: string | null;
-            /** Format: date-time */
-            released_at: string;
-        };
-        RepairStatusResponse: {
-            material: components["schemas"]["JobMaterialResponse"];
-            repair_sessions: components["schemas"]["RepairSessionsResponse"];
-            /** @description Header only (no versions); null if none yet */
-            repair_report: components["schemas"]["Br07RepairReportsRow"] | null;
-            tests: components["schemas"]["TestRunsResponse"];
-            handoffs: components["schemas"]["Br07TechnicalHandoffsRow"][];
-            dispatch_release: components["schemas"]["Br07DispatchReleasesRow"] | null;
-            /** @description Why the CALLER cannot start a repair session now (plain text), or null. Zero parts is allowed (038): only unacknowledged issued parts or reserved-but-unissued parts block the start. */
-            repair_start_blocker: string | null;
         };
         EntityProfileResponse: {
             /** Format: uuid */
@@ -24166,6 +24486,312 @@ export interface operations {
             };
         };
     };
+    OutsourcingController_recordInspection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExternalInspectionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExternalWorkList"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    OutsourcingController_recordParts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExternalPartsDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExternalWorkList"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    OutsourcingController_recordRepair: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExternalRepairDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExternalWorkList"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    OutsourcingController_returnParts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                issueId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestReturnDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExternalWorkList"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    OutsourcingController_releaseForDispatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DispatchReleaseDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExternalWorkList"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     OutsourcingController_engineerWork: {
         parameters: {
             query?: {
@@ -24208,6 +24834,1328 @@ export interface operations {
             };
             /** @description Requires role: MANAGEMENT */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br07Controller_listMaterial: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobMaterialResponse"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br07Controller_issueMaterial: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueMaterialDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaterialIssued"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br07Controller_acknowledgeIssue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcknowledgeIssueDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Br07MaterialIssuesRow"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: ENGINEER */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br07Controller_consume: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsumeMaterialDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsumptionResult"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: ENGINEER */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br07Controller_postConsumption: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsumptionResult"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: ENGINEER */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br07Controller_requestReturn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestReturnDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Br07MaterialReturnsRow"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: ENGINEER */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br07Controller_verifyReturn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyReturnDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReturnVerified"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br07Controller_getRepairSessions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RepairSessionsResponse"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br07Controller_startRepairSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Br07RepairSessionsRow"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: ENGINEER */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br07Controller_pauseRepairSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PauseRepairSessionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Br07RepairSessionsRow"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: ENGINEER */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br07Controller_resumeRepairSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Br07RepairSessionsRow"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: ENGINEER */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br07Controller_stopRepairSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Br07RepairSessionsRow"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: ENGINEER */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br07Controller_getRepairReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RepairReportDetail"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br07Controller_submitRepairReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitRepairReportDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RepairReportSubmitted"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: ENGINEER */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br07Controller_getTestRuns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestRunsResponse"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br07Controller_startTestRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartTestRunDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestRunStarted"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: ENGINEER */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br07Controller_recordTestResult: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordTestResultDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestResultRecorded"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: ENGINEER */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br07Controller_reviewFailures: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FailureReviewDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Br07TestFailureReviewsRow"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br07Controller_technicalHandoff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TechnicalHandoffDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Br07TechnicalHandoffsRow"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: ENGINEER */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br07Controller_dispatchRelease: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DispatchReleaseDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DispatchReleased"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br07Controller_recordExternalRepair: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExternalRepairDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExternalRepairRecorded"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br07Controller_returnExternalParts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestReturnDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReturnVerified"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Requires role: PURCHASE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Referenced record not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Br07Controller_getRepairStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RepairStatusResponse"];
+                };
+            };
+            /** @description Validation or business-rule failure (including a malformed :id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired access token */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -37743,1206 +39691,6 @@ export interface operations {
             };
             /** @description Requires role: PURCHASE */
             403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br07Controller_listMaterial: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["JobMaterialResponse"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br07Controller_issueMaterial: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["IssueMaterialDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MaterialIssued"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: PURCHASE */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br07Controller_acknowledgeIssue: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AcknowledgeIssueDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Br07MaterialIssuesRow"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: ENGINEER */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br07Controller_consume: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ConsumeMaterialDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConsumptionResult"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: ENGINEER */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br07Controller_postConsumption: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConsumptionResult"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: ENGINEER */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br07Controller_requestReturn: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RequestReturnDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Br07MaterialReturnsRow"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: ENGINEER */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br07Controller_verifyReturn: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["VerifyReturnDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReturnVerified"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: PURCHASE */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br07Controller_getRepairSessions: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RepairSessionsResponse"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br07Controller_startRepairSession: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Br07RepairSessionsRow"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: ENGINEER */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br07Controller_pauseRepairSession: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PauseRepairSessionDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Br07RepairSessionsRow"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: ENGINEER */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br07Controller_resumeRepairSession: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Br07RepairSessionsRow"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: ENGINEER */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br07Controller_stopRepairSession: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Br07RepairSessionsRow"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: ENGINEER */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br07Controller_getRepairReport: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RepairReportDetail"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br07Controller_submitRepairReport: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SubmitRepairReportDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RepairReportSubmitted"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: ENGINEER */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br07Controller_getTestRuns: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TestRunsResponse"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br07Controller_startTestRun: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["StartTestRunDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TestRunStarted"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: ENGINEER */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br07Controller_recordTestResult: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RecordTestResultDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TestResultRecorded"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: ENGINEER */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br07Controller_reviewFailures: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FailureReviewDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Br07TestFailureReviewsRow"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: PURCHASE */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br07Controller_technicalHandoff: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TechnicalHandoffDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Br07TechnicalHandoffsRow"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: ENGINEER */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br07Controller_dispatchRelease: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DispatchReleaseDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DispatchReleased"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Requires role: PURCHASE */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Referenced record not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    Br07Controller_getRepairStatus: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RepairStatusResponse"];
-                };
-            };
-            /** @description Validation or business-rule failure (including a malformed :id) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Missing, invalid or expired access token */
-            401: {
                 headers: {
                     [name: string]: unknown;
                 };
