@@ -67,7 +67,7 @@ export function ReassignDrawer({ open, onClose, jobId, jobNumber, current, curre
   const curName = curRow?.full_name ?? currentName ?? null;
   const [reason, setReason] = useState('');
   const [kind, setKind] = useState<EngineerKind>('internal');
-  const ext = useExternalAssign(jobId, open && kind === 'external', 'min-h-0 flex-1 overflow-y-auto !gap-[8px] pr-[2px]');
+  const ext = useExternalAssign(jobId, open && kind === 'external');
   const titleId = useId();
   const reassigning = !!current;
   // Mandatory: an engineer; a reason when replacing a current assignment (br02.service assignEngineer refuses without it).
@@ -151,7 +151,8 @@ export function ReassignDrawer({ open, onClose, jobId, jobNumber, current, curre
 
         {/* P5 (14 Dec 2026): only the engineer list scrolls; current card, reason and footer always stay in view. */}
         <EngineerKindTabs value={kind} onChange={setKind} disabled={busy} />
-        <div className="flex min-h-0 w-full flex-1 flex-col items-start gap-[12px] overflow-clip">
+        {/* the external tab has more fields than fit: it scrolls (the internal tab keeps only its list scrolling) */}
+        <div className={cx('flex min-h-0 w-full flex-1 flex-col items-start gap-[12px]', kind === 'external' ? 'overflow-y-auto pr-[2px]' : 'overflow-clip')}>
           {kind === 'external' ? ext.node : (<>
           {/* Current engineer card 177:116347 */}
           {current && (

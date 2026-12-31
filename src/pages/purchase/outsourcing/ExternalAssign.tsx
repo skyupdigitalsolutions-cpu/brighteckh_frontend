@@ -3,6 +3,7 @@
 // job to that engineer's vendor: POST /jobs/:id/outsourcing { external_engineer_id, reason, expected_return_date, agreed_cost_paise },
 // then the normal job-work challan / receive-back flow on the Outsourced tab (052).
 import { useEffect, useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { DateField, FormErrors, InlineAlert, LookupRadioList, TextInput, cx, useRequired } from '../../../ui/desktop';
 import { externalEngineerSource, rupeesToPaise, todayIso, useJobOutsourcing, useOutsourceAction, type ExternalEngineer } from './api';
 
@@ -55,32 +56,39 @@ export function useExternalAssign(jobId: string, open: boolean, listClassName?: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
+  // 31 Dec 2026 (live bug): this sits inside the drawer's scrolling body, so nothing in it may shrink (a flex-1 / min-h-0 picker
+  // collapsed to zero height and hid the picker + date / cost fields). The picker comes first; only its option list scrolls.
   const node = (
-    <>
+    <div className="flex w-full shrink-0 flex-col items-stretch gap-[16px]" data-testid="external-assign">
       {blocker && <InlineAlert tone="blocked" title="Can't send this job out">{blocker}</InlineAlert>}
-      <InlineAlert tone="neutral" title="How it works">
-        The external engineer becomes the job&apos;s engineer (no parts at this step). They have no login: on the job&apos;s Repair &amp; test
-        tab you record their inspection and the parts they need (sourced and quoted as usual), hand them the parts once the customer
-        accepts, then record their repair result. The unit goes to them on a job-work challan (ship, then receive back) and, once back,
-        goes straight to dispatch: no in-house test.
-      </InlineAlert>
       <LookupRadioList
+        title="External engineer"
         value={eng?.id ?? null}
         onChange={(_id, row) => setEng(row)}
         source={externalEngineerSource}
-        searchPlaceholder="Search external engineers"
-        emptyText="No active external engineers. Purchase adds them in Stock › External engineers."
+        searchable
+        searchPlaceholder="Search by name, code or mobile"
+        emptyText={(
+          <span data-testid="external-engineers-empty">
+            No active external engineers yet.{' '}
+            <Link to="/p/stock/external-engineers" className="font-medium text-accent underline">Add one in Stock › External engineers</Link>, then come back here.
+          </span>
+        )}
         error={req.error('eng')}
-        className="min-h-0 flex-1 !gap-[12px]"
-        listClassName={listClassName ?? 'max-h-[260px] overflow-y-auto !gap-[8px] pr-[2px]'}
+        className="!gap-[12px]"
+        listClassName={listClassName ?? 'max-h-[240px] overflow-y-auto !gap-[8px] pr-[2px]'}
       />
       <TextInput label="Reason" placeholder="In-house engineers fully booked" value={reason} onChange={(e) => setReason(e.target.value)} {...req.bind('reason')} />
-      <div className="flex w-full gap-[12px] [&>*]:min-w-px [&>*]:flex-1">
-        <DateField bound="future" label="Expected return" value={due} min={todayIso()} onChange={(e) => setDue(e.target.value)} {...req.bind('due')} />
+      <div className="flex w-full flex-wrap gap-[12px] [&>*]:min-w-[180px] [&>*]:flex-1">
+        <DateField bound="future" label="Expected return date" value={due} min={todayIso()} onChange={(e) => setDue(e.target.value)} {...req.bind('due')} />
         <TextInput label="Agreed cost (₹)" inputMode="decimal" placeholder="4,500.00" value={cost} onChange={(e) => setCost(e.target.value)} {...req.bind('cost')} />
       </div>
+      <InlineAlert tone="neutral" title="How it works">
+        They become the job&apos;s engineer (no parts now) and have no login: you record their inspection, parts, repair result and
+        returns on the Repair &amp; test tab. The unit goes to them on a job-work challan and, once back, straight to dispatch (no in-house test).
+      </InlineAlert>
       <FormErrors error={act.error} title="The job wasn't sent out" />
-    </>
+    </div>
   );
   return {
     node,

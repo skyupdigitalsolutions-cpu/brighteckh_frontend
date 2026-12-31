@@ -76,7 +76,7 @@ test.describe('client feedback 31 Dec 2026', () => {
       can_issue_parts: false, can_record_repair: false, repair_blocker: 'Record the external engineer\'s inspection first.', can_return_parts: true, return_blocker: null,
       can_release: false, release_blocker: 'Record the external engineer\'s repair result first.',
     };
-    let official = { ...base };
+    let official: Record<string, unknown> = { ...base };
     const posts: Record<string, Record<string, unknown>> = {};
     const list = () => ({ outsourcing_id: FAKE_SENDOUT, external_engineer_id: FAKE_ENGINEER, external_engineer_name: 'Ravi',
       can_record: true, record_blocker: null, entries: [], official });

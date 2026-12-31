@@ -160,6 +160,6 @@ export const externalEngineerSource: LookupSource<ExternalEngineer> = {
   useResolve: () => ({ data: {}, isPending: false, isFetching: false, isError: false, error: null, refetch: () => undefined }),
   getId: (r) => r.id,
   getLabel: (r) => r.full_name,
-  getSub: (r) => [r.vendor_name, r.mobile, r.skills, `${r.open_jobs} open job${r.open_jobs === 1 ? '' : 's'}`].filter(Boolean).join(' · '),
+  getSub: (r) => [r.engineer_code, r.mobile, r.vendor_name, r.skills, `${r.open_jobs} open job${r.open_jobs === 1 ? '' : 's'}`].filter(Boolean).join(' · '),
   noun: 'external engineers',
 };
