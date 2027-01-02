@@ -32,7 +32,7 @@ export function FinanceApTabs() {
 /** A step the server will refuse: lock strip (blocked tone) + the reason in the server's own terms. */
 export function Blocked({ title, children, className }: { title: ReactNode; children?: ReactNode; className?: string }) {
   return (
-    <div className={cx('flex w-full items-start gap-[10px] overflow-clip rounded-t-md bg-st-blocked-bg px-[12px] py-[10px] text-st-blocked-fg', className)}>
+    <div className={cx('flex w-full items-start gap-[10px] overflow-clip rounded-t-alert bg-st-blocked-bg px-[12px] py-[10px] text-st-blocked-fg', className)}>
       <Ic icon={IconLock} size={16} className="mt-[2px] shrink-0" />
       <div className="flex min-w-0 flex-1 flex-col gap-[2px]">
         <p className="text-[14px] font-medium leading-[20px]">{title}</p>

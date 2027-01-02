@@ -121,7 +121,7 @@ export function AssemblyDetail() {
               )}
               <div className="mt-[12px] flex w-full flex-col gap-[8px]">
                 {blocked.length > 0 && (
-                  <p role="status" className="flex w-full items-center gap-[8px] rounded-t-md bg-warn-bg px-[12px] py-[10px] text-[12px] leading-[16px] text-warn-fg">
+                  <p role="status" className="flex w-full items-center gap-[8px] rounded-t-alert bg-warn-bg px-[12px] py-[10px] text-[12px] leading-[16px] text-warn-fg">
                     <Ic icon={IconAlertTriangle} size={16} />
                     {`${blocked.length} line${blocked.length === 1 ? ' uses' : 's use'} a ${blockedStatuses} item — it can't be requested until approved.`}
                   </p>

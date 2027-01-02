@@ -54,7 +54,7 @@ export function NotificationBell({ variant = 'desktop' }: { variant?: 'desktop' 
       data-testid="notification-badge"
       aria-hidden
       className={cx(
-        'pointer-events-none absolute flex h-[18px] min-w-[18px] items-center justify-center rounded-t-full bg-danger px-[5px] font-mono text-[11px] font-semibold leading-[14px] text-fg-inverse',
+        'pointer-events-none absolute flex h-[18px] min-w-[18px] items-center justify-center rounded-t-button bg-danger px-[5px] font-mono text-[11px] font-semibold leading-[14px] text-fg-inverse',
         variant === 'desktop' ? 'right-[3px] top-[3px]' : 'right-[4px] top-[4px]',
       )}
     >

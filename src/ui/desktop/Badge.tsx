@@ -16,7 +16,7 @@ const TONE_BOX: Record<Tone, string> = {
 /** Raw badge: you pick the tone and label. Prefer <StatusPill domain value> for API enums. */
 export function Badge({ tone, label, className }: { tone: Tone; label: string; className?: string }) {
   return (
-    <span className={cx('inline-flex shrink-0 items-center gap-[6px] rounded-t-sm border px-[8px] py-[3px]', TONE_BOX[tone], className)}>
+    <span className={cx('inline-flex shrink-0 items-center gap-[6px] rounded-t-badge border px-[8px] py-[3px]', TONE_BOX[tone], className)}>
       <span className="h-[6px] w-[6px] shrink-0 rounded-full bg-current" aria-hidden />
       <span className="whitespace-nowrap text-[11px] font-semibold leading-[14px] tracking-[0.44px]">{label}</span>
     </span>
@@ -34,7 +34,7 @@ export function PriorityChip({ priority, className }: { priority: Priority; clas
     : priority === 'URGENT' ? 'border border-warn-border bg-warn-bg text-warn-fg'
       : 'border border-line text-fg-2';
   return (
-    <span className={cx('inline-flex shrink-0 items-center rounded-t-sm px-[8px] py-[3px] text-[11px] font-semibold leading-[14px] tracking-[0.44px] whitespace-nowrap', cls, className)}>
+    <span className={cx('inline-flex shrink-0 items-center rounded-t-badge px-[8px] py-[3px] text-[11px] font-semibold leading-[14px] tracking-[0.44px] whitespace-nowrap', cls, className)}>
       {priority}
     </span>
   );

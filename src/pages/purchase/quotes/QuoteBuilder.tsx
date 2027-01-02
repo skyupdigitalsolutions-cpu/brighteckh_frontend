@@ -128,7 +128,7 @@ function PriceInput({ value, onChange, invalid, label, autoFocus }: { value: str
 }
 function BadgeSelect<V extends string>({ value, options, onChange, label }: { value: V; options: V[]; onChange: (v: V) => void; label: string }) {
   return (
-    <span className="relative inline-flex shrink-0 items-center gap-[6px] rounded-t-sm border border-st-neutral-bd bg-st-neutral-bg px-[8px] py-[3px] text-st-neutral-fg">
+    <span className="relative inline-flex shrink-0 items-center gap-[6px] rounded-t-badge border border-st-neutral-bd bg-st-neutral-bg px-[8px] py-[3px] text-st-neutral-fg">
       <span className="h-[6px] w-[6px] shrink-0 rounded-full bg-current" aria-hidden />
 <Select
         aria-label={label}

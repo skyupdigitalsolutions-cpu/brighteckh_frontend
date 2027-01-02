@@ -220,7 +220,7 @@ function ItemDrawer({ id, canApprove, onClose }: { id: string | null; canApprove
             <StatusPill domain="itemStatus" value={it.status} />
             <Badge tone="neutral" label={enumLabel(it.record_type)} />
           </div>
-          <div className="flex w-full flex-col gap-[10px] rounded-t-md bg-subtle px-[12px] py-[12px]">
+          <div className="flex w-full flex-col gap-[10px] rounded-t-alert bg-subtle px-[12px] py-[12px]">
             <FactRow label="Base UoM">{it.base_uom}</FactRow>
             <FactRow label="Stock flag">{enumLabel(it.stock_flag)}</FactRow>
             <FactRow label="Classification (CC / SS / TT)">{it.cc} / {it.ss} / {it.tt}</FactRow>

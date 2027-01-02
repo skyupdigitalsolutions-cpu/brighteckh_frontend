@@ -85,7 +85,7 @@ export function DecisionBox({ noun, rejectLabel = 'Reject', onDecide, busy, erro
   const reject = mode === 'reject';
   const missing = reject && !text.trim();
   return (
-    <div className="flex w-full flex-col gap-[10px] rounded-t-md border border-line bg-subtle p-[12px]" data-testid="decision-box">
+    <div className="flex w-full flex-col gap-[10px] rounded-t-alert border border-line bg-subtle p-[12px]" data-testid="decision-box">
       <TextAreaField
         label={reject ? 'Reason' : 'Note (optional)'}
         required={reject}

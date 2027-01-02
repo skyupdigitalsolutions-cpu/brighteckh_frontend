@@ -135,7 +135,7 @@ function CustomerForm({ onClose, existing, onSaved, approverRole, onUseExisting 
       )}
     >
       {resubmit && existing?.decision_note && (
-        <p className="w-full rounded-t-md border border-st-blocked-bd bg-st-blocked-bg px-[12px] py-[8px] text-[14px] leading-[20px] text-st-blocked-fg">
+        <p className="w-full rounded-t-alert border border-st-blocked-bd bg-st-blocked-bg px-[12px] py-[8px] text-[14px] leading-[20px] text-st-blocked-fg">
           Rejected: {existing.decision_note}
         </p>
       )}

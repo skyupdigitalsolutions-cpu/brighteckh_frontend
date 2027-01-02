@@ -30,7 +30,7 @@ export function SourcingStagePill({ stage }: { stage: SourcingStage }) {
 
 export function OverdueBadge() {
   return (
-    <span className="inline-flex shrink-0 items-center rounded-t-sm border border-warn-border bg-warn-bg px-[8px] py-[3px] text-[11px] font-semibold leading-[14px] tracking-[0.44px] text-warn-fg whitespace-nowrap">
+    <span className="inline-flex shrink-0 items-center rounded-t-badge border border-warn-border bg-warn-bg px-[8px] py-[3px] text-[11px] font-semibold leading-[14px] tracking-[0.44px] text-warn-fg whitespace-nowrap">
       Unquoted 2+ days
     </span>
   );

@@ -35,7 +35,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       disabled={off}
       aria-busy={busy || undefined}
       className={cx(
-        'inline-flex h-[36px] shrink-0 items-center justify-center gap-[8px] whitespace-nowrap rounded-t-full px-[14px] text-[14px] font-semibold leading-[20px] transition-colors',
+        'inline-flex h-[36px] shrink-0 items-center justify-center gap-[8px] whitespace-nowrap rounded-t-button px-[14px] text-[14px] font-semibold leading-[20px] transition-colors',
         off ? (kind === 'ghost' ? 'cursor-not-allowed text-fg-disabled' : 'cursor-not-allowed bg-disabled text-fg-disabled')
           : KIND[kind],
         block && 'w-full',
@@ -56,7 +56,7 @@ export function ButtonLink({ to, kind = 'primary', icon, className, children }: 
     <Link
       to={to}
       className={cx(
-        'inline-flex h-[36px] shrink-0 items-center justify-center gap-[8px] whitespace-nowrap rounded-t-full px-[14px] text-[14px] font-semibold leading-[20px] transition-colors',
+        'inline-flex h-[36px] shrink-0 items-center justify-center gap-[8px] whitespace-nowrap rounded-t-button px-[14px] text-[14px] font-semibold leading-[20px] transition-colors',
         KIND[kind], className,
       )}
     >

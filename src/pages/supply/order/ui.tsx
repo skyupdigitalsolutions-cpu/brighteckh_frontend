@@ -139,7 +139,7 @@ export function LockedNote({ children }: { children: ReactNode }) {
 /** Gate reason strip (Figma "Gated action" reason 5:334): blocked-bg, radius 6, px-12 py-10, 16px lock, 14/20 Medium. */
 export function ReasonStrip({ children, tone = 'blocked' }: { children: ReactNode; tone?: 'blocked' | 'success' }) {
   return (
-    <div className={cx('flex w-full items-center gap-[8px] overflow-clip rounded-t-md px-[12px] py-[10px]', tone === 'blocked' ? 'bg-st-blocked-bg text-st-blocked-fg' : 'bg-st-success-bg text-st-success-fg')}>
+    <div className={cx('flex w-full items-center gap-[8px] overflow-clip rounded-t-alert px-[12px] py-[10px]', tone === 'blocked' ? 'bg-st-blocked-bg text-st-blocked-fg' : 'bg-st-success-bg text-st-success-fg')}>
       <Ic icon={IconLock} size={16} className="shrink-0" />
       <p className="text-[14px] font-medium leading-[20px]">{children}</p>
     </div>

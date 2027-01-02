@@ -87,7 +87,7 @@ function ApprovalRow({ g }: { g: PendingApproval }) {
         </div>
       </div>
       {confirm && (
-        <div className="flex w-full items-center gap-[12px] rounded-t-md border border-st-progress-bd bg-st-progress-bg px-[16px] py-[12px] text-st-progress-fg">
+        <div className="flex w-full items-center gap-[12px] rounded-t-alert border border-st-progress-bd bg-st-progress-bg px-[16px] py-[12px] text-st-progress-fg">
           <Badge tone="progress" label={confirm} />
           <p className="min-w-px flex-1 text-[14px] leading-[20px]">
             Approve {g.employee_name}&rsquo;s {g.action} access to {g.report_code} ({g.target_company_code})? This is recorded under your name and can&rsquo;t be undone (only revoked).

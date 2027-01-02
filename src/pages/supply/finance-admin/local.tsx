@@ -102,7 +102,7 @@ export function PolicyChip({ label, on, disabled, onClick }: { label: string; on
 /** Gated-action reason strip (Figma "Gated action" 5:409 reason): blocked-bg, radius 6, px-12 py-10, gap 8, 16px lock, 14/20 Medium. */
 export function ReasonStrip({ children }: { children: ReactNode }) {
   return (
-    <div className="flex w-full items-center gap-[8px] overflow-clip rounded-t-md bg-st-blocked-bg px-[12px] py-[10px] text-st-blocked-fg">
+    <div className="flex w-full items-center gap-[8px] overflow-clip rounded-t-alert bg-st-blocked-bg px-[12px] py-[10px] text-st-blocked-fg">
       <Ic icon={IconLock} size={16} />
       <p className="text-[14px] font-medium leading-[20px]">{children}</p>
     </div>

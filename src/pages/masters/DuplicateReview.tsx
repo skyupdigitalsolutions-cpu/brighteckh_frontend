@@ -33,7 +33,7 @@ export function DuplicateReview({ noun, matches, checking, confirmed, onConfirm,
           : sameName ? `If it is the same ${noun}, use the existing record. If it is really a different one, tick the box below and say why in the duplicate review note.`
             : `These look similar. Make sure you are not creating a second record for the same ${noun}.`}
       </InlineAlert>
-      <ul className="flex w-full flex-col divide-y divide-line rounded-t-md border border-line">
+      <ul className="flex w-full flex-col divide-y divide-line rounded-t-alert border border-line">
         {matches.map((m) => (
           <li key={m.id} className="flex w-full items-center gap-[10px] px-[12px] py-[8px]">
             <span className="w-[140px] shrink-0 font-mono text-[12px] leading-[16px] text-fg-2">{m.code}</span>

@@ -37,9 +37,11 @@ export default {
         chart: { track: v('color-chart-track'), 'bar-muted': v('color-chart-bar-muted') },
       },
       borderRadius: {
-        't-sm': v('radius-sm'), 't-md': v('radius-md'), 't-lg': v('radius-lg'), 't-field': v('radius-field'),
+        // Never name a key sm / md / lg / xl / full / none: Tailwind's own rounded-t-<size> means "TOP corners only", so
+        // rounded-t-full produced two rules and the top-only one won (2 Jan 2027: every Button rendered as a tab shape).
+        't-badge': v('radius-sm'), 't-alert': v('radius-md'), 't-dropzone': v('radius-lg'), 't-field': v('radius-field'),
         't-chip': v('radius-chip'), 't-popover': v('radius-popover'), 't-pill': v('radius-pill'), 't-card': v('radius-card'),
-        't-toolbar': v('radius-toolbar'), 't-nav': v('radius-nav'), 't-full': v('radius-full'),
+        't-toolbar': v('radius-toolbar'), 't-nav': v('radius-nav'), 't-button': v('radius-full'),
       },
       backgroundImage: { 'brand-gradient': v('gradient-brand') },
       boxShadow: { glass: v('shadow-glass'), menu: v('shadow-menu'), popover: v('shadow-popover') },

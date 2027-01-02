@@ -300,7 +300,7 @@ export function PhotoPicker({ title = 'Photos', required, files, onFiles, onRetr
           onClick={pick}
           onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => { e.preventDefault(); if (!disabled) take(e.dataTransfer.files); }}
-          className="flex h-[140px] w-full flex-col items-center justify-center gap-[8px] overflow-clip rounded-t-lg border-2 border-dashed border-line-strong bg-subtle"
+          className="flex h-[140px] w-full flex-col items-center justify-center gap-[8px] overflow-clip rounded-t-dropzone border-2 border-dashed border-line-strong bg-subtle"
         >
           <Ic icon={IconUpload} size={28} className="text-fg" />
           <span className="whitespace-nowrap text-[14px] font-medium leading-[20px] text-fg">Drop a photo or choose from gallery</span>
@@ -312,7 +312,7 @@ export function PhotoPicker({ title = 'Photos', required, files, onFiles, onRetr
             <div key={f.key} className="flex flex-col items-start gap-[6px]">
               <div
                 className={cx(
-                  'flex h-[96px] w-[96px] items-center justify-center overflow-clip rounded-t-md bg-disabled',
+                  'flex h-[96px] w-[96px] items-center justify-center overflow-clip rounded-t-alert bg-disabled',
                   f.state === 'failed' && 'border-2 border-danger',
                 )}
                 title={f.name}
@@ -336,7 +336,7 @@ export function PhotoPicker({ title = 'Photos', required, files, onFiles, onRetr
             type="button"
             disabled={disabled}
             onClick={pick}
-            className="flex h-[96px] w-[96px] flex-col items-center justify-center gap-[4px] overflow-clip rounded-t-md border border-dashed border-line-strong"
+            className="flex h-[96px] w-[96px] flex-col items-center justify-center gap-[4px] overflow-clip rounded-t-alert border border-dashed border-line-strong"
           >
             <Ic icon={IconPlus} size={24} className="text-fg" />
             <span className="whitespace-nowrap text-[12px] leading-[16px] text-fg">Gallery</span>
@@ -346,7 +346,7 @@ export function PhotoPicker({ title = 'Photos', required, files, onFiles, onRetr
               type="button"
               disabled={disabled}
               onClick={shoot}
-              className="flex h-[96px] w-[96px] flex-col items-center justify-center gap-[4px] overflow-clip rounded-t-md border border-dashed border-line-strong"
+              className="flex h-[96px] w-[96px] flex-col items-center justify-center gap-[4px] overflow-clip rounded-t-alert border border-dashed border-line-strong"
             >
               <Ic icon={IconCamera} size={24} className="text-fg" />
               <span className="whitespace-nowrap text-[12px] leading-[16px] text-fg">Take photo</span>

@@ -35,11 +35,11 @@ export function TaskInbox({ className, title = 'What needs your action' }: { cla
         )}
       </div>
       {q.isPending ? (
-        <div className="flex flex-col gap-[8px]" aria-busy>{[0, 1, 2].map((i) => <span key={i} className="h-[40px] w-full animate-pulse rounded-t-md bg-subtle" />)}</div>
+        <div className="flex flex-col gap-[8px]" aria-busy>{[0, 1, 2].map((i) => <span key={i} className="h-[40px] w-full animate-pulse rounded-t-alert bg-subtle" />)}</div>
       ) : q.isError ? (
         <p className="text-[14px] leading-[20px] text-fg-2">Couldn't load your tasks: {errorBody(q.error)}</p>
       ) : groups.length === 0 ? (
-        <div className="flex items-center gap-[10px] rounded-t-md bg-subtle px-[14px] py-[12px] text-[14px] leading-[20px] text-fg-2" data-testid="task-inbox-empty">
+        <div className="flex items-center gap-[10px] rounded-t-alert bg-subtle px-[14px] py-[12px] text-[14px] leading-[20px] text-fg-2" data-testid="task-inbox-empty">
           <Ic icon={IconChecks} size={20} /> Nothing is waiting for you right now. New work shows up here as soon as it reaches your role.
         </div>
       ) : (
@@ -53,11 +53,11 @@ export function TaskInbox({ className, title = 'What needs your action' }: { cla
                   to={t.key}
                   data-testid="task-inbox-row"
                   data-nav-key={t.key}
-                  className="flex min-h-[44px] w-full items-center gap-[12px] rounded-t-md border border-line bg-surface px-[12px] py-[8px] transition-colors hover:border-accent hover:bg-subtle focus-visible:outline focus-visible:outline-2 focus-visible:outline-line-focus"
+                  className="flex min-h-[44px] w-full items-center gap-[12px] rounded-t-alert border border-line bg-surface px-[12px] py-[8px] transition-colors hover:border-accent hover:bg-subtle focus-visible:outline focus-visible:outline-2 focus-visible:outline-line-focus"
                 >
                   <span className="flex h-[28px] min-w-[28px] items-center justify-center rounded-full bg-accent px-[8px] text-[13px] font-semibold leading-[18px] text-white">{t.pending}</span>
                   <span className="min-w-0 flex-1 text-[14px] font-medium leading-[20px] text-fg">{t.label}</span>
-                  {t.fresh > 0 && <span className="shrink-0 rounded-t-sm bg-st-progress-bg px-[6px] py-[1px] text-[11px] font-semibold leading-[14px] text-st-progress-fg">{t.fresh} new</span>}
+                  {t.fresh > 0 && <span className="shrink-0 rounded-t-badge bg-st-progress-bg px-[6px] py-[1px] text-[11px] font-semibold leading-[14px] text-st-progress-fg">{t.fresh} new</span>}
                   <Ic icon={IconChevronRight} size={18} className="shrink-0 text-fg-2" />
                 </Link>
               ))}

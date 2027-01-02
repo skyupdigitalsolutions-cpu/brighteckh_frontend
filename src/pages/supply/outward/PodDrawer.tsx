@@ -149,7 +149,7 @@ export function PodDrawer({ o, lines, info, onClose, onDone }: {
                       aria-checked={on}
                       onClick={() => set(l.id, { status: on ? null : s })}
                       className={cx(
-                        'inline-flex items-center gap-[6px] rounded-t-sm border px-[6px] py-[3px] text-[11px] font-semibold leading-[14px] tracking-[0.44px]',
+                        'inline-flex items-center gap-[6px] rounded-t-badge border px-[6px] py-[3px] text-[11px] font-semibold leading-[14px] tracking-[0.44px]',
                         on ? CHIP[s] : 'border-st-neutral-bd bg-st-neutral-bg text-st-neutral-fg opacity-70 hover:opacity-100',
                       )}
                     >

@@ -43,7 +43,7 @@ export function PiiChip({ unmasked }: { unmasked: boolean }) {
   return (
     <span
       className={cx(
-        'inline-flex shrink-0 items-center gap-[6px] rounded-t-sm border px-[8px] py-[3px] text-[11px] font-semibold leading-[14px] tracking-[0.44px]',
+        'inline-flex shrink-0 items-center gap-[6px] rounded-t-badge border px-[8px] py-[3px] text-[11px] font-semibold leading-[14px] tracking-[0.44px]',
         unmasked ? 'border-st-progress-bd bg-st-progress-bg text-st-progress-fg' : 'border-st-neutral-bd bg-st-neutral-bg text-st-neutral-fg',
       )}
       title={unmasked

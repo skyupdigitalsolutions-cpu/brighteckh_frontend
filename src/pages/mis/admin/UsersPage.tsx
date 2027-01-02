@@ -148,7 +148,7 @@ function TemporaryPasswordDrawer({ result, onClose }: { result: ResetResult | nu
           <InlineAlert tone="progress" title="Shown only once">
             Give it to {result.full_name} privately. It is not stored and can't be shown again; if it is lost, reset again.
           </InlineAlert>
-          <div className="flex w-full min-w-0 flex-wrap items-center gap-[12px] rounded-t-md border border-line bg-subtle px-[16px] py-[14px]">
+          <div className="flex w-full min-w-0 flex-wrap items-center gap-[12px] rounded-t-alert border border-line bg-subtle px-[16px] py-[14px]">
             <code data-testid="temporary-password" className="min-w-0 flex-1 select-all break-all font-mono text-[20px] leading-[28px] text-fg">
               {result.temporary_password}
             </code>

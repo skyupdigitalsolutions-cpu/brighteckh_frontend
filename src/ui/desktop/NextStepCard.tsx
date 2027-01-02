@@ -96,7 +96,7 @@ function RoleChip({ task }: { task: NextStepTask }) {
   return (
     <span
       data-testid="next-step-role"
-      className={cx('inline-flex items-center gap-[4px] rounded-t-sm border px-[8px] py-[2px] text-[11px] font-semibold leading-[14px] tracking-[0.44px]',
+      className={cx('inline-flex items-center gap-[4px] rounded-t-badge border px-[8px] py-[2px] text-[11px] font-semibold leading-[14px] tracking-[0.44px]',
         mine ? 'border-st-progress-bd bg-st-progress-bg text-st-progress-fg' : 'border-st-neutral-bd bg-st-neutral-bg text-st-neutral-fg')}
     >
       {mine ? 'YOUR STEP' : task.role_label.toUpperCase()}
@@ -134,7 +134,7 @@ function PrimaryAction({ task, actions }: { task: NextStepTask; actions: NextSte
 function BlockerBox({ task, actions }: { task: NextStepTask; actions: NextStepActions }) {
   const b = task.blocker!;
   return (
-    <div role="alert" data-testid="next-step-blocker" className="flex w-full flex-col gap-[8px] rounded-t-md border border-st-blocked-bd bg-st-blocked-bg px-[14px] py-[12px] text-st-blocked-fg">
+    <div role="alert" data-testid="next-step-blocker" className="flex w-full flex-col gap-[8px] rounded-t-alert border border-st-blocked-bd bg-st-blocked-bg px-[14px] py-[12px] text-st-blocked-fg">
       <p className="flex items-start gap-[8px] text-[14px] font-medium leading-[20px]">
         <span className="mt-[1px] shrink-0"><Ic icon={IconLock} size={18} /></span>
         <span>Blocked: {b.reason}</span>
@@ -156,7 +156,7 @@ function BlockerBox({ task, actions }: { task: NextStepTask; actions: NextStepAc
 function WarningBox({ task, actions }: { task: NextStepTask; actions: NextStepActions }) {
   const w = task.warning!;
   return (
-    <div role="status" data-testid="next-step-warning" className="flex w-full flex-col gap-[8px] rounded-t-md border border-warn-border bg-warn-bg px-[14px] py-[12px] text-warn-fg">
+    <div role="status" data-testid="next-step-warning" className="flex w-full flex-col gap-[8px] rounded-t-alert border border-warn-border bg-warn-bg px-[14px] py-[12px] text-warn-fg">
       <p className="flex items-start gap-[8px] text-[14px] font-medium leading-[20px]">
         <span className="mt-[1px] shrink-0"><Ic icon={IconAlertTriangle} size={18} /></span>
         <span>Heads up: {w.reason}</span>

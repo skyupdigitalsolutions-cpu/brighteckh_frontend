@@ -25,7 +25,7 @@ const ALERT_ICON: Record<Tone, TablerIcon> = { neutral: IconInfoCircle, progress
 
 export function InlineAlert({ tone, title, children, icon, className }: { tone: Tone; title: ReactNode; children?: ReactNode; icon?: TablerIcon; className?: string }) {
   return (
-    <div role={tone === 'blocked' ? 'alert' : 'status'} className={cx('flex w-full items-start gap-[12px] rounded-t-md border px-[16px] py-[12px]', ALERT_BOX[tone], className)}>
+    <div role={tone === 'blocked' ? 'alert' : 'status'} className={cx('flex w-full items-start gap-[12px] rounded-t-alert border px-[16px] py-[12px]', ALERT_BOX[tone], className)}>
       <Ic icon={icon ?? ALERT_ICON[tone]} size={20} />
       <div className="flex min-w-0 flex-1 flex-col gap-[2px] text-[14px] leading-[20px]">
         <p className="font-medium">{title}</p>
@@ -48,7 +48,7 @@ export function FormErrors({ error, title = 'The server rejected this' }: { erro
 
 export function GapNote({ code, children, className }: { code: string; children: ReactNode; className?: string }) {
   return (
-    <div className={cx('flex w-full items-start gap-[8px] rounded-t-md border border-dashed border-warn-border bg-warn-bg px-[12px] py-[10px] text-warn-fg', className)}>
+    <div className={cx('flex w-full items-start gap-[8px] rounded-t-alert border border-dashed border-warn-border bg-warn-bg px-[12px] py-[10px] text-warn-fg', className)}>
       <span className="shrink-0 font-mono text-[12px] font-medium leading-[20px]">{code}</span>
       <span className="min-w-0 text-[14px] leading-[20px]">{children}</span>
     </div>
@@ -73,7 +73,7 @@ export function GatedAction({ ready, reason, readyNote, primaryLabel, onPrimary,
 }) {
   return (
     <div className={cx('flex w-full flex-col items-start gap-[12px]', className)}>
-      <div className={cx('flex w-full items-center gap-[8px] overflow-clip rounded-t-md px-[12px] py-[10px]', ready ? 'bg-st-success-bg text-st-success-fg' : 'bg-st-blocked-bg text-st-blocked-fg')}>
+      <div className={cx('flex w-full items-center gap-[8px] overflow-clip rounded-t-alert px-[12px] py-[10px]', ready ? 'bg-st-success-bg text-st-success-fg' : 'bg-st-blocked-bg text-st-blocked-fg')}>
         <Ic icon={ready ? IconCheck : IconLock} size={16} />
         <p className="text-[14px] font-medium leading-[20px]">{ready ? readyNote : reason}</p>
       </div>

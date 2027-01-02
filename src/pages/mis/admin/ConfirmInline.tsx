@@ -7,7 +7,7 @@ export function ConfirmInline({ text, confirmLabel, onConfirm, onCancel, busy, d
 }) {
   return (
     <div className={cx(
-      'flex w-full items-center gap-[12px] rounded-t-md border px-[16px] py-[12px]',
+      'flex w-full items-center gap-[12px] rounded-t-alert border px-[16px] py-[12px]',
       danger ? 'border-st-blocked-bd bg-st-blocked-bg text-st-blocked-fg' : 'border-st-progress-bd bg-st-progress-bg text-st-progress-fg',
     )}>
       <p className="min-w-px flex-1 text-[14px] leading-[20px]">{text}</p>

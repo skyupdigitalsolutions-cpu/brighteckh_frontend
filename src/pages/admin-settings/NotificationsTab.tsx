@@ -124,11 +124,11 @@ function SettingsForm({ data }: { data: NotificationSettings }) {
               aria-describedby="notif-enabled-help"
               onClick={() => set('notifications_enabled', !form.notifications_enabled)}
               className={cx(
-                'relative h-[28px] w-[48px] shrink-0 rounded-t-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-line-focus',
+                'relative h-[28px] w-[48px] shrink-0 rounded-t-button transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-line-focus',
                 form.notifications_enabled ? 'bg-accent' : 'bg-line-strong',
               )}
             >
-              <span className={cx('absolute top-[3px] h-[22px] w-[22px] rounded-t-full bg-fg-on-accent transition-all', form.notifications_enabled ? 'left-[23px]' : 'left-[3px]')} />
+              <span className={cx('absolute top-[3px] h-[22px] w-[22px] rounded-t-button bg-fg-on-accent transition-all', form.notifications_enabled ? 'left-[23px]' : 'left-[3px]')} />
             </button>
           </div>
           {DAY_FIELDS.map(([key, label, sub]) => (

@@ -170,7 +170,7 @@ function BlockedRow({ title, reason, ok }: { title: string; reason: string; ok?:
 function PolicySkeleton() {
   return (
     <div role="status" aria-label="Loading" className="flex w-full flex-col gap-[16px]">
-      <div className="h-[68px] w-full animate-pulse rounded-t-md bg-disabled" />
+      <div className="h-[68px] w-full animate-pulse rounded-t-alert bg-disabled" />
       <div className="flex min-h-[390px] w-full gap-[20px]">
         {[0, 1, 2].map((i) => (
           <GlassCard key={i} strong radius="rounded-[24px]" className="flex flex-1 flex-col gap-[12px] p-[22px]">

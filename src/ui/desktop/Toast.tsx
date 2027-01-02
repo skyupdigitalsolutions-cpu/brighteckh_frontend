@@ -28,7 +28,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {createPortal(
         <div className="pointer-events-none fixed bottom-[28px] right-[28px] z-[60] flex w-[420px] max-w-[calc(100vw-56px)] flex-col gap-[8px]" aria-live="polite">
           {items.map((t) => (
-            <div key={t.id} className="pointer-events-auto relative rounded-t-md bg-surface shadow-popover">
+            <div key={t.id} className="pointer-events-auto relative rounded-t-alert bg-surface shadow-popover">
               <InlineAlert tone={t.tone ?? 'success'} title={t.title}>{t.body}</InlineAlert>
               <button type="button" aria-label="Dismiss" onClick={() => dismiss(t.id)} className="absolute right-[10px] top-[12px] text-current opacity-70 hover:opacity-100">
                 <Ic icon={IconX} size={16} />
